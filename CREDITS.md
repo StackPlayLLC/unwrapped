@@ -9,3 +9,5 @@ All 3D models in `assets/` are released under **CC0 1.0 (public domain)**. They 
 | `assets/characters/` | Blocky Characters | Kenney (kenney.nl) | CC0 1.0 |
 
 Background music in `music/` is a placeholder for private use and must be replaced with licensed or royalty-free music before Unwrapped is sold.
+
+Sound effects in `sfx/` (fireplace, footsteps, ho-ho-ho, toy train whistle) were supplied by the project owner; confirm their licenses before Unwrapped is sold.
