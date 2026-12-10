@@ -429,29 +429,43 @@ const viewMat = new T.MeshBasicMaterial({ map: winTex });
 
 // Log cabin shell: each Kenney cabin tile is 1 unit, scaled to S
 const S = 3, ROWS = Math.round(RH / S);
-const wallMats = { 'cabin-wall': [], 'cabin-window-large': [], 'cabin-wall-wreath': [], 'cabin-doorway': [], 'cabin-door-rotate': [] };
+const wallMats = [];
+const frameMat = std({ color: 0xf3e9d8, roughness: 0.6 }), doorMat = std({ color: 0x5b3420, roughness: 0.7 });
+// a window, door or wreath on the inside face of a wall tile
+function windowAt(x, y, z, ry) {
+  const grp = new T.Group(); grp.position.set(x, y, z); grp.rotation.y = ry; scene.add(grp);
+  const pane = new T.Mesh(new T.PlaneGeometry(2.0, 2.2), viewMat); pane.position.z = 0.02; grp.add(pane);
+  const bar = (w, h, px, py, d = 0.2) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), frameMat); b.position.set(px, py, 0.1); grp.add(b); };
+  bar(2.4, 0.2, 0, 1.2); bar(2.4, 0.25, 0, -1.2); bar(0.2, 2.6, -1.1, 0); bar(0.2, 2.6, 1.1, 0); bar(0.08, 2.2, 0, 0, 0.12); bar(2.0, 0.08, 0, 0.25, 0.12);
+  const sill = new T.Mesh(new T.BoxGeometry(2.7, 0.14, 0.45), frameMat); sill.position.set(0, -1.32, 0.22); grp.add(sill);
+  const gl = new T.PointLight(0x8fb4ff, 0.22, 7, 2); gl.position.set(0, 0, 1.2); grp.add(gl);
+}
+function doorAt(x, z, ry) {
+  const grp = new T.Group(); grp.position.set(x, 0, z); grp.rotation.y = ry; scene.add(grp);
+  const slab = new T.Mesh(new T.BoxGeometry(2.0, 2.9, 0.14), doorMat); slab.position.set(0, 1.45, 0.07); slab.castShadow = true; grp.add(slab);
+  for (const [w, h, px, py] of [[2.4, 0.2, 0, 3.0], [0.2, 3.0, -1.1, 1.5], [0.2, 3.0, 1.1, 1.5]]) { const b = new T.Mesh(new T.BoxGeometry(w, h, 0.22), frameMat); b.position.set(px, py, 0.1); grp.add(b); }
+  const knob = new T.Mesh(new T.SphereGeometry(0.09, 12, 8), std({ color: 0xf2c14e, metalness: 0.8, roughness: 0.3 })); knob.position.set(0.7, 1.35, 0.18); grp.add(knob);
+  place(HM('wreath-decorated'), 0, 1.9, 0.2, 0, 1.3, { parent: grp });
+}
 function wallRun(axis, fixed, ry, count, start, special) {
   const n = new T.Vector3(Math.sin(ry), 0, Math.cos(ry)); // outward
   for (let i = 0; i < count; i++) for (let row = 0; row < ROWS; row++) {
     const c = start + S / 2 + i * S;
     const x = axis === 'x' ? c : fixed, z = axis === 'x' ? fixed : c;
-    const kind = special(i, row) || 'cabin-wall';
-    const M = mat4(x, row * S, z, ry, S).multiply(new T.Matrix4().makeTranslation(0, 0, -0.5));
-    if (kind === 'door') wallMats['cabin-doorway'].push(M);
-    else wallMats[kind].push(M);
-    if (kind === 'cabin-window-large' || kind === 'door') {
-      const v = new T.Mesh(new T.PlaneGeometry(S, S), viewMat);
-      v.position.set(x + n.x * 1.4, row * S + S / 2, z + n.z * 1.4); v.rotation.y = ry + Math.PI; scene.add(v);
-      if (kind !== 'door') { const gl = new T.PointLight(0x8fb4ff, 0.22, 7, 2); gl.position.set(x - n.x * 1.2, row * S + S / 2, z - n.z * 1.2); scene.add(gl); }
-    }
+    wallMats.push(mat4(x, row * S, z, ry, S).multiply(new T.Matrix4().makeTranslation(0, 0, -0.5)));
+    const kind = special(i, row);
+    const ix = x - n.x * 0.47, iz = z - n.z * 0.47; // inside face of the logs
+    if (kind === 'win') windowAt(ix, row * S + S / 2 + 0.2, iz, ry + Math.PI);
+    else if (kind === 'door') doorAt(ix, iz, ry + Math.PI);
+    else if (kind === 'wreath') place(HM('wreath-decorated'), ix - n.x * 0.15, row * S + 0.9, iz - n.z * 0.15, ry + Math.PI, 2.4);
   }
 }
-const W = 'cabin-window-large';
+const W = 'win';
 wallRun('x', -RZ, Math.PI, 8, -RX, (i, r) => (r === 1 && (i === 1 || i === 6)) ? W : null);
-wallRun('x', RZ, 0, 8, -RX, (i, r) => (i === 2 && r === 0) ? 'door' : (r === 1 && i === 5) ? 'cabin-wall-wreath' : (r === 1 && i === 7) ? W : null);
-wallRun('z', -RX, -Math.PI / 2, 7, -RZ, (i, r) => (r === 1 && (i === 1 || i === 5)) ? W : (r === 1 && i === 3) ? 'cabin-wall-wreath' : null);
+wallRun('x', RZ, 0, 8, -RX, (i, r) => (i === 2 && r === 0) ? 'door' : (r === 1 && i === 5) ? 'wreath' : (r === 1 && i === 7) ? W : null);
+wallRun('z', -RX, -Math.PI / 2, 7, -RZ, (i, r) => (r === 1 && (i === 1 || i === 5)) ? W : (r === 1 && i === 3) ? 'wreath' : null);
 wallRun('z', RX, Math.PI / 2, 7, -RZ, (i, r) => (r === 1 && (i === 1 || i === 5)) ? W : null);
-for (const k in wallMats) { console.log('[room]', k, wallMats[k].length); tiles(HM(k), wallMats[k]); }
+tiles(HM('cabin-wall'), wallMats);
 // floor
 { const fm = []; for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j++) fm.push(mat4(-RX + S / 2 + i * S, -0.24, -RZ + S / 2 + j * S, 0, S)); tiles(HM('floor-wood'), fm); }
 // ceiling and beams
