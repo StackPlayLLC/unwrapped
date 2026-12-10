@@ -92,18 +92,21 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 #chatBox{left:50%;transform:translateX(-50%);bottom:84px;padding:8px;display:flex;gap:8px;width:min(460px,calc(100vw - 24px));z-index:15}
 #chatIn{flex:1;border:0;border-radius:10px;padding:10px 12px;background:rgba(246,241,231,.12);color:var(--ink);font-size:16px;outline:none}
 #chatSend{border:0;border-radius:10px;background:var(--cran);padding:0 16px;font-weight:600;min-height:44px}
-#emotes{left:50%;top:50%;transform:translate(-50%,-50%);padding:14px;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;width:min(360px,calc(100vw - 24px));z-index:15}
-#emotes h3{grid-column:1/-1;margin:0 0 2px;font-size:16px;color:var(--gold);text-align:center}
-#emotes button{border:1px solid rgba(246,241,231,.2);background:rgba(246,241,231,.08);border-radius:12px;padding:10px 4px;min-height:64px;display:grid;gap:2px;place-items:center;font-size:13px}
-#emotes button:hover{background:rgba(242,193,78,.2)}
-#emotes button span{font-size:24px;line-height:1}
-#emotes kbd{font-size:11px}
+#emotes{right:12px;bottom:12px;padding:6px;display:flex;flex-direction:column;gap:1px;z-index:15;background:rgba(13,34,25,.42);border-color:rgba(242,193,78,.18)}
+#emotes button{display:flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:9px;padding:3px 12px 3px 5px;min-height:32px;font-size:13px;text-align:left;color:rgba(246,241,231,.92)}
+#emotes button:hover{background:rgba(246,241,231,.14)}
+#emotes button span{font-size:17px;width:22px;text-align:center;line-height:1}
+#emotes kbd{min-width:22px;text-align:center}
+#emotes .hint{font-size:11px;opacity:.6;padding:2px 6px 0;text-align:center}
+body.touch #emotes{right:auto;left:50%;bottom:auto;top:62px;transform:translateX(-50%);flex-direction:row;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
+body.touch #emotes button{flex-direction:column;gap:1px;padding:5px 7px;min-height:52px;font-size:11px}
+body.touch #emotes button span{font-size:22px;width:auto}
 </style>
 <div id="chatBox" class="chip" hidden>
   <input id="chatIn" maxlength="80" placeholder="Say something…" aria-label="Chat message" autocomplete="off">
   <button id="chatSend">Send</button>
 </div>
-<div id="emotes" class="chip" hidden><h3>Emotes</h3></div>
+<div id="emotes" class="chip" hidden aria-label="Emotes"></div>
 
 <style>
 #touch{position:fixed;inset:0;pointer-events:none}
@@ -302,7 +305,7 @@ function sfx(kind) {
 /* ---------- help ---------- */
 const helpRows = isTouch
   ? [['Left stick', 'Walk'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], ['🫸', 'Push whoever is in front of you'], ['😀', 'Emotes'], ['💬', 'Chat'], ['Red button', 'Interact with what is nearby']]
-  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['G', 'Emote wheel (1-9 for quick emotes)'], ['T or Enter', 'Chat'], ['E', 'Interact with what is nearby'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
+  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['1-9', 'Emotes (bottom right)'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact with what is nearby'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
 const KEYS = /^(WASD|Space|E|F|G|H|M|T|Enter|Esc|Shift)$/;
 $('helpTbl').innerHTML = helpRows.map(r => `<tr><td>${isTouch ? r[0] : r[0].split(' ').map(k => KEYS.test(k) ? `<kbd>${k}</kbd>` : k).join(' ')}</td><td>${r[1]}</td></tr>`).join('');
 $('helpBtn').onclick = () => { $('help').hidden = !$('help').hidden; };
@@ -869,7 +872,6 @@ addEventListener('keydown', e => {
   else if (k === 'g') toggleEmotes();
   else if (k === 't' || k === 'enter') { e.preventDefault(); openChat(); }
   else if (/^[1-9]$/.test(k)) doEmote(EMOTES[+k - 1].id);
-  else if (k === 'escape') { $('emotes').hidden = true; }
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
@@ -934,14 +936,16 @@ if (isTouch) {
 }
 
 /* ---------- emote wheel & chat UI ---------- */
-$('emotes').insertAdjacentHTML('beforeend', EMOTES.map((e, i) => `<button data-e="${e.id}"><span>${e.icon}</span>${e.name}${isTouch ? '' : ` <kbd>${i + 1}</kbd>`}</button>`).join(''));
-$('emotes').addEventListener('click', e => { const b = e.target.closest('button[data-e]'); if (b) { doEmote(b.dataset.e); $('emotes').hidden = true; } });
+$('emotes').insertAdjacentHTML('beforeend', EMOTES.map((e, i) => `<button data-e="${e.id}">${isTouch ? '' : `<kbd>${i + 1}</kbd>`}<span>${e.icon}</span>${e.name}</button>`).join('') + (isTouch ? '' : '<div class="hint">G hides this</div>'));
+$('emotes').addEventListener('click', e => { const b = e.target.closest('button[data-e]'); if (b) { doEmote(b.dataset.e); if (isTouch) $('emotes').hidden = true; b.blur(); canvas.focus(); } });
+let emotesShown = !isTouch; // the list stays up on computers, pops up on phones
+try { if (!isTouch && localStorage.getItem('ctr-emotes') === '0') emotesShown = false; } catch (e) {}
 function toggleEmotes() {
-  const h = !$('emotes').hidden; $('emotes').hidden = h;
-  if (!h && document.pointerLockElement) document.exitPointerLock();
+  $('emotes').hidden = !$('emotes').hidden;
+  if (!isTouch) { emotesShown = !$('emotes').hidden; try { localStorage.setItem('ctr-emotes', emotesShown ? '1' : '0'); } catch (e) {} }
 }
 function openChat() {
-  $('chatBox').hidden = false; $('emotes').hidden = true;
+  $('chatBox').hidden = false; if (isTouch) $('emotes').hidden = true;
   if (document.pointerLockElement) document.exitPointerLock();
   for (const k in keys) keys[k] = false;
   setTimeout(() => $('chatIn').focus(), 0);
@@ -1363,7 +1367,7 @@ function enterRoom() {
   entered = true; making = false;
   $('enter').classList.add('gone'); $('maker').hidden = true;
   clearInterval(cdTick);
-  $('brand').hidden = false; $('music').hidden = false; $('helpBtn').hidden = false; $('who').hidden = false;
+  $('brand').hidden = false; $('music').hidden = false; $('helpBtn').hidden = false; $('who').hidden = false; $('emotes').hidden = !emotesShown;
   if (isTouch) $('touch').hidden = false;
   if (!makerFromGame) {
     playAudio();
