@@ -302,8 +302,8 @@ function sfx(kind) {
 /* ---------- help ---------- */
 const helpRows = isTouch
   ? [['Left stick', 'Walk'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], ['🫸', 'Push whoever is in front of you'], ['😀', 'Emotes'], ['💬', 'Chat'], ['Red button', 'Interact with what is nearby']]
-  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['G', 'Emote wheel (1-9 for quick emotes)'], ['T or Enter', 'Chat'], ['E', 'Interact with what is nearby'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
-const KEYS = /^(WASD|Space|E|F|G|H|T|Enter|Esc|Shift)$/;
+  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['G', 'Emote wheel (1-9 for quick emotes)'], ['T or Enter', 'Chat'], ['E', 'Interact with what is nearby'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
+const KEYS = /^(WASD|Space|E|F|G|H|M|T|Enter|Esc|Shift)$/;
 $('helpTbl').innerHTML = helpRows.map(r => `<tr><td>${isTouch ? r[0] : r[0].split(' ').map(k => KEYS.test(k) ? `<kbd>${k}</kbd>` : k).join(' ')}</td><td>${r[1]}</td></tr>`).join('');
 $('helpBtn').onclick = () => { $('help').hidden = !$('help').hidden; };
 
@@ -519,7 +519,7 @@ const ring = new T.Mesh(new T.RingGeometry(2.6, 3.5, 48), new T.MeshBasicMateria
 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; tree.add(ring);
 
 // Toy train circling the tree
-const TRAIN_R = 4.3, trainCars = [];
+const TRAIN_R = 4.3, TRAIN_W = 0.22, trainCars = [];
 {
   const railM = std({ color: 0x9aa3ad, metalness: 0.6, roughness: 0.4 });
   for (const r of [TRAIN_R - 0.22, TRAIN_R + 0.22]) { const tr = new T.Mesh(new T.TorusGeometry(r, 0.035, 6, 120), railM); tr.rotation.x = Math.PI / 2; tr.position.set(0, 0.07, -1); scene.add(tr); }
@@ -529,7 +529,7 @@ const TRAIN_R = 4.3, trainCars = [];
   let off = 0;
   [['train-locomotive', 1.62], ['train-tender', 0.85], ['train-wagon', 1.74], ['train-wagon-short', 1.2]].forEach(([n, len]) => {
     const a0 = off + len / 2 / TRAIN_R; off += (len + 0.15) / TRAIN_R;
-    place(HM(n), 0, 0.07, -1, 0, 2.4).then(g => trainCars.push({ g, a0 }));
+    place(HM(n), 0, 0.07, -1, 0, 2.4).then(g => { const b = new T.Box3().setFromObject(g), sz = b.getSize(new T.Vector3()); trainCars.push({ g, a0, hx: sz.x / 2, hz: sz.z / 2, top: b.max.y }); });
   });
 }
 
@@ -617,29 +617,31 @@ function skinTexture(i) {
   return skinTex[i];
 }
 async function loadCharacters() { const g = await loadGLB('assets/characters/character.glb'); charProto = g.scene; charClips = g.animations; }
+// Hats are built for the blocky 0.8-unit square head; y = 0 is the top of the head
 function addHat(h, hat) {
   const own = (geo, m) => { const x = new T.Mesh(geo, m); x.userData.own = true; x.castShadow = !isTouch; h.add(x); return x; };
   const white = std({ color: 0xf6f1e7, roughness: 1 });
-  if (hat === 0) {
-    const c = own(new T.ConeGeometry(0.34, 0.75, 12), std({ color: 0xc8323c, roughness: 0.9 })); c.position.set(0, 0.72, -0.05); c.rotation.x = -0.35;
-    const band = own(new T.TorusGeometry(0.33, 0.08, 6, 16), white); band.rotation.x = Math.PI / 2; band.position.set(0, 0.4, -0.02);
-    const pom = own(new T.SphereGeometry(0.1, 10, 8), white); pom.position.set(0, 1.03, -0.2);
-  } else if (hat === 1) {
+  const pyramid = (w, ht, m) => { const g = new T.ConeGeometry(w / Math.SQRT2, ht, 4); g.rotateY(Math.PI / 4); g.translate(0, ht / 2, 0); return own(g, m); };
+  if (hat === 0) { // Santa
+    const band = own(new T.BoxGeometry(0.92, 0.2, 0.92), white); band.position.y = 0.02;
+    const cone = pyramid(0.84, 0.85, std({ color: 0xc8323c, roughness: 0.9 })); cone.position.set(0, 0.11, 0); cone.rotation.x = -0.28;
+    const pom = own(new T.BoxGeometry(0.2, 0.2, 0.2), white); pom.position.set(0, 0.11 + 0.85 * Math.cos(0.28), -0.85 * Math.sin(0.28));
+  } else if (hat === 1) { // Beanie
     const bm = std({ color: 0x2f5d8a, roughness: 1 });
-    const cap = own(new T.SphereGeometry(0.37, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), bm); cap.position.set(0, 0.32, -0.02); cap.scale.set(1, 0.8, 0.95);
-    const cuff = own(new T.CylinderGeometry(0.37, 0.37, 0.14, 14), bm); cuff.position.set(0, 0.32, -0.02);
-    const pom = own(new T.SphereGeometry(0.1, 10, 8), white); pom.position.set(0, 0.64, -0.02);
-  } else if (hat === 2) {
+    const cap = own(new T.BoxGeometry(0.86, 0.3, 0.86), bm); cap.position.y = 0.12;
+    const cuff = own(new T.BoxGeometry(0.92, 0.16, 0.92), std({ color: 0x24496d, roughness: 1 })); cuff.position.y = 0.0;
+    const pom = own(new T.BoxGeometry(0.18, 0.18, 0.18), white); pom.position.y = 0.36;
+  } else if (hat === 2) { // Antlers + red nose
     const am = std({ color: 0x7a5232, roughness: 1 });
     [-1, 1].forEach(sd => {
-      const a = own(new T.CylinderGeometry(0.035, 0.045, 0.55, 6), am); a.position.set(sd * 0.22, 0.55, 0); a.rotation.z = -sd * 0.35;
-      const b = own(new T.CylinderGeometry(0.03, 0.035, 0.25, 6), am); b.position.set(sd * 0.36, 0.62, 0); b.rotation.z = -sd * 1.1;
+      const a = own(new T.BoxGeometry(0.08, 0.55, 0.08), am); a.position.set(sd * 0.26, 0.26, 0); a.rotation.z = -sd * 0.3;
+      const b = own(new T.BoxGeometry(0.07, 0.26, 0.07), am); b.position.set(sd * 0.42, 0.36, 0); b.rotation.z = -sd * 1.1;
     });
-    const nose = own(new T.SphereGeometry(0.07, 10, 8), std({ color: 0xff2a2a, emissive: 0x991010 })); nose.position.set(0, -0.02, 0.36);
-  } else if (hat === 3) {
-    const c = own(new T.ConeGeometry(0.35, 0.9, 12), std({ color: 0x2f7a4d, roughness: 0.9 })); c.position.set(0, 0.75, -0.12); c.rotation.x = -0.7;
-    const band = own(new T.TorusGeometry(0.34, 0.06, 6, 16), std({ color: 0xc8323c })); band.rotation.x = Math.PI / 2; band.position.set(0, 0.38, -0.02);
-    const bell = own(new T.SphereGeometry(0.08, 10, 8), std({ color: 0xf2c14e, metalness: 0.7, roughness: 0.3 })); bell.position.set(0, 0.88, -0.55);
+    const nose = own(new T.BoxGeometry(0.14, 0.12, 0.08), std({ color: 0xff2a2a, emissive: 0x991010 })); nose.position.set(0, -0.48, 0.42);
+  } else if (hat === 3) { // Elf
+    const band = own(new T.BoxGeometry(0.92, 0.14, 0.92), std({ color: 0xc8323c })); band.position.y = 0.0;
+    const cone = pyramid(0.84, 1.0, std({ color: 0x2f7a4d, roughness: 0.9 })); cone.position.y = 0.07; cone.rotation.x = -0.6;
+    const bell = own(new T.SphereGeometry(0.08, 10, 8), std({ color: 0xf2c14e, metalness: 0.7, roughness: 0.3 })); bell.position.set(0, 0.07 + Math.cos(0.6), -Math.sin(0.6));
   }
 }
 const PARTS = ['root', 'armR', 'armL', 'legL', 'legR', 'head', 'torso'];
@@ -659,8 +661,8 @@ function makeCharacter(lookIn, name) {
   u.cur = null;
   // hats sit on top of the head (the head node is scaled by 0.1)
   const holder = new T.Group(); holder.position.y = 8; holder.scale.setScalar(10); u.head.add(holder);
-  const hg = new T.Group(); hg.scale.setScalar(1.35); hg.position.y = -0.47; holder.add(hg); addHat(hg, look.hat);
-  const tag = labelSprite(name || 'Elf', { size: 30, scale: 0.0058 }); tag.position.y = 3.15; g.add(tag);
+  addHat(holder, look.hat);
+  const tag = labelSprite(name || 'Elf', { size: 30, scale: 0.0052, bg: 'rgba(13,34,25,.4)', fg: 'rgba(246,241,231,.8)' }); tag.material.opacity = 0.85; tag.position.y = 3.2; g.add(tag);
   u.tag = tag; u.mat = mat;
   g.userData = u;
   return g;
@@ -690,8 +692,8 @@ const EMOTES = [
   { id: 'snowball', name: 'Snowball', icon: '⛄', dur: 0.7 },
 ];
 const EMO = Object.fromEntries(EMOTES.map(e => [e.id, e]));
-EMO.push = { id: 'push', name: 'Push', icon: '', dur: 0.6 };
-const EMO_CLIP = { sit: 'sit', sleep: 'die', hoho: 'emote-yes', snowball: 'attack-melee-right', push: 'interact-right' };
+EMO.push = { id: 'push', name: 'Push', icon: '', dur: 0.55 };
+const EMO_CLIP = { sit: 'sit', sleep: 'die', hoho: 'emote-yes', snowball: 'attack-melee-right' };
 
 function setAction(u, name) {
   if (u.cur === name || !u.actions[name]) return;
@@ -705,11 +707,17 @@ function animateChar(u, s, dt, t) {
   for (const k of PARTS) { u[k].position.copy(u.rest[k].p); u[k].quaternion.copy(u.rest[k].q); }
   const moving = s.move > 0.05;
   let clip = moving ? (s.run ? 'sprint' : 'walk') : 'idle';
-  if (s.emote && EMO_CLIP[s.emote] && (!moving || s.emote === 'snowball' || s.emote === 'push')) clip = EMO_CLIP[s.emote];
+  if (s.emote && EMO_CLIP[s.emote] && (!moving || s.emote === 'snowball')) clip = EMO_CLIP[s.emote];
   setAction(u, clip);
   if (u.actions.walk) u.actions.walk.timeScale = 0.5 + Math.min(1, s.move) * 0.9;
   u.mixer.update(dt);
-  const e = moving ? null : s.emote, et = t - (s.et || 0);
+  const e = moving && s.emote !== 'push' ? null : s.emote, et = t - (s.et || 0);
+  if (e === 'push') { // quick two-handed shove
+    const k = et < 0.15 ? et / 0.15 : Math.max(0, 1 - (et - 0.15) / 0.4), ease = Math.sin(k * Math.PI / 2);
+    u.armL.rotation.set(-1.55 * ease, 0, 0.12 * ease); u.armR.rotation.set(-1.55 * ease, 0, -0.12 * ease);
+    u.torso.rotation.x = 0.18 * ease; u.root.position.z += 0.15 * ease;
+  }
+  if (e === 'sit' && s.floorSit) u.root.position.y -= 0.78; // all the way down when not on furniture
   if (e === 'wave') { u.armR.rotation.set(0, 0, 2.6 + Math.sin(et * 12) * 0.3); }
   else if (e === 'cheer') { u.armL.rotation.set(0, 0, -2.7); u.armR.rotation.set(0, 0, 2.7); u.root.position.y += Math.abs(Math.sin(et * 7)) * 0.3; }
   else if (e === 'dance') {
@@ -735,10 +743,12 @@ function rebuildPlayer() {
   disposeChar(player);
   player = makeCharacter(myLook, myName); player.position.copy(pos); player.rotation.y = rot; scene.add(player);
 }
-const P = { climbTarget: null, pos: new T.Vector3(0, 0, 4.5), vy: 0, ground: true, face: Math.PI, kx: 0, kz: 0, walk: 0, move: 0, emote: null, et: 0, stumble: 0, wobble: 0, carrier: null, carrierPos: null, stackT: 0 };
+const P = { seated: null, climbTarget: null, pos: new T.Vector3(0, 0, 4.5), vy: 0, ground: true, face: Math.PI, kx: 0, kz: 0, walk: 0, move: 0, emote: null, et: 0, stumble: 0, wobble: 0, carrier: null, carrierPos: null, stackT: 0 };
 const PR = 0.45, BODY_H = 2.5;
 const TREE = { x: 0, z: -1, r: 2.05 };
 const remotes = new Map(); // id -> remote player
+// train cars are moving platforms: test a point against each car's rotated footprint
+function carLocal(c, x, z) { const dx = x - c.g.position.x, dz = z - c.g.position.z, ry = c.g.rotation.y, co = Math.cos(ry), si = Math.sin(ry); return [dx * co - dz * si, dx * si + dz * co]; }
 
 function groundAt(x, z, y) {
   let g = 0, carrier = null;
@@ -746,6 +756,11 @@ function groundAt(x, z, y) {
   for (const [id, r] of remotes) {
     const top = r.cur.y + BODY_H;
     if (Math.hypot(x - r.cur.x, z - r.cur.z) < 0.55 && y >= top - 0.25 && top > g) { g = top; carrier = id; }
+  }
+  for (const c of trainCars) {
+    if (!c.hx) continue;
+    const [lx, lz] = carLocal(c, x, z);
+    if (Math.abs(lx) < c.hx + 0.1 && Math.abs(lz) < c.hz + 0.1 && y >= c.top - 0.3 && c.top > g) { g = c.top; carrier = 'train'; }
   }
   return { g, carrier };
 }
@@ -764,6 +779,15 @@ function collide(p, y) {
         const opts = [[b.x1 - PR - p.x, 0], [b.x2 + PR - p.x, 0], [0, b.z1 - PR - p.z], [0, b.z2 + PR - p.z]].sort((a, c) => Math.abs(a[0] + a[1]) - Math.abs(c[0] + c[1]));
         p.x += opts[0][0]; p.z += opts[0][1];
       }
+    }
+  }
+  for (const c of trainCars) {
+    if (!c.hx || y >= c.top - 0.06) continue;
+    const [lx, lz] = carLocal(c, p.x, p.z), ox = c.hx + PR - Math.abs(lx), oz = c.hz + PR - Math.abs(lz);
+    if (ox > 0 && oz > 0) {
+      let nx = lx, nz = lz; if (ox < oz) nx += Math.sign(lx || 1) * ox; else nz += Math.sign(lz || 1) * oz;
+      const ry = c.g.rotation.y, co = Math.cos(ry), si = Math.sin(ry);
+      p.x = c.g.position.x + nx * co + nz * si; p.z = c.g.position.z - nx * si + nz * co;
     }
   }
   // soft bump against other players (only moves me)
@@ -815,6 +839,7 @@ addEventListener('keydown', e => {
   if (k === ' ') { jumpQueued = true; e.preventDefault(); }
   else if (k === 'e') interact();
   else if (k === 'h') $('help').hidden = !$('help').hidden;
+  else if (k === 'm') { audio.paused ? playAudio() : audio.pause(); toast(audio.paused ? 'Music paused · press M to resume' : 'Music on'); }
   else if (k === 'f') doPush();
   else if (k === 'g') toggleEmotes();
   else if (k === 't' || k === 'enter') { e.preventDefault(); openChat(); }
@@ -823,17 +848,19 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-const look = (dx, dy, s) => { yaw -= dx * s; pitch = Math.max(-0.4, Math.min(1.25, pitch + dy * s)); };
+const look = (dx, dy, s) => { if (making) { makerYaw -= dx * s * 1.5; return; } yaw -= dx * s; pitch = Math.max(-0.4, Math.min(1.25, pitch + dy * s)); };
 let dragging = false, lx = 0, ly = 0;
 function lockPointer() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (er) {} }
 canvas.addEventListener('mousedown', e => {
-  if (!entered || isTouch) return;
+  if (isTouch) return;
+  if (making) { dragging = true; lx = e.clientX; ly = e.clientY; return; }
+  if (!entered) return;
   if (document.pointerLockElement !== canvas) lockPointer();
   dragging = true; lx = e.clientX; ly = e.clientY;
 });
 addEventListener('mouseup', () => { dragging = false; });
 addEventListener('mousemove', e => {
-  if (!entered || isTouch) return;
+  if (isTouch || (!entered && !making)) return;
   if (document.pointerLockElement === canvas) look(e.movementX, e.movementY, 0.0024);
   else if (dragging) { look(e.clientX - lx, e.clientY - ly, 0.005); lx = e.clientX; ly = e.clientY; }
 });
@@ -936,7 +963,7 @@ const spots = [
   { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: 'Press E to decorate the tree', msg: 'Decorate mode is coming in the next build stage.' },
   { id: 'fire', test: p => p.z < -RZ + 4 && Math.abs(p.x) < 3.5, label: 'Stockings', pc: 'Press E to check the stockings', msg: 'Stockings get names and notes in the gifts update.' },
   { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 2, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
-  { id: 'couch', test: p => { const b = boxes.find(b => b.name === 'sofa'); return !!b && p.x > b.x1 - 1.6 && p.x < b.x2 + 1 && p.z > b.z1 - 0.8 && p.z < b.z2 + 0.8; }, label: 'Sit', pc: 'Press E to sit on the couch', act: () => { const b = boxes.find(b => b.name === 'sofa'); if (!b) return; P.pos.set(b.x1 + (b.x2 - b.x1) * 0.45, b.top, Math.max(b.z1 + 0.7, Math.min(b.z2 - 0.7, P.pos.z))); P.vy = 0; P.face = -Math.PI / 2; doEmote('sit'); } },
+  { id: 'couch', test: p => { const b = boxes.find(b => b.name === 'sofa'); return !!b && p.x > b.x1 - 1.6 && p.x < b.x2 + 1 && p.z > b.z1 - 0.8 && p.z < b.z2 + 0.8; }, label: 'Sit', pc: 'Press E to sit on the couch', act: () => { const b = boxes.find(b => b.name === 'sofa'); if (!b) return; P.seated = new T.Vector3(b.x1 + (b.x2 - b.x1) * 0.45, b.top - 0.74, Math.max(b.z1 + 0.8, Math.min(b.z2 - 0.8, P.pos.z))); P.pos.copy(P.seated); P.vy = 0; P.face = -Math.PI / 2; doEmote('sit'); } },
 ];
 function interact() { if (!near) return; near.act ? near.act() : toast(near.msg); }
 function updatePrompt() {
@@ -1093,6 +1120,10 @@ function step() {
     if (P.carrierPos) { P.pos.x += c.cur.x - P.carrierPos.x; P.pos.z += c.cur.z - P.carrierPos.z; }
     P.carrierPos = c.cur.clone();
   } else P.carrierPos = null;
+  if (P.carrier === 'train' && !P.seated) { // ride the train around the tree
+    const da = TRAIN_W * dt, ox = P.pos.x, oz = P.pos.z + 1, co = Math.cos(da), si = Math.sin(da);
+    P.pos.x = ox * co - oz * si; P.pos.z = ox * si + oz * co - 1; P.face -= da;
+  }
   P.pos.x += (vx + P.kx) * dt; P.pos.z += (vz + P.kz) * dt;
   P.kx *= Math.pow(0.02, dt); P.kz *= Math.pow(0.02, dt);
   const mvMag = Math.min(1, Math.hypot(mx, mz));
@@ -1108,13 +1139,15 @@ function step() {
     for (const [id, r] of remotes) if (Math.hypot(r.cur.x - P.pos.x, r.cur.z - P.pos.z) < 1.15 && Math.abs(r.cur.y - P.pos.y) < 0.5) climb = id;
     P.climbTarget = climb; P.vy = climb ? 10.6 : 7.2; P.ground = false; if (P.emote === 'sit' || P.emote === 'sleep') P.emote = null; netDirty = true; }
   jumpQueued = false;
+  if (P.seated && (mvMag > 0.05 || P.vy > 0 || P.emote !== 'sit')) { P.pos.y = P.seated.y + 0.74; P.seated = null; if (P.emote === 'sit') P.emote = null; netDirty = true; }
   P.vy -= 20 * dt; P.pos.y += P.vy * dt;
   if (P.climbTarget && remotes.has(P.climbTarget) && !P.ground) {
     const c = remotes.get(P.climbTarget);
     if (P.pos.y > c.cur.y + 1.4) { const k = Math.min(1, dt * 10); P.pos.x += (c.cur.x - P.pos.x) * k; P.pos.z += (c.cur.z - P.pos.z) * k; }
   }
-  collide(P.pos, P.pos.y);
-  const gr = groundAt(P.pos.x, P.pos.z, P.pos.y);
+  if (P.seated) { P.pos.copy(P.seated); P.vy = 0; P.ground = true; P.carrier = null; }
+  else collide(P.pos, P.pos.y);
+  const gr = P.seated ? { g: P.pos.y, carrier: null } : groundAt(P.pos.x, P.pos.z, P.pos.y);
   if (P.pos.y <= gr.g) { if (!P.ground) netDirty = true; P.pos.y = gr.g; P.vy = 0; P.ground = true; P.carrier = gr.carrier; P.climbTarget = null; }
   else if (P.pos.y > gr.g + 0.02) { P.ground = false; P.carrier = null; }
   // tall towers topple
@@ -1125,7 +1158,8 @@ function step() {
   if (P.ground && mvMag > 0.05) P.walk += dt * 10 * run * mvMag; else P.walk *= 0.85;
   if (Math.abs(P.pos.x - lastSent.x) + Math.abs(P.pos.z - lastSent.z) + Math.abs(P.pos.y - lastSent.y) > 0.05 || Math.abs(P.face - lastSent.f) > 0.05) { netDirty = true; lastSent = { x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.face }; }
   player.position.copy(P.pos); player.rotation.y = P.face;
-  animateChar(player.userData, { move: P.move, run: !!keys.shift && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble }, dt, t);
+  animateChar(player.userData, { move: P.move, run: !!keys.shift && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated }, dt, t);
+  player.userData.tag.visible = !making;
   if (entered) sendState(now);
   // ---- remote players
   for (const [id, r] of remotes) {
@@ -1136,7 +1170,7 @@ function step() {
     if (r.move > 0.05 && !r.air) r.walk += dt * 10 * r.move; else r.walk *= 0.85;
     if (r.emote && EMO[r.emote].dur > 0 && t - r.et > EMO[r.emote].dur) r.emote = null;
     r.g.position.copy(r.cur); r.g.rotation.y = r.face;
-    animateChar(r.g.userData, { move: r.move, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0 }, dt, t);
+    animateChar(r.g.userData, { move: r.move, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0, floorSit: r.cur.y < 0.15 }, dt, t);
     if (r.bubble && now > r.bubble.until) { disposeSprite(r.bubble.s); r.bubble = null; }
     if (now - r.last > 20000 && r.last) { /* stale: presence will clean up */ }
   }
@@ -1162,7 +1196,6 @@ function step() {
   }
   // ---- camera
   if (making) {
-    makerYaw += dt * 0.35;
     tgt.set(P.pos.x, P.pos.y + 1.4, P.pos.z);
     const side = innerWidth > 640 ? 1 : 0;
     camera.position.set(P.pos.x + Math.sin(makerYaw) * 5, P.pos.y + 2, P.pos.z + Math.cos(makerYaw) * 5);
@@ -1182,7 +1215,7 @@ function step() {
   // ---- scene life
   flames.forEach((f, i) => { const s = 0.85 + Math.sin(t * 9 + i * 1.7) * 0.15 + Math.random() * 0.06; f.scale.set(1, s, 1); });
   fireLight.intensity = 1.5 + Math.sin(t * 11) * 0.12 + Math.random() * 0.15;
-  for (const c of trainCars) { const a = t * 0.22 - c.a0; c.g.position.set(Math.cos(a) * TRAIN_R, 0.07, -1 + Math.sin(a) * TRAIN_R); c.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); }
+  for (const c of trainCars) { const a = t * TRAIN_W - c.a0; c.g.position.set(Math.cos(a) * TRAIN_R, 0.07, -1 + Math.sin(a) * TRAIN_R); c.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); }
   signGrp.position.y = treeTop + 1.7 + Math.sin(t * 1.2) * 0.08;
   signGrp.rotation.y = Math.atan2(camera.position.x - signGrp.position.x, camera.position.z - signGrp.position.z);
   ring.material.opacity = 0.08 + (Math.sin(t * 2) + 1) * 0.05;
