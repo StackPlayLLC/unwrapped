@@ -102,6 +102,32 @@ body.touch #emotes{right:auto;left:50%;bottom:auto;top:62px;transform:translateX
 body.touch #emotes button{flex-direction:column;gap:1px;padding:5px 7px;min-height:52px;font-size:11px}
 body.touch #emotes button span{font-size:22px;width:auto}
 </style>
+<style>
+#deco{left:50%;transform:translateX(-50%);bottom:12px;width:min(840px,calc(100vw - 24px));padding:10px 12px;z-index:16}
+#deco .dh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+#deco .dh b{color:var(--gold);font-size:15px;white-space:nowrap}
+#deco .dh span{flex:1;font-size:13px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#decoItems{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
+#decoItems button{flex:none;display:grid;place-items:center;gap:1px;min-width:74px;min-height:56px;border:1px solid rgba(246,241,231,.18);background:rgba(246,241,231,.07);border-radius:12px;font-size:12px;padding:4px 6px}
+#decoItems button span{font-size:20px;line-height:1}
+#decoItems button[aria-pressed=true]{background:rgba(242,193,78,.25);border-color:var(--gold)}
+#decoOpts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;min-height:40px}
+#decoOpts .dim{font-size:13px;opacity:.7}
+#quoteIn{flex:1;min-width:180px;border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.08);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:16px}
+#votes{left:50%;transform:translateX(-50%);bottom:196px;padding:12px 14px;width:min(540px,calc(100vw - 24px));z-index:16;text-align:center}
+#votes b{color:var(--gold)}
+#votes .vrow{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+#votes button{border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.08);border-radius:10px;padding:8px 12px;min-height:40px;display:flex;gap:8px;align-items:center}
+#votes button span{background:rgba(0,0,0,.3);border-radius:8px;padding:0 7px;font-size:13px}
+#votes button[aria-pressed=true]{background:var(--gold);color:#1b1206;border-color:var(--gold)}
+#votes small{opacity:.65}
+</style>
+<div id="deco" class="chip" hidden>
+  <div class="dh"><b>Decorate the tree</b><span id="decoHint"></span><button id="decoDone" class="btn2">Done</button></div>
+  <div id="decoItems"></div>
+  <div id="decoOpts"></div>
+</div>
+<div id="votes" class="chip" hidden></div>
 <div id="chatBox" class="chip" hidden>
   <input id="chatIn" maxlength="80" placeholder="Say something…" aria-label="Chat message" autocomplete="off">
   <button id="chatSend">Send</button>
@@ -228,10 +254,18 @@ for (let i = 0; i < 40; i++) {
 /* ---------- countdown (Dec 23, 7:00 PM Eastern = Dec 24 00:00 UTC) ---------- */
 function unlockInfo(now = Date.now()) {
   const d = new Date(now), y = d.getUTCFullYear();
-  if (d.getUTCMonth() === 0 && d.getUTCDate() < 7) return { open: true, season: y - 1 };
+  if (now < Date.UTC(y, 0, 21, 5)) return { open: true, season: y - 1 };
   const t = Date.UTC(y, 11, 24, 0, 0, 0);
   if (now >= t) return { open: true, season: y };
   return { open: false, season: y, ms: t - now };
+}
+// The tree is up from Thanksgiving until January 20 (Eastern time)
+function thanksgivingUTC(y) { const dow = new Date(Date.UTC(y, 10, 1)).getUTCDay(); return Date.UTC(y, 10, 1 + ((4 - dow + 7) % 7) + 21, 5); }
+function treeSeason(now = Date.now()) {
+  const y = new Date(now).getUTCFullYear();
+  if (now < Date.UTC(y, 0, 21, 5)) return { season: y - 1, up: true };
+  if (now >= thanksgivingUTC(y)) return { season: y, up: true };
+  return { season: y, up: false, opens: thanksgivingUTC(y) };
 }
 function fmtLeft(ms) {
   const s = Math.floor(ms / 1000), dd = Math.floor(s / 86400), hh = Math.floor(s % 86400 / 3600), mm = Math.floor(s % 3600 / 60), ss = s % 60;
@@ -371,7 +405,7 @@ function sfx(kind) {
 /* ---------- help ---------- */
 const helpRows = isTouch
   ? [['Left stick', 'Walk'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], ['🫸', 'Push whoever is in front of you'], ['😀', 'Emotes'], ['💬', 'Chat'], ['Red button', 'Interact with what is nearby']]
-  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['1-9', 'Emotes (bottom right)'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact with what is nearby'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
+  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['1-9', 'Emotes (bottom right)'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
 const KEYS = /^(WASD|Space|E|F|G|H|M|T|Enter|Esc|Shift)$/;
 $('helpTbl').innerHTML = helpRows.map(r => `<tr><td>${isTouch ? r[0] : r[0].split(' ').map(k => KEYS.test(k) ? `<kbd>${k}</kbd>` : k).join(' ')}</td><td>${r[1]}</td></tr>`).join('');
 $('helpBtn').onclick = () => { $('help').hidden = !$('help').hidden; };
@@ -414,7 +448,7 @@ const scene = new T.Scene();
 scene.background = new T.Color(0x1a120c);
 const camera = new T.PerspectiveCamera(60, 1, 0.1, 200);
 
-const RX = 12, RZ = 10.5, RH = 12;
+const RX = 12, RZ = 10.5, RH = 15;
 
 // Lights
 scene.add(new T.HemisphereLight(0xfff1dc, 0x2a1a10, 0.5));
@@ -454,7 +488,7 @@ async function place(url, x, y, z, ry = 0, s = 1, opts = {}) {
   m.updateMatrixWorld(true);
   const b = new T.Box3().setFromObject(m), c = b.getCenter(new T.Vector3());
   m.position.set(-c.x, -b.min.y, -c.z);
-  const w = new T.Group(); w.add(m); w.scale.setScalar(s); w.position.set(x, y, z); w.rotation.y = ry;
+  const w = new T.Group(); w.add(m); w.scale.set(s, opts.sy || s, s); w.position.set(x, y, z); w.rotation.y = ry;
   shade(w, opts.cast !== false); (opts.parent || scene).add(w);
   if (opts.solid) {
     const sz = b.getSize(new T.Vector3()).multiplyScalar(s);
@@ -585,20 +619,21 @@ place(HM('nutcracker'), 3.7, 0, -RZ + 1.0, 0, 2.2, { solid: 'nutcracker' });
 
 // The tree
 const tree = new T.Group(); tree.position.set(0, 0, -1); scene.add(tree);
-const treeTop = 7.3;
-function coneRadiusAt(y) { return y < 0.6 ? 0.4 : Math.max(0, 2.0 * (1 - (y - 0.6) / 6.7)); }
-place(HM('tree-decorated'), 0, 0.05, 0, 0, 3.2, { parent: tree });
-{ const skirt = new T.Mesh(new T.CylinderGeometry(2.3, 2.5, 0.08, 40), std({ color: 0xb5252f, roughness: 1 })); skirt.position.y = 0.04; skirt.receiveShadow = true; tree.add(skirt); }
-const ring = new T.Mesh(new T.RingGeometry(2.6, 3.5, 48), new T.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.12, side: T.DoubleSide, depthWrite: false }));
+const treeTop = 10.4;
+function coneRadiusAt(y) { return y < 0.8 ? 0.45 : Math.max(0, 2.35 * (1 - (y - 0.8) / 9.6)); }
+// a plain tree, 1.5x taller: the server decorates it in Decorate Mode
+place(HM('tree'), 0, 0.05, 0, 0, 3.9, { parent: tree, sy: 5.4 }).then(w => { treeModel = w; });
+{ const skirt = new T.Mesh(new T.CylinderGeometry(2.6, 2.8, 0.08, 40), std({ color: 0xb5252f, roughness: 1 })); skirt.position.y = 0.04; skirt.receiveShadow = true; tree.add(skirt); }
+const ring = new T.Mesh(new T.RingGeometry(2.9, 3.8, 48), new T.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.12, side: T.DoubleSide, depthWrite: false }));
 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; tree.add(ring);
 
 // Toy train circling the tree
-const TRAIN_R = 4.3, TRAIN_W = 0.22, trainCars = [];
+const TRAIN_R = 4.8, TRAIN_W = 0.22, trainCars = [];
 {
   const railM = std({ color: 0x9aa3ad, metalness: 0.6, roughness: 0.4 });
   for (const r of [TRAIN_R - 0.22, TRAIN_R + 0.22]) { const tr = new T.Mesh(new T.TorusGeometry(r, 0.035, 6, 120), railM); tr.rotation.x = Math.PI / 2; tr.position.set(0, 0.07, -1); scene.add(tr); }
-  const ties = new T.InstancedMesh(new T.BoxGeometry(0.75, 0.05, 0.16), std({ color: 0x6b4226 }), 72);
-  for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; ties.setMatrixAt(i, mat4(Math.cos(a) * TRAIN_R, 0.025, -1 + Math.sin(a) * TRAIN_R, -a, 1)); }
+  const ties = new T.InstancedMesh(new T.BoxGeometry(0.75, 0.05, 0.16), std({ color: 0x6b4226 }), 84);
+  for (let i = 0; i < 84; i++) { const a = i / 84 * Math.PI * 2; ties.setMatrixAt(i, mat4(Math.cos(a) * TRAIN_R, 0.025, -1 + Math.sin(a) * TRAIN_R, -a, 1)); }
   ties.receiveShadow = true; scene.add(ties);
   let off = 0;
   [['train-locomotive', 1.62], ['train-tender', 0.85], ['train-wagon', 1.74], ['train-wagon-short', 1.2]].forEach(([n, len]) => {
@@ -610,8 +645,8 @@ const TRAIN_R = 4.3, TRAIN_W = 0.22, trainCars = [];
 // Furniture
 const FS = 4.2;
 place(FU('loungeSofa'), RX - 1.6, 0, 2.5, -Math.PI / 2, FS, { solid: 'sofa', top: 1.0, seat: true });
-place(FU('tableCoffee'), RX - 6.4, 0, 2.5, -Math.PI / 2, FS, { solid: 'table' });
-place(FU('rugRounded'), RX - 5.6, 0.02, 2.5, Math.PI / 2, FS, { cast: false });
+place(FU('tableCoffee'), RX - 5.7, 0, 2.5, -Math.PI / 2, FS, { solid: 'table' });
+place(FU('rugRounded'), RX - 5.0, 0.02, 2.5, Math.PI / 2, FS, { cast: false });
 place(FU('lampSquareFloor'), RX - 1.2, 0, -2.2, 0, FS, { solid: 'lamp' });
 { const l = new T.PointLight(0xffc77a, 0.8, 9, 2); l.position.set(RX - 1.2, 3.2, -2.2); scene.add(l); }
 place(FU('sideTable'), RX - 1.2, 0, 6.8, -Math.PI / 2, FS, { solid: 'side' }).then(w => { const bb = new T.Box3().setFromObject(w); place(FU('radio'), RX - 1.2, bb.max.y, 6.8, -Math.PI / 2, FS); });
@@ -629,7 +664,8 @@ const signG = signC.getContext('2d');
 const signTex = new T.CanvasTexture(signC); signTex.encoding = T.sRGBEncoding; signTex.anisotropy = 8;
 let lastSign = '';
 function drawSign() {
-  const i = unlockInfo();
+  const i = unlockInfo(), ts = treeSeason();
+  if (!ts.up) { i.open = false; i.ms = ts.opens - Date.now(); i.off = true; }
   const big = i.open ? 'Merry Christmas!' : fmtLeft(i.ms);
   if (big === lastSign) return; lastSign = big;
   const g = signG, W = 1024, H = 340;
@@ -639,15 +675,15 @@ function drawSign() {
   g.lineWidth = 6; g.strokeStyle = '#f2c14e'; g.setLineDash([2, 22]); g.lineCap = 'round'; rr(g, 42, 42, W - 84, H - 84, 24); g.stroke(); g.setLineDash([]);
   g.textAlign = 'center'; g.textBaseline = 'middle';
   g.fillStyle = '#f2c14e'; g.font = '600 46px Fredoka, sans-serif';
-  g.fillText(i.open ? 'Gifts are open' : 'Gifts unlock in', W / 2, 98);
+  g.fillText(i.off ? 'The tree returns in' : i.open ? 'Gifts are open' : 'Gifts unlock in', W / 2, 98);
   g.fillStyle = '#f6f1e7'; g.font = `700 ${i.open ? 104 : 112}px Fredoka, sans-serif`;
   g.fillText(big, W / 2, 190);
   g.fillStyle = 'rgba(246,241,231,.7)'; g.font = '500 38px Fredoka, sans-serif';
-  g.fillText(i.open ? 'Find the gifts addressed to you' : 'Dec 23 · 7:00 PM Eastern', W / 2, 272);
+  g.fillText(i.off ? 'Thanksgiving Day' : i.open ? 'Find the gifts addressed to you' : 'Dec 23 · 7:00 PM Eastern', W / 2, 272);
   signTex.needsUpdate = true;
 }
 const sign = new T.Mesh(new T.PlaneGeometry(5.4, 1.8), new T.MeshBasicMaterial({ map: signTex, transparent: true }));
-const signGrp = new T.Group(); signGrp.position.set(0, treeTop + 1.7, -1); signGrp.add(sign); scene.add(signGrp);
+const signGrp = new T.Group(); signGrp.position.set(0, treeTop + 2.6, -1); signGrp.add(sign); scene.add(signGrp);
 signGrp.add(new T.PointLight(0xffb84d, 0.4, 6, 2));
 
 /* ---------- labels: name tags, chat bubbles, emote icons ---------- */
@@ -843,7 +879,7 @@ function rebuildPlayer() {
 }
 const P = { stepT: 0, seated: null, climbTarget: null, pos: new T.Vector3(0, 0, 4.5), vy: 0, ground: true, face: Math.PI, kx: 0, kz: 0, walk: 0, move: 0, emote: null, et: 0, stumble: 0, wobble: 0, carrier: null, carrierPos: null, stackT: 0 };
 const PR = 0.45, BODY_H = 2.5;
-const TREE = { x: 0, z: -1, r: 2.05 };
+const TREE = { x: 0, z: -1, r: 2.45 };
 const remotes = new Map(); // id -> remote player
 // train cars are moving platforms: test a point against each car's rotated footprint
 function carLocal(c, x, z) { const dx = x - c.g.position.x, dz = z - c.g.position.z, ry = c.g.rotation.y, co = Math.cos(ry), si = Math.sin(ry); return [dx * co - dz * si, dx * si + dz * co]; }
@@ -928,8 +964,9 @@ let yaw = 0, pitch = 0.16, dist = 7.5, camDist = 7.5;
 let entered = false, making = false, jumpQueued = false;
 const typing = () => document.activeElement === $('chatIn') || document.activeElement === $('nameIn');
 addEventListener('keydown', e => {
-  if (!entered || typing()) return;
+  if (!entered || typing() || document.activeElement === $('quoteIn')) return;
   const k = e.key.toLowerCase(); keys[k] = true;
+  if (deco.on) { decoKey(k, e); return; }
   if (k === ' ') { jumpQueued = true; e.preventDefault(); }
   else if (k === 'e') interact();
   else if (k === 'h') $('help').hidden = !$('help').hidden;
@@ -948,16 +985,27 @@ canvas.addEventListener('mousedown', e => {
   if (isTouch) return;
   if (making) { dragging = true; lx = e.clientX; ly = e.clientY; return; }
   if (!entered) return;
+  if (deco.on) { if (e.button === 0) deco.down = { x: e.clientX, y: e.clientY, moved: false }; return; }
   if (document.pointerLockElement !== canvas) lockPointer();
   dragging = true; lx = e.clientX; ly = e.clientY;
 });
-addEventListener('mouseup', () => { dragging = false; });
+canvas.addEventListener('contextmenu', e => { if (deco.on) { e.preventDefault(); const id = ornHit(e.clientX, e.clientY); if (id != null) deleteOrn(id); } });
+addEventListener('mouseup', e => {
+  dragging = false;
+  if (deco.on && deco.down) { const d = deco.down; deco.down = null; if (!d.moved && e.target === canvas) decoClick(e.clientX, e.clientY); }
+});
 addEventListener('mousemove', e => {
+  if (deco.on && !isTouch) {
+    const d = deco.down;
+    if (d) { const dx = e.clientX - d.x, dy = e.clientY - d.y; if (d.moved || Math.abs(dx) + Math.abs(dy) > 5) { d.moved = true; deco.ang -= dx * 0.006; deco.h += dy * 0.02; d.x = e.clientX; d.y = e.clientY; } }
+    else if (e.target === canvas) decoHover(e.clientX, e.clientY);
+    return;
+  }
   if (isTouch || (!entered && !making)) return;
   if (document.pointerLockElement === canvas) look(e.movementX, e.movementY, 0.0024);
   else if (dragging) { look(e.clientX - lx, e.clientY - ly, 0.005); lx = e.clientX; ly = e.clientY; }
 });
-canvas.addEventListener('wheel', e => { e.preventDefault(); dist = Math.max(2.8, Math.min(15, dist + Math.sign(e.deltaY) * 0.8)); }, { passive: false });
+canvas.addEventListener('wheel', e => { e.preventDefault(); if (deco.on) { deco.r = Math.max(4.5, Math.min(12, deco.r + Math.sign(e.deltaY) * 0.7)); return; } dist = Math.max(2.8, Math.min(15, dist + Math.sign(e.deltaY) * 0.8)); }, { passive: false });
 
 const joy = { id: null, x: 0, y: 0 };
 const lookTouches = new Map();
@@ -976,22 +1024,23 @@ if (isTouch) {
   J.addEventListener('touchend', endJoy); J.addEventListener('touchcancel', endJoy);
   canvas.addEventListener('touchstart', e => {
     e.preventDefault();
-    for (const t of e.changedTouches) lookTouches.set(t.identifier, { x: t.clientX, y: t.clientY });
+    for (const t of e.changedTouches) lookTouches.set(t.identifier, { x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, moved: false });
     if (lookTouches.size === 2) { const [a, b] = [...lookTouches.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); }
   }, { passive: false });
   canvas.addEventListener('touchmove', e => {
     e.preventDefault();
     for (const t of e.changedTouches) {
       const o = lookTouches.get(t.identifier); if (!o) continue;
-      if (lookTouches.size === 1) look(t.clientX - o.x, t.clientY - o.y, 0.006);
+      if (Math.abs(t.clientX - o.sx) + Math.abs(t.clientY - o.sy) > 8) o.moved = true;
+      if (lookTouches.size === 1) { if (deco.on) { if (o.moved) { deco.ang -= (t.clientX - o.x) * 0.008; deco.h += (t.clientY - o.y) * 0.025; } } else look(t.clientX - o.x, t.clientY - o.y, 0.006); }
       o.x = t.clientX; o.y = t.clientY;
     }
     if (lookTouches.size === 2) {
       const [a, b] = [...lookTouches.values()], d = Math.hypot(a.x - b.x, a.y - b.y);
-      if (pinchD) dist = Math.max(2.8, Math.min(15, dist - (d - pinchD) * 0.03)); pinchD = d;
+      if (pinchD) { if (deco.on) deco.r = Math.max(4.5, Math.min(12, deco.r - (d - pinchD) * 0.03)); else dist = Math.max(2.8, Math.min(15, dist - (d - pinchD) * 0.03)); } pinchD = d;
     }
   }, { passive: false });
-  const endLook = e => { for (const t of e.changedTouches) lookTouches.delete(t.identifier); pinchD = 0; };
+  const endLook = e => { for (const t of e.changedTouches) { const o = lookTouches.get(t.identifier); if (deco.on && o && !o.moved && lookTouches.size === 1 && e.type === 'touchend') decoClick(t.clientX, t.clientY); lookTouches.delete(t.identifier); } pinchD = 0; };
   canvas.addEventListener('touchend', endLook); canvas.addEventListener('touchcancel', endLook);
   const tap = (id, fn) => $(id).addEventListener('touchstart', e => { e.preventDefault(); fn(); }, { passive: false });
   tap('jumpBtn', () => { jumpQueued = true; });
@@ -1056,7 +1105,7 @@ let near = null;
 const spots = [
   { id: 'seat', test: p => !!nearSeat(p), label: 'Sit', pc: 'Press E to sit down', act: () => { const b = nearSeat(P.pos); if (b) sitOnSeat(b); } },
   { id: 'train', test: p => !!nearCar(p), label: 'Ride', pc: 'Press E to sit on the train', act: () => { const c = nearCar(P.pos); if (c) sitOnTrain(c); } },
-  { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: 'Press E to decorate the tree', msg: 'Decorate mode is coming in the next build stage.' },
+  { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: 'Press E to decorate the tree', act: () => enterDecorate() },
   { id: 'fire', test: p => p.z < -RZ + 4 && Math.abs(p.x) < 3.5, label: 'Stockings', pc: 'Press E to check the stockings', msg: 'Stockings get names and notes in the gifts update.' },
   { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 2, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
 ];
@@ -1196,6 +1245,7 @@ function joinRoom() {
     const n = a => a.map(v => +v || 0);
     spawnBall(p.id, ...n(p.o), ...n(p.v));
   });
+  hookDecorations(channel);
   channel.subscribe(async status => {
     if (status === 'SUBSCRIBED') { await channel.track({ name: myName, look: myLook }); netDirty = true; }
   });
@@ -1207,6 +1257,321 @@ function sendState(now) {
     net.send('st', { id: myId, t: Math.round(now), x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), a: !P.ground ? 1 : 0, e: P.emote || '', et: +P.et.toFixed(2) });
     lastSend = now; lastBeat = now; netDirty = false;
   }
+}
+
+/* ---------- Decorate Mode ---------- */
+const ORN_COLORS = [0xc8323c, 0xf2c14e, 0x2f7a4d, 0x3a6fd8, 0xe9e9f2, 0xb85cd6, 0xff8a3c, 0xe58ac2];
+const LIGHT_SETS = ['Multicolor', 'Warm white', 'Red', 'Green', 'Blue', 'Gold'];
+const LIGHT_COLS = [null, 0xffe9b0, 0xff4d4d, 0x6fe08a, 0x5ab0ff, 0xffc94d];
+const MULTI = [0xff4d4d, 0xffd25a, 0x5ab0ff, 0x6fe08a, 0xff8ad8];
+const DECO_ITEMS = [
+  { id: 'bauble', name: 'Bauble', icon: '🔴', colors: true },
+  { id: 'bell', name: 'Bell', icon: '🔔', colors: true },
+  { id: 'star', name: 'Star', icon: '⭐', colors: true },
+  { id: 'cane', name: 'Candy cane', icon: '🍭', variants: ['Red', 'Green'] },
+  { id: 'flake', name: 'Snowflake', icon: '❄️', variants: ['Style 1', 'Style 2', 'Style 3'] },
+  { id: 'ginger', name: 'Gingerbread', icon: '🍪', variants: ['Man', 'Woman'] },
+  { id: 'quote', name: 'Quote tag', icon: '🏷️', text: true },
+  { id: 'ribbon', name: 'Ribbon', icon: '🎀', colors: true, path: true },
+  { id: 'lights', name: 'Lights', icon: '💡', lights: true, path: true },
+];
+const DECO_BY = Object.fromEntries(DECO_ITEMS.map(d => [d.id, d]));
+const TOPPERS = [{ id: 'star', name: 'Star' }, { id: 'angel', name: 'Angel' }, { id: 'bow', name: 'Bow' }, { id: 'snowflake', name: 'Snowflake' }, { id: 'cane', name: 'Candy cane' }];
+const deco = { on: false, item: null, color: 0, variant: 0, text: '', ang: 0, h: 4, r: 9.5, path: [], removing: false, down: null };
+const ornaments = new Map(); // id -> { row, obj }
+const votes = new Map(); // owner -> { id, choice }
+let isAdmin = false, treeModel = null;
+const SEASON = treeSeason().season;
+const ornGroup = new T.Group(); tree.add(ornGroup);
+
+function starShape(R, r) { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } return s; }
+const ornGeo = {
+  ball: new T.SphereGeometry(0.22, 16, 12),
+  cap: new T.CylinderGeometry(0.06, 0.06, 0.08, 8),
+  bell: new T.LatheGeometry([[0, 0], [0.24, 0.02], [0.2, 0.1], [0.13, 0.3], [0.1, 0.4], [0, 0.42]].map(p => new T.Vector2(p[0], p[1])), 16),
+  clapper: new T.SphereGeometry(0.06, 8, 6),
+  star: (() => { const g = new T.ExtrudeGeometry(starShape(0.28, 0.12), { depth: 0.07, bevelEnabled: false }); g.center(); return g; })(),
+  bulb: new T.SphereGeometry(0.07, 8, 6),
+};
+const matCache = {};
+const ornMat = (c, metal = 0.35, ds = false) => matCache[c + ':' + metal + ds] || (matCache[c + ':' + metal + ds] = std({ color: c, metalness: metal, roughness: 0.35, side: ds ? T.DoubleSide : T.FrontSide }));
+const goldMat = std({ color: 0xd9b24a, metalness: 0.8, roughness: 0.3 });
+async function modelOrn(url, size) {
+  const g = await loadGLB(url); const m = g.scene.clone(true); m.updateMatrixWorld(true);
+  const b = new T.Box3().setFromObject(m), sz = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), k = size / Math.max(sz.x, sz.y, sz.z);
+  m.scale.setScalar(k); m.position.set(-c.x * k, -c.y * k, -c.z * k);
+  const w = new T.Group(); w.add(m); return w;
+}
+function quoteTag(text) {
+  const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d');
+  rr(g, 6, 6, 308, 188, 22); g.fillStyle = '#f6ecd6'; g.fill(); g.lineWidth = 5; g.strokeStyle = '#c8323c'; g.stroke();
+  g.beginPath(); g.arc(160, 28, 9, 0, 7); g.fillStyle = '#c8323c'; g.fill();
+  g.fillStyle = '#3b2417'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 30px Fredoka, sans-serif';
+  const words = text.split(/\s+/), lines = []; let cur = '';
+  for (const w of words) { const tt = cur ? cur + ' ' + w : w; if (g.measureText(tt).width > 270 && cur) { lines.push(cur); cur = w; } else cur = tt; }
+  if (cur) lines.push(cur);
+  lines.slice(0, 4).forEach((l, i, a) => g.fillText(l, 160, 112 + (i - (a.length - 1) / 2) * 34));
+  const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding;
+  const m = new T.Mesh(new T.PlaneGeometry(0.78, 0.49), new T.MeshBasicMaterial({ map: tx, side: T.DoubleSide }));
+  m.userData.own = true;
+  const grp = new T.Group(); grp.add(m);
+  const str = new T.Mesh(new T.BoxGeometry(0.015, 0.2, 0.015), goldMat); str.position.y = 0.33; str.userData.ownGeo = true; grp.add(str);
+  return grp;
+}
+function pathCurve(pts) { return new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1], p[2])), false, 'centripetal'); }
+function buildPath(o, kind, d) {
+  const pts = Array.isArray(d.pts) ? d.pts.filter(p => Array.isArray(p) && p.length === 3).slice(0, 40) : [];
+  if (pts.length < 2) return;
+  const curve = pathCurve(pts), segs = pts.length * 16;
+  if (kind === 'ribbon') {
+    const m = new T.Mesh(new T.TubeGeometry(curve, segs, 0.07, 6), ornMat(ORN_COLORS[d.c | 0] || ORN_COLORS[0], 0.15));
+    m.userData.ownGeo = true; m.castShadow = !isTouch; o.add(m);
+  } else {
+    const wire = new T.Mesh(new T.TubeGeometry(curve, segs, 0.015, 4), std({ color: 0x1d3b22 }));
+    wire.userData.own = true; o.add(wire);
+    const n = Math.max(2, Math.floor(curve.getLength() / 0.38));
+    const inst = new T.InstancedMesh(ornGeo.bulb, new T.MeshBasicMaterial(), n);
+    const fixed = LIGHT_COLS[d.c | 0], cl = new T.Color(), tm = new T.Matrix4();
+    for (let i = 0; i < n; i++) { const p = curve.getPointAt(i / (n - 1)); tm.makeTranslation(p.x, p.y - 0.06, p.z); inst.setMatrixAt(i, tm); inst.setColorAt(i, cl.setHex(fixed || MULTI[i % MULTI.length])); }
+    inst.userData.own = true; inst.userData.lights = true; o.add(inst);
+  }
+}
+async function makeOrn(kind, d) {
+  const o = new T.Group();
+  if (kind === 'ribbon' || kind === 'lights') { buildPath(o, kind, d); return o; }
+  const c = ORN_COLORS[d.c | 0] || ORN_COLORS[0], v = d.v | 0;
+  if (kind === 'bauble') { o.add(new T.Mesh(ornGeo.ball, ornMat(c))); const cap = new T.Mesh(ornGeo.cap, goldMat); cap.position.y = 0.24; o.add(cap); }
+  else if (kind === 'bell') { const b = new T.Mesh(ornGeo.bell, ornMat(c, 0.6, true)); b.position.y = -0.22; const k = new T.Mesh(ornGeo.clapper, goldMat); k.position.y = -0.22; o.add(b, k); }
+  else if (kind === 'star') o.add(new T.Mesh(ornGeo.star, ornMat(c, 0.5)));
+  else if (kind === 'cane') o.add(await modelOrn(HM(v ? 'candy-cane-green' : 'candy-cane-red'), 0.7));
+  else if (kind === 'flake') o.add(await modelOrn(HM('snowflake-' + 'abc'[v % 3]), 0.6));
+  else if (kind === 'ginger') o.add(await modelOrn(HM(v ? 'gingerbread-woman' : 'gingerbread-man'), 0.65));
+  else if (kind === 'quote') o.add(quoteTag(String(d.text || '').slice(0, 60)));
+  else return o;
+  const p = Array.isArray(d.p) ? d.p.map(Number) : [0, 0, 0];
+  o.position.set(p[0] || 0, p[1] || 0, p[2] || 0);
+  o.rotation.y = Math.atan2(o.position.x, o.position.z); // face outward from the trunk
+  o.traverse(m => { if (m.isMesh) m.castShadow = !isTouch; });
+  return o;
+}
+function disposeOrn(obj) { obj.traverse(m => { if (m.userData.own || m.userData.ownGeo) { m.geometry.dispose(); if (m.userData.own) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } } }); obj.parent && obj.parent.remove(obj); }
+function addOrnRow(row) {
+  if (ornaments.has(row.id)) return;
+  ornaments.set(row.id, { row, obj: null });
+  makeOrn(row.kind, row.data || {}).then(obj => {
+    const e = ornaments.get(row.id); if (!e) return;
+    obj.userData.ornId = row.id; e.obj = obj; ornGroup.add(obj);
+  }).catch(err => console.warn(err));
+}
+function removeOrnRow(id) { const e = ornaments.get(id); if (!e) return; ornaments.delete(id); if (e.obj) disposeOrn(e.obj); }
+function addRow(row) {
+  if (!row || !row.id) return;
+  if (row.kind === 'topvote') { votes.set(row.owner, { id: row.id, choice: row.data && row.data.choice }); tallyTopper(); return; }
+  if (DECO_BY[row.kind]) addOrnRow(row);
+}
+function delRow(id) {
+  for (const [o, v] of votes) if (v.id === id) { votes.delete(o); tallyTopper(); return; }
+  removeOrnRow(id);
+}
+async function loadDecorations() {
+  if (!sb || !myId) return;
+  const { data, error } = await sb.from('ornaments').select('id, owner, kind, data').eq('room', ROOM).eq('season', SEASON);
+  if (error) { console.warn(error); return; }
+  for (const row of data) addRow(row);
+  try { const r = await sb.rpc('is_admin'); isAdmin = !!r.data; } catch (e) {}
+}
+function hookDecorations(ch) {
+  ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ornaments', filter: 'room=eq.' + ROOM }, p => { if (p.new && p.new.season === SEASON) addRow(p.new); });
+  ch.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'ornaments' }, p => { if (p.old && p.old.id) delRow(p.old.id); });
+}
+async function saveOrn(kind, data) {
+  if (!sb || !myId) { addRow({ id: 'local-' + Math.random().toString(36).slice(2), owner: 'me', kind, data }); return; }
+  const tmp = 'tmp-' + Math.random().toString(36).slice(2);
+  addRow({ id: tmp, owner: myId, kind, data });
+  const { data: row, error } = await sb.from('ornaments').insert({ room: ROOM, season: SEASON, kind, data }).select('id, owner, kind, data').single();
+  removeOrnRow(tmp);
+  if (error) { console.warn(error); toast("Couldn't save that decoration. Try again."); return; }
+  addRow(row);
+}
+async function deleteOrn(id) {
+  const e = ornaments.get(id); if (!e) return;
+  const mine = e.row.owner === myId || e.row.owner === 'me';
+  if (!mine && !isAdmin) { toast('You can only remove your own decorations'); return; }
+  removeOrnRow(id); sfx('pop');
+  if (sb && myId && !String(id).startsWith('local')) { const { error } = await sb.from('ornaments').delete().eq('id', id); if (error) { toast("Couldn't remove it"); addOrnRow(e.row); } }
+}
+
+/* topper: the most-voted choice wins, a star until anyone votes */
+let topperObj = null, topperId = null;
+async function buildTopper(id) {
+  const g = new T.Group();
+  if (id === 'angel') {
+    const white = std({ color: 0xf6f1e7, roughness: 0.6 });
+    const body = new T.Mesh(new T.ConeGeometry(0.42, 0.95, 16), white); body.position.y = 0.48; g.add(body);
+    const head = new T.Mesh(new T.SphereGeometry(0.2, 14, 10), std({ color: 0xf0c9a0 })); head.position.y = 1.1; g.add(head);
+    const halo = new T.Mesh(new T.TorusGeometry(0.19, 0.035, 8, 24), std({ color: 0xf2c14e, emissive: 0xb88a1e, metalness: 0.6 })); halo.rotation.x = Math.PI / 2; halo.position.y = 1.36; g.add(halo);
+    [-1, 1].forEach(sd => { const w = new T.Mesh(new T.SphereGeometry(0.32, 12, 8), std({ color: 0xfff6dd, emissive: 0x554422 })); w.scale.set(1, 0.55, 0.18); w.position.set(sd * 0.36, 0.72, -0.12); w.rotation.z = sd * 0.5; g.add(w); });
+  } else if (id === 'bow') {
+    const red = std({ color: 0xc8323c, roughness: 0.5 });
+    [-1, 1].forEach(sd => { const l = new T.Mesh(new T.TorusGeometry(0.28, 0.09, 8, 20), red); l.scale.set(1.2, 0.8, 1); l.position.set(sd * 0.32, 0.45, 0); g.add(l); const tail = new T.Mesh(new T.BoxGeometry(0.16, 0.6, 0.06), red); tail.position.set(sd * 0.18, 0.05, 0.02); tail.rotation.z = sd * 0.35; g.add(tail); });
+    const knot = new T.Mesh(new T.BoxGeometry(0.22, 0.22, 0.18), red); knot.position.y = 0.45; g.add(knot);
+  } else if (id === 'snowflake') { const m = await modelOrn(HM('snowflake-a'), 1.3); m.position.y = 0.6; g.add(m); }
+  else if (id === 'cane') { const m = await modelOrn(HM('candy-cane-red'), 1.4); m.position.y = 0.6; g.add(m); }
+  else { const s = new T.Mesh(new T.ExtrudeGeometry(starShape(0.62, 0.26), { depth: 0.16, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }), new T.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0xf2a62e, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.3 })); s.geometry.center(); s.position.y = 0.6; g.add(s); }
+  return g;
+}
+async function setTopper(id) {
+  if (id === topperId) return; topperId = id;
+  const g = await buildTopper(id); if (topperId !== id) return;
+  if (topperObj) disposeOrn(topperObj);
+  topperObj = g; g.position.y = treeTop - 0.25; tree.add(g);
+}
+function tallyTopper() {
+  const counts = {}; for (const v of votes.values()) if (TOPPERS.some(t => t.id === v.choice)) counts[v.choice] = (counts[v.choice] || 0) + 1;
+  let best = 'star', bc = 0; for (const t of TOPPERS) if ((counts[t.id] || 0) > bc) { best = t.id; bc = counts[t.id]; }
+  setTopper(best); renderVotes(counts);
+}
+async function voteTopper(choice) {
+  const me = myId || 'me', mine = votes.get(me);
+  if (mine && mine.choice === choice) return;
+  if (sb && myId) {
+    if (mine && !String(mine.id).startsWith('local')) await sb.from('ornaments').delete().eq('id', mine.id);
+    votes.delete(me);
+    const { data: row, error } = await sb.from('ornaments').insert({ room: ROOM, season: SEASON, kind: 'topvote', data: { choice } }).select('id, owner, kind, data').single();
+    if (error) { toast("Couldn't save your vote"); console.warn(error); } else addRow(row);
+  } else { votes.set(me, { id: 'local-vote', choice }); }
+  tallyTopper(); toast('Voted for ' + TOPPERS.find(t => t.id === choice).name);
+}
+function renderVotes(counts) {
+  counts = counts || {}; for (const v of votes.values()) counts[v.choice] = counts[v.choice] || 0;
+  const mine = votes.get(myId || 'me');
+  $('votes').innerHTML = '<b>Vote for the tree topper</b><div class="vrow">' + TOPPERS.map(t => `<button data-v="${t.id}" aria-pressed="${mine && mine.choice === t.id}">${t.name}<span>${counts[t.id] || 0}</span></button>`).join('') + '</div><small>Most votes wins. You can change your vote any time.</small>';
+}
+$('votes').addEventListener('click', e => { const b = e.target.closest('button[data-v]'); if (b) voteTopper(b.dataset.v); });
+
+/* decorate UI */
+function renderDecoUI() {
+  $('decoItems').innerHTML = DECO_ITEMS.map(d => `<button data-i="${d.id}" aria-pressed="${deco.item === d.id && !deco.removing}"><span>${d.icon}</span>${d.name}</button>`).join('') +
+    `<button data-i="remove" aria-pressed="${deco.removing}"><span>🗑️</span>Remove</button><button data-i="vote" aria-pressed="${!$('votes').hidden}"><span>👑</span>Topper vote</button>`;
+  const it = DECO_BY[deco.item]; let o = '';
+  if (deco.removing) o = '<span class="dim">Click one of your decorations to take it down.</span>';
+  else if (!it) o = '<span class="dim">Pick something to hang. Click any decoration to see who hung it.</span>';
+  else {
+    if (it.colors) o += ORN_COLORS.map((c, i) => `<button class="sw" data-c="${i}" aria-pressed="${deco.color === i}" style="background:#${new T.Color(c).getHexString()}" aria-label="Color ${i + 1}"></button>`).join('');
+    if (it.lights) o += LIGHT_SETS.map((n, i) => `<button class="ch" data-c="${i}" aria-pressed="${deco.color === i}">${n}</button>`).join('');
+    if (it.variants) o += it.variants.map((n, i) => `<button class="ch" data-v="${i}" aria-pressed="${deco.variant === i}">${n}</button>`).join('');
+    if (it.text) o += `<input id="quoteIn" maxlength="60" placeholder="Type a quote or inside joke" autocomplete="off" value="${esc(deco.text)}">`;
+    if (it.path) o += `<span class="dim">${deco.path.length} point${deco.path.length === 1 ? '' : 's'}</span><button class="ch" id="pathUndo">Undo point</button><button class="ch" id="pathDone">Finish ${it.name.toLowerCase()}</button>`;
+  }
+  $('decoOpts').innerHTML = o;
+  const q = $('quoteIn'); if (q) { q.addEventListener('input', () => { deco.text = q.value; }); q.addEventListener('keydown', e => e.stopPropagation()); }
+  $('decoHint').textContent = it && it.path ? (isTouch ? 'Tap points along the tree, then Finish' : 'Click points along the tree, then Finish (Enter)')
+    : (isTouch ? 'Tap the tree to hang · drag to move around' : 'Click the tree to hang · drag or WASD to move around · scroll to zoom');
+}
+$('decoItems').addEventListener('click', e => {
+  const b = e.target.closest('button[data-i]'); if (!b) return; const id = b.dataset.i;
+  if (id === 'vote') { $('votes').hidden = !$('votes').hidden; tallyTopper(); }
+  else if (id === 'remove') { deco.removing = !deco.removing; deco.item = null; deco.path = []; updatePathPreview(); }
+  else { deco.removing = false; deco.item = deco.item === id ? null : id; deco.path = []; updatePathPreview(); if (DECO_BY[id] && DECO_BY[id].lights && deco.color >= LIGHT_SETS.length) deco.color = 0; deco.variant = 0; }
+  renderDecoUI(); canvas.focus();
+});
+$('decoOpts').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.c != null) deco.color = +b.dataset.c;
+  else if (b.dataset.v != null) deco.variant = +b.dataset.v;
+  else if (b.id === 'pathUndo') { deco.path.pop(); updatePathPreview(); }
+  else if (b.id === 'pathDone') finishPath();
+  renderDecoUI();
+});
+$('decoDone').onclick = () => exitDecorate();
+
+const ray = new T.Raycaster(), ndc = new T.Vector2();
+function aim(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
+function treeHit(cx, cy) {
+  if (!treeModel) return null; aim(cx, cy);
+  const h = ray.intersectObject(treeModel, true)[0]; if (!h) return null;
+  const p = tree.worldToLocal(h.point.clone()), l = Math.hypot(p.x, p.z) || 1;
+  p.x += p.x / l * 0.1; p.z += p.z / l * 0.1; // sit just outside the branches
+  return p;
+}
+function ornHit(cx, cy) {
+  aim(cx, cy); const h = ray.intersectObject(ornGroup, true)[0]; if (!h) return null;
+  let o = h.object; while (o && o.userData.ornId == null) o = o.parent; return o ? o.userData.ornId : null;
+}
+const ghost = new T.Mesh(new T.SphereGeometry(0.2, 12, 8), new T.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.55, depthTest: false }));
+ghost.visible = false; ghost.renderOrder = 5; tree.add(ghost);
+let pathPreview = null;
+function updatePathPreview(extra) {
+  if (pathPreview) { disposeOrn(pathPreview); pathPreview = null; }
+  const pts = deco.path.map(p => [p.x, p.y, p.z]); if (extra) pts.push([extra.x, extra.y, extra.z]);
+  if (pts.length < 2 || !deco.item) return;
+  pathPreview = new T.Group(); buildPath(pathPreview, deco.item, { pts, c: deco.color }); tree.add(pathPreview);
+}
+const r2 = v => Math.round(v * 100) / 100;
+function decoClick(cx, cy) {
+  if (deco.removing) { const id = ornHit(cx, cy); if (id != null) deleteOrn(id); return; }
+  const it = DECO_BY[deco.item];
+  if (!it) { const id = ornHit(cx, cy); if (id != null) showOrnInfo(id); return; }
+  const p = treeHit(cx, cy); if (!p) return;
+  if (it.path) { deco.path.push(p); updatePathPreview(); if (deco.path.length >= 40) finishPath(); else renderDecoUI(); sfx('pop'); return; }
+  if (it.text && !deco.text.trim()) { toast('Type your quote first'); const q = $('quoteIn'); if (q) q.focus(); return; }
+  const data = { p: [r2(p.x), r2(p.y), r2(p.z)], c: deco.color, v: deco.variant };
+  if (it.text) data.text = deco.text.trim().slice(0, 60);
+  saveOrn(it.id, data); sfx('pop');
+}
+function finishPath() {
+  const it = DECO_BY[deco.item]; if (!it || !it.path) return;
+  if (deco.path.length < 2) { toast('Add at least two points'); return; }
+  saveOrn(it.id, { pts: deco.path.map(p => [r2(p.x), r2(p.y), r2(p.z)]), c: deco.color });
+  deco.path = []; updatePathPreview(); renderDecoUI();
+}
+const nameCache = {};
+async function nameOf(id) {
+  if (id === myId || id === 'me') return 'you';
+  const r = remotes.get(id); if (r) return r.name;
+  if (nameCache[id]) return nameCache[id];
+  if (sb) { const { data } = await sb.from('profiles').select('name').eq('id', id).maybeSingle(); if (data) return nameCache[id] = data.name || 'Someone'; }
+  return 'someone';
+}
+async function showOrnInfo(id) {
+  const e = ornaments.get(id); if (!e) return;
+  const who = await nameOf(e.row.owner), it = DECO_BY[e.row.kind];
+  toast(`${it ? it.name : 'Decoration'} hung by ${who}` + (e.row.kind === 'quote' && e.row.data ? ` · "${String(e.row.data.text || '')}"` : ''), 4000);
+}
+function enterDecorate() {
+  if (!treeSeason().up) { toast('The tree comes back on Thanksgiving'); return; }
+  deco.on = true; deco.item = null; deco.removing = false; deco.path = [];
+  deco.ang = Math.atan2(P.pos.x - tree.position.x, P.pos.z - tree.position.z); deco.h = 3.5; deco.r = 9.5;
+  if (document.pointerLockElement) document.exitPointerLock();
+  P.emote = null; for (const k in keys) keys[k] = false;
+  for (const id of ['music', 'emotes', 'touch', 'help', 'chatBox']) $(id).hidden = true;
+  $('prompt').classList.add('off'); $('deco').hidden = false; tallyTopper(); renderDecoUI();
+}
+function exitDecorate() {
+  deco.on = false; deco.path = []; updatePathPreview(); ghost.visible = false;
+  $('deco').hidden = true; $('votes').hidden = true; $('music').hidden = false;
+  if (isTouch) $('touch').hidden = false; else $('emotes').hidden = !emotesShown;
+  near = null; canvas.focus();
+}
+function decoKey(k, e) {
+  if (k === 'escape' || k === 'e') { exitDecorate(); return; }
+  if (k === 'enter') { e.preventDefault(); finishPath(); return; }
+  if (k === 'backspace') { deco.path.pop(); updatePathPreview(); renderDecoUI(); }
+}
+function decoHover(cx, cy) {
+  const it = DECO_BY[deco.item];
+  if (!it || deco.removing) { ghost.visible = false; return; }
+  const p = treeHit(cx, cy);
+  ghost.visible = !!p && !it.path; if (p && !it.path) ghost.position.copy(p);
+  if (it.path && deco.path.length) updatePathPreview(p);
+}
+function decoCamera(dt) {
+  if (keys.a || keys.arrowleft) deco.ang -= dt * 1.3; if (keys.d || keys.arrowright) deco.ang += dt * 1.3;
+  if (keys.w || keys.arrowup) deco.h += dt * 4; if (keys.s || keys.arrowdown) deco.h -= dt * 4;
+  deco.h = Math.max(0.6, Math.min(treeTop + 0.5, deco.h));
+  const tx = tree.position.x, tz = tree.position.z;
+  camera.position.set(tx + Math.sin(deco.ang) * deco.r, deco.h + 1.2, tz + Math.cos(deco.ang) * deco.r);
+  camera.lookAt(tx, deco.h, tz);
 }
 
 /* ---------- 3D sound ---------- */
@@ -1244,7 +1609,7 @@ function step() {
   const now = performance.now();
   // ---- my movement
   let mx = 0, mz = 0;
-  if (entered && !typing()) {
+  if (entered && !typing() && !deco.on) {
     if (keys.w || keys.arrowup) mz -= 1; if (keys.s || keys.arrowdown) mz += 1;
     if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
     if (joy.id !== null) { mx += joy.x; mz += joy.y; }
@@ -1342,7 +1707,8 @@ function step() {
     f.s.position.y = 3.55 + k * f.rise; f.s.material.opacity = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
   }
   // ---- camera
-  if (making) {
+  if (deco.on) { decoCamera(dt); camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z)); player.visible = true; }
+  else if (making) {
     tgt.set(P.pos.x, P.pos.y + 1.4, P.pos.z);
     const side = innerWidth > 640 ? 1 : 0;
     camera.position.set(P.pos.x + Math.sin(makerYaw) * 5, P.pos.y + 2, P.pos.z + Math.cos(makerYaw) * 5);
@@ -1363,12 +1729,13 @@ function step() {
   flames.forEach((f, i) => { const s = 0.85 + Math.sin(t * 9 + i * 1.7) * 0.15 + Math.random() * 0.06; f.scale.set(1, s, 1); });
   fireLight.intensity = 1.5 + Math.sin(t * 11) * 0.12 + Math.random() * 0.15;
   for (const c of trainCars) { const a = t * TRAIN_W - c.a0; c.g.position.set(Math.cos(a) * TRAIN_R, 0.07, -1 + Math.sin(a) * TRAIN_R); c.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); }
-  signGrp.position.y = treeTop + 1.7 + Math.sin(t * 1.2) * 0.08;
+  signGrp.position.y = treeTop + 2.6 + Math.sin(t * 1.2) * 0.08;
+  tree.visible = treeSeason().up;
   signGrp.rotation.y = Math.atan2(camera.position.x - signGrp.position.x, camera.position.z - signGrp.position.z);
   ring.material.opacity = 0.08 + (Math.sin(t * 2) + 1) * 0.05;
   winAcc += dt; if (winAcc > 1 / 30) { drawWindow(winAcc, t); winAcc = 0; }
   drawSign();
-  if (entered) updatePrompt();
+  if (entered && !deco.on) updatePrompt();
   renderer.render(scene, camera);
   requestAnimationFrame(step);
 }
@@ -1460,6 +1827,7 @@ async function loadMe(user) {
   showReady(hasLook);
 }
 
+let decoLoaded = false;
 function enterRoom() {
   entered = true; making = false;
   $('enter').classList.add('gone'); $('maker').hidden = true;
@@ -1473,6 +1841,7 @@ function enterRoom() {
   }
   makerFromGame = false;
   joinRoom(); updateWho();
+  if (!decoLoaded) { decoLoaded = true; tallyTopper(); loadDecorations(); }
   loadSfx().then(startAmbience);
   canvas.focus();
 }
@@ -1483,7 +1852,7 @@ fontsReady.then(async () => {
   go.textContent = 'Loading characters…';
   try { await loadCharacters(); } catch (e) { console.error(e); go.textContent = 'Could not load the characters'; $('sub').textContent = 'Reload the page to try again.'; return; }
   rebuildPlayer(); requestAnimationFrame(step);
-  if (location.hash === '#preview') { window.__dbg = { scene, camera, P, T, doEmote, interact }; myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
+  if (location.hash === '#preview') { window.__dbg = { scene, camera, P, T, doEmote, interact, deco, enterDecorate, decoClick, ornaments, canvas }; myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
   if (!sb) { go.textContent = 'Could not reach the server'; $('sub').textContent = 'Check your connection and reload the page.'; return; }
   const { data } = await sb.auth.getSession();
   if (data && data.session) await loadMe(data.session.user); else showSignIn();
