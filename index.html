@@ -923,11 +923,32 @@ function updatePrompt() {
 /* ---------- networking (Supabase) ---------- */
 const sb = window.supabase && window.supabase.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } }) : null;
 let channel = null, netDirty = true, lastSend = 0, lastBeat = 0;
+const SEND_MS = 150, INTERP_MS = 320;
+const angLerp = (a, b, u) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * u; };
+// Smooth playback: show each player slightly in the past and blend between their real updates
+function sampleRemote(r, now) {
+  const s = r.snaps; if (!s.length || r.offset === null) return;
+  const rt = now - r.offset - INTERP_MS, last = s[s.length - 1];
+  if (rt <= s[0].t) { r.cur.set(s[0].x, s[0].y, s[0].z); r.face = s[0].f; return; }
+  if (rt >= last.t) {
+    const a = s[s.length - 2], ex = Math.min(rt - last.t, 180);
+    if (a && last.t > a.t && last.t - a.t < 400) {
+      const k = ex / (last.t - a.t);
+      r.cur.set(last.x + (last.x - a.x) * k, last.y + (last.y - a.y) * k, last.z + (last.z - a.z) * k);
+    } else r.cur.set(last.x, last.y, last.z);
+    r.face = last.f; return;
+  }
+  for (let k = s.length - 2; k >= 0; k--) if (s[k].t <= rt) {
+    const a = s[k], b = s[k + 1], u = (rt - a.t) / Math.max(1, b.t - a.t);
+    r.cur.set(a.x + (b.x - a.x) * u, a.y + (b.y - a.y) * u, a.z + (b.z - a.z) * u);
+    r.face = angLerp(a.f, b.f, u); return;
+  }
+}
 const net = {
   send(event, payload) { if (channel) channel.send({ type: 'broadcast', event, payload }).catch(() => {}); }
 };
 function makeRemote(id, meta) {
-  const r = { id, name: (meta && meta.name) || 'Elf', look: cleanLook(meta && meta.look), lookKey: '', g: null, cur: new T.Vector3(0, 0, 8), tgt: new T.Vector3(0, 0, 8), face: 0, tface: 0, walk: 0, move: 0, emote: null, et: 0, emoteSeen: '', stumble: 0, last: 0, bubble: null, air: false };
+  const r = { id, name: (meta && meta.name) || 'Elf', look: cleanLook(meta && meta.look), lookKey: '', g: null, cur: new T.Vector3(0, 0, 8), tgt: new T.Vector3(0, 0, 8), face: 0, tface: 0, snaps: [], offset: null, walk: 0, move: 0, emote: null, et: 0, emoteSeen: '', stumble: 0, last: 0, bubble: null, air: false };
   r.mesh = () => r.g;
   buildRemote(r);
   remotes.set(id, r);
@@ -968,8 +989,21 @@ function joinRoom() {
     if (!p || p.id === myId || typeof p.id !== 'string') return;
     const r = remotes.get(p.id) || makeRemote(p.id, null);
     const first = r.last === 0;
-    r.tgt.set(+p.x || 0, +p.y || 0, +p.z || 0); r.tface = +p.f || 0; r.air = !!p.a;
-    if (first) r.cur.copy(r.tgt);
+    const now = performance.now(), st = +p.t || now;
+    const snap = { t: st, x: +p.x || 0, y: +p.y || 0, z: +p.z || 0, f: +p.f || 0 };
+    r.air = !!p.a;
+    // estimate the clock gap between us; tracking the smallest gap filters out network jitter
+    const o = now - st;
+    r.offset = r.offset === null ? o : Math.min(o, r.offset + 3);
+    const sn = r.snaps, lastS = sn[sn.length - 1];
+    if (lastS && st <= lastS.t) { /* out of order: ignore */ }
+    else {
+      // after standing still for a while, hold the old spot until just before the new movement
+      if (lastS && st - lastS.t > 500) sn.push(Object.assign({}, lastS, { t: st - SEND_MS }));
+      sn.push(snap); if (sn.length > 30) sn.splice(0, sn.length - 30);
+    }
+    r.tgt.set(snap.x, snap.y, snap.z); r.tface = snap.f;
+    if (first) { r.cur.copy(r.tgt); r.face = snap.f; }
     const ek = (p.e || '') + ':' + (p.et || 0);
     if (ek !== r.emoteSeen) {
       r.emoteSeen = ek; r.emote = EMO[p.e] ? p.e : null; r.et = clock.elapsedTime;
@@ -999,8 +1033,8 @@ function joinRoom() {
 function retrack() { if (channel) channel.track({ name: myName, look: myLook }).catch(() => {}); }
 function sendState(now) {
   if (!channel) return;
-  if ((netDirty && now - lastSend > 250) || now - lastBeat > 4000) {
-    net.send('st', { id: myId, x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), a: !P.ground ? 1 : 0, e: P.emote || '', et: +P.et.toFixed(2) });
+  if ((netDirty && now - lastSend > SEND_MS) || now - lastBeat > 4000) {
+    net.send('st', { id: myId, t: Math.round(now), x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), a: !P.ground ? 1 : 0, e: P.emote || '', et: +P.et.toFixed(2) });
     lastSend = now; lastBeat = now; netDirty = false;
   }
 }
@@ -1069,10 +1103,9 @@ function step() {
   // ---- remote players
   for (const [id, r] of remotes) {
     const prev = r.cur.clone();
-    r.cur.lerp(r.tgt, Math.min(1, dt * 10));
-    let d = r.tface - r.face; d = Math.atan2(Math.sin(d), Math.cos(d)); r.face += d * Math.min(1, dt * 10);
+    sampleRemote(r, now);
     const spd = Math.hypot(r.cur.x - prev.x, r.cur.z - prev.z) / Math.max(dt, 1e-3);
-    r.move = Math.min(1, spd / 5.5);
+    r.move += (Math.min(1, spd / 5.5) - r.move) * Math.min(1, dt * 8);
     if (r.move > 0.05 && !r.air) r.walk += dt * 10 * r.move; else r.walk *= 0.85;
     if (r.emote && EMO[r.emote].dur > 0 && t - r.et > EMO[r.emote].dur) r.emote = null;
     r.g.position.copy(r.cur); r.g.rotation.y = r.face;
