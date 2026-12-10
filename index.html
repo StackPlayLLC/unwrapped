@@ -73,7 +73,6 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
     <div class="a" id="songA">—</div>
     <div class="row">
       <button class="ib" id="playBtn" aria-label="Pause music"><svg viewBox="0 0 24 24" id="playIco"><path d="M6 5h4v14H6zm8 0h4v14h-4z"/></svg></button>
-      <button class="ib" id="nextBtn" aria-label="Next song"><svg viewBox="0 0 24 24"><path d="M6 6l8.5 6L6 18zM16 6h2v12h-2z"/></svg></button>
       <button class="ib" id="muteBtn" aria-label="Mute"><svg viewBox="0 0 24 24" id="muteIco"><path d="M4 9h4l5-4v14l-5-4H4zm12.5 3a4.5 4.5 0 0 0-2.5-4v8a4.5 4.5 0 0 0 2.5-4z"/></svg></button>
       <input type="range" id="vol" min="0" max="1" step="0.01" value="0.55" aria-label="Music volume">
     </div>
@@ -246,34 +245,77 @@ const cdTick = setInterval(() => { $('cd0').textContent = cdText(); }, 1000);
 
 /* ---------- music ---------- */
 const playlist = [
-  { src: 'music/most-wonderful-time.mp3', title: "It's the Most Wonderful Time of the Year", artist: 'jschlatt' }
+  { src: "music/all-i-want-for-christmas-is-you-mariah-carey.mp3", title: "All I Want for Christmas Is You", artist: "Mariah Carey", dur: 241.63 },
+  { src: "music/baby-its-cold-outside-jschlatt.mp3", title: "Baby, It's Cold Outside", artist: "jschlatt", dur: 145.53 },
+  { src: "music/carol-of-the-bells-from-home-alone-soundtrack-john-williams.mp3", title: "Carol of the Bells (Home Alone)", artist: "John Williams", dur: 86.1 },
+  { src: "music/deck-the-hall-nat-king-cole.mp3", title: "Deck the Hall", artist: "Nat King Cole", dur: 68.86 },
+  { src: "music/feliz-navidad-jos-feliciano.mp3", title: "Feliz Navidad", artist: "José Feliciano", dur: 182.31 },
+  { src: "music/happy-xmas-war-is-over-remastered-2010-john-lennon-yoko-ono.mp3", title: "Happy Xmas (War Is Over)", artist: "John Lennon & Yoko Ono", dur: 214.44 },
+  { src: "music/holly-jolly-christmas-michael-bubl.mp3", title: "Holly Jolly Christmas", artist: "Michael Bublé", dur: 118.96 },
+  { src: "music/its-beginning-to-look-a-lot-like-christmas-michael-bubl.mp3", title: "It's Beginning to Look a Lot like Christmas", artist: "Michael Bublé", dur: 207.39 },
+  { src: "music/its-the-most-wonderful-time-of-the-year-jschlatt.mp3", title: "It's the Most Wonderful Time of the Year", artist: "jschlatt", dur: 145.89 },
+  { src: "music/last-christmas-wham.mp3", title: "Last Christmas", artist: "Wham!", dur: 263.05 },
+  { src: "music/let-it-snow-let-it-snow-let-it-snow-jschlatt.mp3", title: "Let It Snow! Let It Snow! Let It Snow!", artist: "jschlatt", dur: 116.09 },
+  { src: "music/rockin-around-the-christmas-tree-brenda-lee.mp3", title: "Rockin' Around the Christmas Tree", artist: "Brenda Lee", dur: 126.35 },
+  { src: "music/santa-baby-laufey.mp3", title: "Santa Baby", artist: "Laufey", dur: 182.18 },
+  { src: "music/santa-claus-is-coming-to-town-jschlatt.mp3", title: "Santa Claus Is Coming to Town", artist: "jschlatt", dur: 137.8 },
+  { src: "music/santa-tell-me-ariana-grande.mp3", title: "Santa Tell Me", artist: "Ariana Grande", dur: 204.12 },
+  { src: "music/the-christmas-song-jschlatt.mp3", title: "The Christmas Song", artist: "jschlatt", dur: 195.24 }
 ];
-let track = 0;
+/* Synced radio: everyone hears the same song at the same moment.
+   The playlist is shuffled into a new order every time it loops, and the
+   current song + position come from the clock, so no server is needed. */
+const RADIO_EPOCH = Date.UTC(2026, 11, 1) / 1000;
+const PL_TOTAL = playlist.reduce((a, s) => a + s.dur, 0);
+function seededOrder(seed) {
+  const order = playlist.map((_, i) => i);
+  let x = (seed * 2654435761) >>> 0 || 1;
+  const rnd = () => { x ^= x << 13; x >>>= 0; x ^= x >>> 17; x ^= x << 5; x >>>= 0; return x / 4294967296; };
+  for (let i = order.length - 1; i > 0; i--) { const j = Math.floor(rnd() * (i + 1)); [order[i], order[j]] = [order[j], order[i]]; }
+  return order;
+}
+function radioNow() {
+  const t = Date.now() / 1000 - RADIO_EPOCH, cycle = Math.floor(t / PL_TOTAL);
+  let off = t - cycle * PL_TOTAL;
+  for (const i of seededOrder(cycle)) { if (off < playlist[i].dur) return { i, pos: off }; off -= playlist[i].dur; }
+  return { i: 0, pos: 0 };
+}
+let track = -1, wantMusic = false;
 const audio = new Audio();
 audio.preload = 'auto';
-audio.loop = playlist.length === 1;
 let vol = 0.55;
 try { const v = parseFloat(localStorage.getItem('ctr-vol')); if (v >= 0 && v <= 1) vol = v; } catch (e) {}
 $('vol').value = vol;
 audio.volume = vol;
-function loadTrack(i) {
-  track = (i + playlist.length) % playlist.length;
-  audio.src = playlist[track].src;
-  $('songT').textContent = playlist[track].title;
-  $('songA').textContent = playlist[track].artist;
+function showTrack(i) { $('songT').textContent = playlist[i].title; $('songA').textContent = playlist[i].artist + ' · Unwrapped radio'; }
+showTrack(radioNow().i);
+// Tune in to whatever is playing for everyone right now
+function tuneIn() {
+  const r = radioNow();
+  if (r.i !== track) {
+    track = r.i; showTrack(track);
+    audio.src = playlist[track].src;
+    audio.addEventListener('loadedmetadata', () => { audio.currentTime = Math.min(radioNow().pos, audio.duration - 0.5); }, { once: true });
+  } else audio.currentTime = r.pos;
+  const p = audio.play(); if (p && p.catch) p.catch(() => {});
 }
-loadTrack(0);
-audio.addEventListener('ended', () => { if (playlist.length > 1) { loadTrack(track + 1); playAudio(); } });
+function playAudio() { wantMusic = true; tuneIn(); }
+audio.addEventListener('ended', () => { if (wantMusic) setTimeout(tuneIn, 150); });
+// keep everyone lined up: fix drift or a missed song change
+setInterval(() => {
+  if (!wantMusic || audio.paused) return;
+  const r = radioNow();
+  if (r.i !== track || Math.abs(audio.currentTime - r.pos) > 2.5) tuneIn();
+}, 5000);
 function setPlayIcon() {
   const playing = !audio.paused;
   $('playIco').innerHTML = playing ? '<path d="M6 5h4v14H6zm8 0h4v14h-4z"/>' : '<path d="M7 5l12 7-12 7z"/>';
   $('playBtn').setAttribute('aria-label', playing ? 'Pause music' : 'Play music');
 }
-function playAudio() { const p = audio.play(); if (p && p.catch) p.catch(() => {}); }
 audio.addEventListener('play', setPlayIcon);
 audio.addEventListener('pause', setPlayIcon);
-$('playBtn').onclick = () => { audio.paused ? playAudio() : audio.pause(); };
-$('nextBtn').onclick = () => { if (playlist.length > 1) { loadTrack(track + 1); playAudio(); } else { audio.currentTime = 0; playAudio(); } };
+function pauseAudio() { wantMusic = false; audio.pause(); }
+$('playBtn').onclick = () => { audio.paused ? playAudio() : pauseAudio(); };
 function setMuteIcon() {
   $('muteIco').innerHTML = audio.muted
     ? '<path d="M4 9h4l5-4v14l-5-4H4zm12.3.3l1.4-1.4L20 10.2l2.3-2.3 1.4 1.4-2.3 2.3 2.3 2.3-1.4 1.4-2.3-2.3-2.3 2.3-1.4-1.4 2.3-2.3z"/>'
@@ -867,7 +909,7 @@ addEventListener('keydown', e => {
   if (k === ' ') { jumpQueued = true; e.preventDefault(); }
   else if (k === 'e') interact();
   else if (k === 'h') $('help').hidden = !$('help').hidden;
-  else if (k === 'm') { audio.paused ? playAudio() : audio.pause(); toast(audio.paused ? 'Music paused · press M to resume' : 'Music on'); }
+  else if (k === 'm') { if (audio.paused) { playAudio(); toast('Music on'); } else { pauseAudio(); toast('Music paused · press M to resume'); } }
   else if (k === 'f') doPush();
   else if (k === 'g') toggleEmotes();
   else if (k === 't' || k === 'enter') { e.preventDefault(); openChat(); }
