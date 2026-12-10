@@ -598,7 +598,7 @@ const skinTex = {};
 function skinTexture(i) {
   if (!skinTex[i]) {
     const tx = texLoader.load(`assets/characters/Textures/texture-${SKIN_LETTERS[i]}.png`);
-    tx.encoding = T.sRGBEncoding; tx.flipY = false; tx.magFilter = T.NearestFilter; tx.anisotropy = 4;
+    tx.encoding = T.sRGBEncoding; tx.flipY = false; tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.magFilter = T.NearestFilter; tx.anisotropy = 4;
     skinTex[i] = tx;
   }
   return skinTex[i];
