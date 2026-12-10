@@ -398,7 +398,7 @@ async function tiles(url, mats) {
     if (!o.isMesh) return;
     const im = new T.InstancedMesh(o.geometry, o.material, mats.length);
     mats.forEach((M, i) => im.setMatrixAt(i, tmp.multiplyMatrices(M, o.matrixWorld)));
-    im.receiveShadow = true; scene.add(im);
+    im.receiveShadow = true; im.frustumCulled = false; scene.add(im);
   });
 }
 const UP = new T.Vector3(0, 1, 0);
@@ -451,7 +451,7 @@ wallRun('x', -RZ, Math.PI, 8, -RX, (i, r) => (r === 1 && (i === 1 || i === 6)) ?
 wallRun('x', RZ, 0, 8, -RX, (i, r) => (i === 2 && r === 0) ? 'door' : (r === 1 && i === 5) ? 'cabin-wall-wreath' : (r === 1 && i === 7) ? W : null);
 wallRun('z', -RX, -Math.PI / 2, 7, -RZ, (i, r) => (r === 1 && (i === 1 || i === 5)) ? W : (r === 1 && i === 3) ? 'cabin-wall-wreath' : null);
 wallRun('z', RX, Math.PI / 2, 7, -RZ, (i, r) => (r === 1 && (i === 1 || i === 5)) ? W : null);
-for (const k in wallMats) tiles(HM(k), wallMats[k]);
+for (const k in wallMats) { console.log('[room]', k, wallMats[k].length); tiles(HM(k), wallMats[k]); }
 // floor
 { const fm = []; for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j++) fm.push(mat4(-RX + S / 2 + i * S, -0.24, -RZ + S / 2 + j * S, 0, S)); tiles(HM('floor-wood'), fm); }
 // ceiling and beams
@@ -520,21 +520,20 @@ const TRAIN_R = 4.3, trainCars = [];
 }
 
 // Furniture
-const FS = 3.2;
-place(FU('loungeSofaLong'), RX - 1.8, 0, 2.5, -Math.PI / 2, FS, { solid: 'sofa', top: 0.85 });
-place(FU('tableCoffee'), RX - 5.4, 0, 2.5, -Math.PI / 2, FS, { solid: 'table' });
-place(FU('rugRounded'), RX - 4.6, 0.02, 2.5, Math.PI / 2, FS, { cast: false });
-place(FU('lampSquareFloor'), RX - 1.2, 0, -1.4, 0, FS, { solid: 'lamp' });
-{ const l = new T.PointLight(0xffc77a, 0.8, 9, 2); l.position.set(RX - 1.2, 2.6, -1.4); scene.add(l); }
+const FS = 4.2;
+place(FU('loungeSofaLong'), RX - 2.2, 0, 2.5, -Math.PI / 2, FS, { solid: 'sofa', top: 1.0 });
+place(FU('tableCoffee'), RX - 6.4, 0, 2.5, -Math.PI / 2, FS, { solid: 'table' });
+place(FU('rugRounded'), RX - 5.6, 0.02, 2.5, Math.PI / 2, FS, { cast: false });
+place(FU('lampSquareFloor'), RX - 1.2, 0, -2.2, 0, FS, { solid: 'lamp' });
+{ const l = new T.PointLight(0xffc77a, 0.8, 9, 2); l.position.set(RX - 1.2, 3.2, -2.2); scene.add(l); }
 place(FU('sideTable'), RX - 1.2, 0, 6.8, -Math.PI / 2, FS, { solid: 'side' }).then(w => { const bb = new T.Box3().setFromObject(w); place(FU('radio'), RX - 1.2, bb.max.y, 6.8, -Math.PI / 2, FS); });
-place(FU('loungeChair'), -8.6, 0, -5.6, 1.0, FS, { solid: 'chair', top: 0.85 });
+place(FU('loungeChair'), -8.6, 0, -5.6, 1.0, FS, { solid: 'chair', top: 1.0 });
 place(FU('rugRound'), 0, 0.02, -7.3, 0, 3.2, { cast: false });
 place(FU('bookcaseOpen'), -RX + 0.6, 0, 3.2, Math.PI / 2, FS, { solid: 'books' });
 place(FU('pottedPlant'), -RX + 1.0, 0, -RZ + 1.0, 0, 3.4, { solid: 'plant' });
 place(FU('pottedPlant'), RX - 1.0, 0, -RZ + 1.0, 0, 3.4, { solid: 'plant' });
 place(HM('reindeer'), -6.5, 0, 5.5, 0.6, 1.8, { solid: 'reindeer' });
-place(HM('gingerbread-man'), RX - 5.6, 0.75, 2.1, -Math.PI / 2, 1.6);
-place(HM('gingerbread-woman'), RX - 5.6, 0.75, 2.9, -Math.PI / 2, 1.6);
+
 
 // Countdown sign
 const signC = document.createElement('canvas'); signC.width = 1024; signC.height = 340;
@@ -646,7 +645,7 @@ function makeCharacter(lookIn, name) {
   u.cur = null;
   // hats sit on top of the head (the head node is scaled by 0.1)
   const holder = new T.Group(); holder.position.y = 8; holder.scale.setScalar(10); u.head.add(holder);
-  const hg = new T.Group(); hg.scale.setScalar(1.2); hg.position.y = -0.37; holder.add(hg); addHat(hg, look.hat);
+  const hg = new T.Group(); hg.scale.setScalar(1.35); hg.position.y = -0.47; holder.add(hg); addHat(hg, look.hat);
   const tag = labelSprite(name || 'Elf', { size: 30, scale: 0.0058 }); tag.position.y = 3.15; g.add(tag);
   u.tag = tag; u.mat = mat;
   g.userData = u;
