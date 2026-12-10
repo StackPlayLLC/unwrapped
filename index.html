@@ -82,7 +82,8 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 <div id="help" class="chip" hidden>
   <h3>Controls</h3>
   <table id="helpTbl"></table>
-  <div style="font-size:12px;opacity:.55;margin-top:8px">Version: sound levels 5</div>
+  <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: decorate 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -1379,6 +1380,7 @@ async function loadDecorations() {
   if (error) { console.warn(error); return; }
   for (const row of data) addRow(row);
   try { const r = await sb.rpc('is_admin'); isAdmin = !!r.data; } catch (e) {}
+  $('whoami').textContent = 'Signed in as ' + myName + (isAdmin ? ' · Admin' : '');
 }
 function hookDecorations(ch) {
   ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ornaments', filter: 'room=eq.' + ROOM }, p => { if (p.new && p.new.season === SEASON) addRow(p.new); });
