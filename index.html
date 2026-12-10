@@ -716,13 +716,17 @@ function setAction(u, name) {
 }
 // Play the right clip for a character's state, then add hand-made poses on top
 function animateChar(u, s, dt, t) {
-  for (const k of PARTS) { u[k].position.copy(u.rest[k].p); u[k].quaternion.copy(u.rest[k].q); }
+  // undo last frame's hand-made poses by going back to what the clips last set
+  // (the mixer only rewrites values that changed, so resetting to rest would lose held poses)
+  if (u.base) for (const k of PARTS) { u[k].position.copy(u.base[k].p); u[k].quaternion.copy(u.base[k].q); }
   const moving = s.move > 0.05;
   let clip = moving ? (s.run ? 'sprint' : 'walk') : 'idle';
   if (s.emote && EMO_CLIP[s.emote] && (!moving || s.emote === 'snowball')) clip = EMO_CLIP[s.emote];
   setAction(u, clip);
   if (u.actions.walk) u.actions.walk.timeScale = 0.5 + Math.min(1, s.move) * 0.9;
   u.mixer.update(dt);
+  if (!u.base) { u.base = {}; for (const k of PARTS) u.base[k] = { p: new T.Vector3(), q: new T.Quaternion() }; }
+  for (const k of PARTS) { u.base[k].p.copy(u[k].position); u.base[k].q.copy(u[k].quaternion); }
   const e = moving && s.emote !== 'push' ? null : s.emote, et = t - (s.et || 0);
   if (e === 'push') { // quick two-handed shove
     const k = et < 0.15 ? et / 0.15 : Math.max(0, 1 - (et - 0.15) / 0.4), ease = Math.sin(k * Math.PI / 2);
