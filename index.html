@@ -616,16 +616,28 @@ function skinTexture(i) {
   }
   return skinTex[i];
 }
+const NO_BLINK = 'ip'; // glasses and eye patch faces
+const blinkTex = {};
+function skinBlinkTexture(i) {
+  if (NO_BLINK.includes(SKIN_LETTERS[i])) return null;
+  if (!blinkTex[i]) {
+    const tx = texLoader.load(`assets/characters/Textures/texture-${SKIN_LETTERS[i]}-blink.png`);
+    tx.encoding = T.sRGBEncoding; tx.flipY = false; tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.magFilter = T.NearestFilter; tx.anisotropy = 4;
+    blinkTex[i] = tx;
+  }
+  return blinkTex[i];
+}
 async function loadCharacters() { const g = await loadGLB('assets/characters/character.glb'); charProto = g.scene; charClips = g.animations; }
 // Hats are built for the blocky 0.8-unit square head; y = 0 is the top of the head
 function addHat(h, hat) {
   const own = (geo, m) => { const x = new T.Mesh(geo, m); x.userData.own = true; x.castShadow = !isTouch; h.add(x); return x; };
   const white = std({ color: 0xf6f1e7, roughness: 1 });
-  const pyramid = (w, ht, m) => { const g = new T.ConeGeometry(w / Math.SQRT2, ht, 4); g.rotateY(Math.PI / 4); g.translate(0, ht / 2, 0); return own(g, m); };
+  // square-based cone whose tip leans back while the base stays flat on the head
+  const pyramid = (w, ht, lean, m) => { const g = new T.ConeGeometry(w / Math.SQRT2, ht, 4); g.rotateY(Math.PI / 4); g.translate(0, ht / 2, 0); const pa = g.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, pa.getZ(i) - lean * pa.getY(i) / ht); g.computeVertexNormals(); return own(g, m); };
   if (hat === 0) { // Santa
     const band = own(new T.BoxGeometry(0.92, 0.2, 0.92), white); band.position.y = 0.02;
-    const cone = pyramid(0.84, 0.85, std({ color: 0xc8323c, roughness: 0.9 })); cone.position.set(0, 0.11, 0); cone.rotation.x = -0.28;
-    const pom = own(new T.BoxGeometry(0.2, 0.2, 0.2), white); pom.position.set(0, 0.11 + 0.85 * Math.cos(0.28), -0.85 * Math.sin(0.28));
+    const cone = pyramid(0.84, 0.8, 0.3, std({ color: 0xc8323c, roughness: 0.9 })); cone.position.y = 0.1;
+    const pom = own(new T.BoxGeometry(0.2, 0.2, 0.2), white); pom.position.set(0, 0.92, -0.3);
   } else if (hat === 1) { // Beanie
     const bm = std({ color: 0x2f5d8a, roughness: 1 });
     const cap = own(new T.BoxGeometry(0.86, 0.3, 0.86), bm); cap.position.y = 0.12;
@@ -640,8 +652,8 @@ function addHat(h, hat) {
     const nose = own(new T.BoxGeometry(0.14, 0.12, 0.08), std({ color: 0xff2a2a, emissive: 0x991010 })); nose.position.set(0, -0.48, 0.42);
   } else if (hat === 3) { // Elf
     const band = own(new T.BoxGeometry(0.92, 0.14, 0.92), std({ color: 0xc8323c })); band.position.y = 0.0;
-    const cone = pyramid(0.84, 1.0, std({ color: 0x2f7a4d, roughness: 0.9 })); cone.position.y = 0.07; cone.rotation.x = -0.6;
-    const bell = own(new T.SphereGeometry(0.08, 10, 8), std({ color: 0xf2c14e, metalness: 0.7, roughness: 0.3 })); bell.position.set(0, 0.07 + Math.cos(0.6), -Math.sin(0.6));
+    const cone = pyramid(0.84, 0.95, 0.55, std({ color: 0x2f7a4d, roughness: 0.9 })); cone.position.y = 0.06;
+    const bell = own(new T.SphereGeometry(0.08, 10, 8), std({ color: 0xf2c14e, metalness: 0.7, roughness: 0.3 })); bell.position.set(0, 1.03, -0.55);
   }
 }
 const PARTS = ['root', 'armR', 'armL', 'legL', 'legR', 'head', 'torso'];
@@ -663,7 +675,7 @@ function makeCharacter(lookIn, name) {
   const holder = new T.Group(); holder.position.y = 8; holder.scale.setScalar(10); u.head.add(holder);
   addHat(holder, look.hat);
   const tag = labelSprite(name || 'Elf', { size: 30, scale: 0.0052, bg: 'rgba(13,34,25,.4)', fg: 'rgba(246,241,231,.8)' }); tag.material.opacity = 0.85; tag.position.y = 3.2; g.add(tag);
-  u.tag = tag; u.mat = mat;
+  u.tag = tag; u.mat = mat; u.openTex = mat.map; u.blinkTex = skinBlinkTexture(look.skin); u.blinkAt = 1 + Math.random() * 3;
   g.userData = u;
   return g;
 }
@@ -732,6 +744,13 @@ function animateChar(u, s, dt, t) {
   if (s.air) { u.armL.rotation.z = -0.6; u.armR.rotation.z = 0.6; u.legL.rotation.x = -0.3; u.legR.rotation.x = 0.2; }
   if (s.stumble > 0) { u.root.rotation.x = -Math.sin(s.stumble * 9) * 0.35 * s.stumble; u.armL.rotation.z = -1.2 * s.stumble; u.armR.rotation.z = 1.2 * s.stumble; }
   if (s.wobble > 0) u.root.rotation.z += Math.sin(t * 14) * 0.12 * s.wobble;
+  // blink every few seconds; keep eyes shut while sleeping
+  if (u.blinkTex) {
+    let shut = s.emote === 'sleep';
+    if (t > u.blinkAt) { shut = true; if (t > u.blinkAt + 0.13) { u.blinkAt = t + 2.2 + Math.random() * 4; shut = s.emote === 'sleep'; } }
+    const want = shut ? u.blinkTex : u.openTex;
+    if (u.mat.map !== want) u.mat.map = want;
+  }
 }
 
 /* ---------- player ---------- */
