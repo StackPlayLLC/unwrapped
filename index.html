@@ -1288,6 +1288,7 @@ fontsReady.then(async () => {
   go.textContent = 'Loading characters…';
   try { await loadCharacters(); } catch (e) { console.error(e); go.textContent = 'Could not load the characters'; $('sub').textContent = 'Reload the page to try again.'; return; }
   rebuildPlayer(); requestAnimationFrame(step);
+  if (location.hash === '#preview') { myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
   if (!sb) { go.textContent = 'Could not reach the server'; $('sub').textContent = 'Check your connection and reload the page.'; return; }
   const { data } = await sb.auth.getSession();
   if (data && data.session) await loadMe(data.session.user); else showSignIn();
