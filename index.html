@@ -1228,7 +1228,7 @@ function trainWhistle(name) {
 }
 const FIRE_POS = new T.Vector3(0, 1, -RZ + 1.5);
 let fireLoop = null, lastHalfLap = null;
-function startAmbience() { if (fireLoop || !sfxBuf.fireplace) return; fireLoop = playBuf('fireplace', 0.04, 0, 1, true); }
+function startAmbience() { if (fireLoop || !sfxBuf.fireplace) return; fireLoop = playBuf('fireplace', 0.012, 0, 1, true); }
 function stepSound(vol, pan, run) { playBuf('step' + (1 + (Math.random() * 4 | 0)), vol, pan, run ? 1.05 + Math.random() * 0.1 : 0.92 + Math.random() * 0.12); }
 
 /* ---------- loop ---------- */
@@ -1302,7 +1302,7 @@ function step() {
   // footsteps
   if (entered && P.ground && P.move > 0.05 && !P.seated) { P.stepT -= dt; if (P.stepT <= 0) { stepSound(0.03, 0, !!keys.shift); P.stepT = keys.shift ? 0.28 : 0.4; } } else P.stepT = 0.06;
   // crackling fire gets louder as you walk up to it
-  if (fireLoop) { const [v, pan] = spatial(FIRE_POS, 16); fireLoop.g.gain.setTargetAtTime(0.04 + 0.08 * v, actx.currentTime, 0.4); if (fireLoop.pn) fireLoop.pn.pan.setTargetAtTime(pan, actx.currentTime, 0.15); }
+  if (fireLoop) { const [v, pan] = spatial(FIRE_POS, 16); fireLoop.g.gain.setTargetAtTime(0.012 + 0.03 * v, actx.currentTime, 0.4); if (fireLoop.pn) fireLoop.pn.pan.setTargetAtTime(pan, actx.currentTime, 0.15); }
   if (whistleSnd) { const [v, pan] = spatial(whistleSnd.loco.g.position, 24); whistleSnd.g.gain.setTargetAtTime(v * 0.28, actx.currentTime, 0.05); if (whistleSnd.pn) whistleSnd.pn.pan.setTargetAtTime(pan, actx.currentTime, 0.05); }
   // the toy train whistles every half lap
   { const hl = Math.floor(t * TRAIN_W / Math.PI); if (entered && lastHalfLap !== null && hl !== lastHalfLap) trainWhistle(hl % 2 ? 'whistle' : 'whistle-long'); lastHalfLap = hl; }
