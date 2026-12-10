@@ -143,6 +143,9 @@ body.touch #chatBox{bottom:auto;top:12px}
 #maker .row{display:flex;flex-wrap:wrap;gap:6px}
 .sw{width:36px;height:36px;border-radius:50%;border:3px solid transparent;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
 .sw[aria-pressed=true]{border-color:var(--gold)}
+.sk{width:52px;height:52px;border-radius:12px;border:3px solid transparent;background:rgba(246,241,231,.08);padding:2px}
+.sk[aria-pressed=true]{border-color:var(--gold);background:rgba(242,193,78,.2)}
+.sk img{width:100%;height:100%;image-rendering:pixelated;display:block}
 .ch{border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.08);border-radius:10px;padding:7px 12px;min-height:38px;font-size:14px}
 .ch[aria-pressed=true]{background:var(--gold);color:#1b1206;border-color:var(--gold);font-weight:600}
 #nameIn{width:100%;border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.08);color:var(--ink);border-radius:10px;padding:10px 12px;font-size:16px}
@@ -196,6 +199,7 @@ body.touch #chatBox{bottom:auto;top:12px}
 </div>
 
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
 {
@@ -311,15 +315,10 @@ function toast(msg, ms = 2600) {
 
 /* ---------- character options ---------- */
 const OPT = {
-  skin: [0xf6d3b3, 0xe8b48f, 0xd09a6e, 0xa8714a, 0x7d4f32, 0x4f3121],
-  hairColor: [0x2b1b12, 0x5a3420, 0xa8642e, 0xe3c16f, 0xd7d2c8, 0xc8323c, 0x4f7fd8, 0xe58ac2],
-  sweater: [0xc8323c, 0x2f7a4d, 0x2f5d8a, 0xf2c14e, 0x6b3fa0, 0xf6f1e7, 0x2b2b2b, 0xe58ac2],
-  pants: [0x2b3448, 0x3b2a20, 0x2b2b2b, 0x6b6f78, 0x7a1820],
-  hair: ['Short', 'Long', 'Spiky', 'Bun', 'None'],
-  pattern: ['Plain', 'Stripes', 'Snowflakes', 'Zigzag', 'Dots'],
+  skin: Array.from({ length: 18 }, (_, i) => i),
   hat: ['Santa', 'Beanie', 'Antlers', 'Elf', 'None']
 };
-const DEFAULT_LOOK = { skin: 1, hair: 0, hairColor: 1, sweater: 0, pattern: 1, pants: 0, hat: 0 };
+const DEFAULT_LOOK = { skin: 0, hat: 0 };
 function cleanLook(c) {
   const o = Object.assign({}, DEFAULT_LOOK);
   if (c && typeof c === 'object') for (const k of Object.keys(DEFAULT_LOOK)) {
@@ -345,7 +344,7 @@ const scene = new T.Scene();
 scene.background = new T.Color(0x1a120c);
 const camera = new T.PerspectiveCamera(60, 1, 0.1, 200);
 
-const RX = 13, RZ = 11, RH = 11;
+const RX = 12, RZ = 10.5, RH = 12;
 
 // Lights
 scene.add(new T.HemisphereLight(0xffe7c4, 0x3a2416, 0.55));
@@ -354,7 +353,7 @@ const spot = new T.SpotLight(0xffe2b0, 0.9, 40, Math.PI / 3.2, 0.5, 1.2);
 spot.position.set(0, RH - 0.3, 3); spot.target.position.set(0, 0, -1);
 spot.castShadow = !isTouch; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0008;
 scene.add(spot, spot.target);
-const fireLight = new T.PointLight(0xff8a3c, 1.6, 16, 1.6); fireLight.position.set(0, 1.4, -9.6); scene.add(fireLight);
+const fireLight = new T.PointLight(0xff8a3c, 1.6, 16, 1.6); fireLight.position.set(0, 1.4, -RZ + 1.6); scene.add(fireLight);
 const treeLight = new T.PointLight(0xffd27a, 0.9, 12, 1.8); treeLight.position.set(0, 3.5, -1); scene.add(treeLight);
 
 function canvasTex(w, h, draw, repeat) {
@@ -368,74 +367,105 @@ function canvasTex(w, h, draw, repeat) {
 const std = (o) => new T.MeshStandardMaterial(o);
 function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); }
 
-// Floor
-const floorTex = canvasTex(512, 512, (g, w) => {
-  const cols = ['#7a4b2a', '#83522e', '#6f4426', '#8a5a33'];
-  for (let i = 0; i < 8; i++) {
-    g.fillStyle = cols[i % 4]; g.fillRect(0, i * 64, w, 64);
-    g.fillStyle = 'rgba(0,0,0,.25)'; g.fillRect(0, i * 64, w, 2);
-    const off = (i * 173) % w; g.fillRect(off, i * 64, 2, 64);
-    g.strokeStyle = 'rgba(40,20,8,.12)';
-    for (let k = 0; k < 6; k++) { g.beginPath(); const yy = i * 64 + 8 + k * 9; g.moveTo(0, yy); g.bezierCurveTo(w * .3, yy + 4, w * .6, yy - 4, w, yy + 2); g.stroke(); }
+// ---------- models (Kenney CC0 packs) ----------
+const gltfLoader = new T.GLTFLoader();
+const gltfCache = {};
+function loadGLB(url) { return gltfCache[url] || (gltfCache[url] = new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej))); }
+const HM = n => `assets/holiday/${n}.glb`, FU = n => `assets/furniture/${n}.glb`;
+const boxes = [{ x1: -3, x2: 3, z1: -RZ, z2: -RZ + 1.4, top: 3.2, name: 'fireplace' }];
+function shade(o, cast) { o.traverse(m => { if (m.isMesh) { m.castShadow = cast && !isTouch; m.receiveShadow = true; } }); }
+// Place a model with its bottom-center at (x, y, z)
+async function place(url, x, y, z, ry = 0, s = 1, opts = {}) {
+  const g = await loadGLB(url); const m = g.scene.clone(true);
+  m.updateMatrixWorld(true);
+  const b = new T.Box3().setFromObject(m), c = b.getCenter(new T.Vector3());
+  m.position.set(-c.x, -b.min.y, -c.z);
+  const w = new T.Group(); w.add(m); w.scale.setScalar(s); w.position.set(x, y, z); w.rotation.y = ry;
+  shade(w, opts.cast !== false); (opts.parent || scene).add(w);
+  if (opts.solid) {
+    w.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(w);
+    boxes.push({ x1: bb.min.x, x2: bb.max.x, z1: bb.min.z, z2: bb.max.z, top: opts.top != null ? opts.top : bb.max.y, name: opts.solid });
   }
-}, [4, 4]);
-const floor = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2), std({ map: floorTex, roughness: 0.8 }));
-floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
-
-// Walls
-const wallTex = canvasTex(256, 256, (g, w, h) => {
-  g.fillStyle = '#7d2a2e'; g.fillRect(0, 0, w, h);
-  g.fillStyle = 'rgba(242,193,78,.10)';
-  for (let x = 0; x < w; x += 32) g.fillRect(x, 0, 10, h);
-  g.fillStyle = 'rgba(255,255,255,.06)';
-  for (let y = 16; y < h; y += 64) for (let x = 16; x < w; x += 64) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
-}, [6, 3]);
-const wallMat = std({ map: wallTex, roughness: 0.95 });
-const wainMat = std({ color: 0x3b2417, roughness: 0.7 });
-function wall(w, x, z, ry) {
-  const m = new T.Mesh(new T.PlaneGeometry(w, RH), wallMat); m.position.set(x, RH / 2, z); m.rotation.y = ry; m.receiveShadow = true; scene.add(m);
-  const wn = new T.Mesh(new T.BoxGeometry(w, 2.2, 0.12), wainMat); wn.position.set(x, 1.1, z); wn.rotation.y = ry; scene.add(wn);
-  wn.position.x += Math.sin(ry) * 0.06; wn.position.z += Math.cos(ry) * 0.06;
+  return w;
 }
-wall(RX * 2, 0, -RZ, 0); wall(RX * 2, 0, RZ, Math.PI); wall(RZ * 2, -RX, 0, Math.PI / 2); wall(RZ * 2, RX, 0, -Math.PI / 2);
-const ceil = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2), std({ color: 0x2b1a10, roughness: 1 }));
-ceil.rotation.x = Math.PI / 2; ceil.position.y = RH; scene.add(ceil);
-for (let i = -2; i <= 2; i++) { const b = new T.Mesh(new T.BoxGeometry(0.5, 0.5, RZ * 2), wainMat); b.position.set(i * 5.2, RH - 0.25, 0); scene.add(b); }
+// Many copies of one model, one draw call per part
+async function tiles(url, mats) {
+  if (!mats.length) return;
+  const g = await loadGLB(url); const root = g.scene; root.updateMatrixWorld(true);
+  const tmp = new T.Matrix4();
+  root.traverse(o => {
+    if (!o.isMesh) return;
+    const im = new T.InstancedMesh(o.geometry, o.material, mats.length);
+    mats.forEach((M, i) => im.setMatrixAt(i, tmp.multiplyMatrices(M, o.matrixWorld)));
+    im.receiveShadow = true; scene.add(im);
+  });
+}
+const UP = new T.Vector3(0, 1, 0);
+const mat4 = (x, y, z, ry, s) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromAxisAngle(UP, ry), new T.Vector3(s, s, s));
 
-// Windows with live snowy night view
-const winC = document.createElement('canvas'); winC.width = 256; winC.height = 320;
+// Snowy night view used behind every window and the door
+const winC = document.createElement('canvas'); winC.width = 256; winC.height = 256;
 const winG = winC.getContext('2d');
 const winTex = new T.CanvasTexture(winC); winTex.encoding = T.sRGBEncoding;
-const snow = Array.from({ length: 90 }, () => ({ x: Math.random() * 256, y: Math.random() * 320, r: 1 + Math.random() * 2.4, v: 18 + Math.random() * 30, d: Math.random() * 6 }));
+const snow = Array.from({ length: 80 }, () => ({ x: Math.random() * 256, y: Math.random() * 256, r: 1 + Math.random() * 2.4, v: 18 + Math.random() * 30, d: Math.random() * 6 }));
 function drawWindow(dt, t) {
-  const g = winG, grd = g.createLinearGradient(0, 0, 0, 320);
+  const g = winG, grd = g.createLinearGradient(0, 0, 0, 256);
   grd.addColorStop(0, '#0b1633'); grd.addColorStop(0.7, '#1d3566'); grd.addColorStop(1, '#2c4a7a');
-  g.fillStyle = grd; g.fillRect(0, 0, 256, 320);
-  g.fillStyle = '#e9f0fa'; g.beginPath(); g.moveTo(0, 270); g.quadraticCurveTo(80, 240, 150, 262); g.quadraticCurveTo(210, 280, 256, 255); g.lineTo(256, 320); g.lineTo(0, 320); g.fill();
+  g.fillStyle = grd; g.fillRect(0, 0, 256, 256);
+  g.fillStyle = '#e9f0fa'; g.beginPath(); g.moveTo(0, 200); g.quadraticCurveTo(80, 176, 150, 194); g.quadraticCurveTo(210, 210, 256, 188); g.lineTo(256, 256); g.lineTo(0, 256); g.fill();
   g.fillStyle = '#0f2a3d';
-  [[40, 262], [190, 258], [225, 266]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y - 70); g.lineTo(x - 22, y); g.lineTo(x + 22, y); g.fill(); });
+  [[40, 196], [190, 192], [225, 200]].forEach(([x, y]) => { g.beginPath(); g.moveTo(x, y - 64); g.lineTo(x - 20, y); g.lineTo(x + 20, y); g.fill(); });
   g.fillStyle = '#fff';
   for (const f of snow) {
     f.y += f.v * dt; f.x += Math.sin(t + f.d) * 8 * dt;
-    if (f.y > 322) { f.y = -4; f.x = Math.random() * 256; }
+    if (f.y > 258) { f.y = -4; f.x = Math.random() * 256; }
     g.globalAlpha = 0.85; g.beginPath(); g.arc(f.x, f.y, f.r, 0, 7); g.fill();
   }
   g.globalAlpha = 1; winTex.needsUpdate = true;
 }
 drawWindow(0, 0);
-const frameMat = std({ color: 0xf3e9d8, roughness: 0.6 });
-function windowAt(x, z, ry) {
-  const grp = new T.Group(); grp.position.set(x, 5.2, z); grp.rotation.y = ry;
-  const pane = new T.Mesh(new T.PlaneGeometry(3.2, 4), new T.MeshBasicMaterial({ map: winTex })); pane.position.z = 0.04; grp.add(pane);
-  const bar = (w, h, px, py) => { const b = new T.Mesh(new T.BoxGeometry(w, h, 0.2), frameMat); b.position.set(px, py, 0.1); grp.add(b); };
-  bar(3.6, 0.2, 0, 2.1); bar(3.6, 0.3, 0, -2.1); bar(0.2, 4.4, -1.7, 0); bar(0.2, 4.4, 1.7, 0); bar(0.1, 4, 0, 0); bar(3.2, 0.1, 0, 0.3);
-  const sill = new T.Mesh(new T.BoxGeometry(3.9, 0.15, 0.5), frameMat); sill.position.set(0, -2.3, 0.25); grp.add(sill);
-  scene.add(grp);
-  const glow = new T.PointLight(0x8fb4ff, 0.25, 7, 2); glow.position.set(x + Math.sin(ry) * 1.2, 5, z + Math.cos(ry) * 1.2); scene.add(glow);
-}
-windowAt(-RX, -4.5, Math.PI / 2); windowAt(-RX, 4.5, Math.PI / 2); windowAt(RX, -6.5, -Math.PI / 2);
+const viewMat = new T.MeshBasicMaterial({ map: winTex });
 
-// Fireplace with stockings
+// Log cabin shell: each Kenney cabin tile is 1 unit, scaled to S
+const S = 3, ROWS = Math.round(RH / S);
+const wallMats = { 'cabin-wall': [], 'cabin-window-large': [], 'cabin-wall-wreath': [], 'cabin-doorway': [], 'cabin-door-rotate': [] };
+function wallRun(axis, fixed, ry, count, start, special) {
+  const n = new T.Vector3(Math.sin(ry), 0, Math.cos(ry)); // outward
+  for (let i = 0; i < count; i++) for (let row = 0; row < ROWS; row++) {
+    const c = start + S / 2 + i * S;
+    const x = axis === 'x' ? c : fixed, z = axis === 'x' ? fixed : c;
+    const kind = special(i, row) || 'cabin-wall';
+    const M = mat4(x, row * S, z, ry, S).multiply(new T.Matrix4().makeTranslation(0, 0, -0.5));
+    if (kind === 'door') { wallMats['cabin-doorway'].push(M); wallMats['cabin-door-rotate'].push(M); }
+    else wallMats[kind].push(M);
+    if (kind === 'cabin-window-large' || kind === 'door') {
+      const v = new T.Mesh(new T.PlaneGeometry(S, S), viewMat);
+      v.position.set(x + n.x * 1.4, row * S + S / 2, z + n.z * 1.4); v.rotation.y = ry + Math.PI; scene.add(v);
+      if (kind !== 'door') { const gl = new T.PointLight(0x8fb4ff, 0.22, 7, 2); gl.position.set(x - n.x * 1.2, row * S + S / 2, z - n.z * 1.2); scene.add(gl); }
+    }
+  }
+}
+const W = 'cabin-window-large';
+wallRun('x', -RZ, Math.PI, 8, -RX, (i, r) => (r === 1 && (i === 1 || i === 6)) ? W : null);
+wallRun('x', RZ, 0, 8, -RX, (i, r) => (i === 2 && r === 0) ? 'door' : (r === 1 && i === 5) ? 'cabin-wall-wreath' : (r === 1 && i === 7) ? W : null);
+wallRun('z', -RX, -Math.PI / 2, 7, -RZ, (i, r) => (r === 1 && (i === 1 || i === 5)) ? W : (r === 1 && i === 3) ? 'cabin-wall-wreath' : null);
+wallRun('z', RX, Math.PI / 2, 7, -RZ, (i, r) => (r === 1 && (i === 1 || i === 5)) ? W : null);
+for (const k in wallMats) tiles(HM(k), wallMats[k]);
+// floor
+{ const fm = []; for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j++) fm.push(mat4(-RX + S / 2 + i * S, -0.24, -RZ + S / 2 + j * S, 0, S)); tiles(HM('floor-wood'), fm); }
+// ceiling and beams
+const wainMat = std({ color: 0x3b2417, roughness: 0.7 });
+{ const ceil = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2), std({ color: 0x4a2c18, roughness: 1 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = RH; scene.add(ceil); }
+for (let i = -2; i <= 2; i++) { const b = new T.Mesh(new T.BoxGeometry(0.6, 0.6, RZ * 2), wainMat); b.position.set(i * 5, RH - 0.3, 0); scene.add(b); }
+// string lights along the top of every wall
+{
+  const lm = [], y = RH - 1.4, inset = 0.35;
+  for (let i = 0; i < 24; i++) { const x = -RX + 0.5 + i; lm.push(mat4(x, y, -RZ + inset, 0, 1.6), mat4(x, y, RZ - inset, Math.PI, 1.6)); }
+  for (let j = 0; j < 21; j++) { const z = -RZ + 0.5 + j; lm.push(mat4(-RX + inset, y, z, Math.PI / 2, 1.6), mat4(RX - inset, y, z, -Math.PI / 2, 1.6)); }
+  tiles(HM('lights-colored'), lm);
+}
+
+// Fireplace (brick) with Kenney stockings and decorations
 const brickTex = canvasTex(256, 256, (g, w, h) => {
   g.fillStyle = '#5a2a1e'; g.fillRect(0, 0, w, h);
   for (let r = 0; r < 16; r++) for (let c = -1; c < 9; c++) {
@@ -443,84 +473,67 @@ const brickTex = canvasTex(256, 256, (g, w, h) => {
     g.fillStyle = ['#9a4a36', '#a8543c', '#8e4230', '#b05a40'][(r * 7 + c * 3) & 3]; g.fillRect(x + 1, y + 1, 30, 14);
   }
 }, [2, 2]);
-const fp = new T.Group(); fp.position.set(0, 0, -RZ); scene.add(fp);
+const fp = new T.Group(); fp.position.set(0, 0, -RZ + 0.15); scene.add(fp);
 const brick = std({ map: brickTex, roughness: 0.9 });
 { const m = new T.Mesh(new T.BoxGeometry(5.2, 3.2, 1.2), brick); m.position.set(0, 1.6, 0.6); m.castShadow = m.receiveShadow = true; fp.add(m); }
-const hole = new T.Mesh(new T.BoxGeometry(2.6, 1.8, 0.4), std({ color: 0x120805, roughness: 1 })); hole.position.set(0, 0.9, 1.05); fp.add(hole);
-const mantel = new T.Mesh(new T.BoxGeometry(6, 0.3, 1.6), wainMat); mantel.position.set(0, 3.3, 0.75); mantel.castShadow = true; fp.add(mantel);
-const chimney = new T.Mesh(new T.BoxGeometry(3.6, RH - 3.45, 0.9), brick); chimney.position.set(0, 3.45 + (RH - 3.45) / 2, 0.45); fp.add(chimney);
+{ const hole = new T.Mesh(new T.BoxGeometry(2.6, 1.8, 0.4), std({ color: 0x120805, roughness: 1 })); hole.position.set(0, 0.9, 1.05); fp.add(hole); }
+{ const mantel = new T.Mesh(new T.BoxGeometry(6, 0.3, 1.6), wainMat); mantel.position.set(0, 3.3, 0.75); mantel.castShadow = true; fp.add(mantel); }
+{ const chimney = new T.Mesh(new T.BoxGeometry(3.6, RH - 3.45, 0.9), brick); chimney.position.set(0, 3.45 + (RH - 3.45) / 2, 0.45); fp.add(chimney); }
 const flames = [];
 const flameCols = [0xff5a1f, 0xff8a2a, 0xffc14d];
 for (let i = 0; i < 7; i++) {
   const f = new T.Mesh(new T.ConeGeometry(0.22 + Math.random() * 0.15, 0.8 + Math.random() * 0.5, 6), new T.MeshBasicMaterial({ color: flameCols[i % 3], transparent: true, opacity: 0.9 }));
   f.position.set(-0.8 + i * 0.27, 0.55, 1.1); fp.add(f); flames.push(f);
 }
-const logM = std({ color: 0x4a2c18 });
-for (let i = 0; i < 2; i++) { const l = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 1.8, 8), logM); l.rotation.z = Math.PI / 2; l.rotation.y = i ? 0.3 : -0.3; l.position.set(0, 0.2, 1.1); fp.add(l); }
-function stocking(x, color) {
-  const g = new T.Group(); g.position.set(x, 2.6, 1.6);
-  const m = std({ color, roughness: 0.9 }), w = std({ color: 0xf6f1e7, roughness: 1 });
-  const leg = new T.Mesh(new T.BoxGeometry(0.45, 0.9, 0.2), m); leg.position.y = -0.15; g.add(leg);
-  const foot = new T.Mesh(new T.BoxGeometry(0.75, 0.35, 0.2), m); foot.position.set(0.15, -0.6, 0); g.add(foot);
-  const cuff = new T.Mesh(new T.BoxGeometry(0.55, 0.25, 0.24), w); cuff.position.y = 0.38; g.add(cuff);
-  fp.add(g);
-}
-[-2.2, -1.1, 0, 1.1, 2.2].forEach((x, i) => stocking(x, [0xc8323c, 0x2f7a4d, 0xc8323c, 0x2f7a4d, 0xc8323c][i]));
-const garland = new T.Mesh(new T.TorusGeometry(3.1, 0.12, 6, 40, Math.PI), std({ color: 0x24603d, roughness: 1 }));
-garland.position.set(0, 3.25, 1.6); garland.rotation.z = Math.PI; garland.scale.y = 0.18; fp.add(garland);
-
-// Rug and couch
-const rug = new T.Mesh(new T.CircleGeometry(4.5, 48), std({ map: canvasTex(256, 256, (g, w) => {
-  for (let r = 8; r > 0; r--) { g.fillStyle = r % 2 ? '#8e2630' : '#e9dcc2'; g.beginPath(); g.arc(w / 2, w / 2, r * 16, 0, 7); g.fill(); }
-}), roughness: 1 }));
-rug.rotation.x = -Math.PI / 2; rug.position.set(0, 0.01, -1); rug.receiveShadow = true; scene.add(rug);
-const couchM = std({ color: 0x2f5d8a, roughness: 0.85 });
-const couch = new T.Group(); couch.position.set(RX - 1.2, 0, 3); scene.add(couch);
-[[1.8, 0.9, 5.4, 0.1, 0.45, 0], [0.6, 1.9, 5.4, 0.7, 0.95, 0], [1.8, 1.3, 0.5, 0.1, 0.65, 2.7], [1.8, 1.3, 0.5, 0.1, 0.65, -2.7]].forEach(([w, h, d, x, y, z]) => {
-  const m = new T.Mesh(new T.BoxGeometry(w, h, d), couchM); m.position.set(x, y, z); m.castShadow = m.receiveShadow = true; couch.add(m);
-});
-[[-0.3, 1.2, -1.2, 0xc8323c], [-0.3, 1.2, 1.2, 0xf2c14e]].forEach(([x, y, z, c]) => { const p = new T.Mesh(new T.BoxGeometry(0.3, 0.8, 0.9), std({ color: c, roughness: 1 })); p.position.set(x + 0.7, y, z); p.rotation.z = 0.2; couch.add(p); });
-
-// Front door (yard opens later)
-const door = new T.Group(); door.position.set(-6, 0, RZ - 0.05); door.rotation.y = Math.PI; scene.add(door);
-{ const dp = new T.Mesh(new T.BoxGeometry(2.4, 4.6, 0.15), std({ color: 0x5b3420, roughness: 0.7 })); dp.position.y = 2.3; door.add(dp); }
-{ const k = new T.Mesh(new T.SphereGeometry(0.1, 12, 8), std({ color: 0xf2c14e, metalness: 0.8, roughness: 0.3 })); k.position.set(0.9, 2.2, 0.12); door.add(k); }
-{ const w = new T.Mesh(new T.TorusGeometry(0.45, 0.14, 8, 24), std({ color: 0x24603d })); w.position.set(0, 3.5, 0.15); door.add(w); }
-{ const b = new T.Mesh(new T.BoxGeometry(0.3, 0.2, 0.1), std({ color: 0xc8323c })); b.position.set(0, 3.05, 0.22); door.add(b); }
+{ const logM = std({ color: 0x4a2c18 }); for (let i = 0; i < 2; i++) { const l = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 1.8, 8), logM); l.rotation.z = Math.PI / 2; l.rotation.y = i ? 0.3 : -0.3; l.position.set(0, 0.2, 1.1); fp.add(l); } }
+const mantelFront = -RZ + 0.15 + 1.55;
+['sock-red-cane', 'sock-green', 'sock-red', 'sock-green-cane', 'sock-red-cane'].forEach((n, i) => place(HM(n), -2.2 + i * 1.1, 1.75, mantelFront + 0.05, 0, 2.0, { cast: false }));
+place(HM('wreath-decorated'), 0, 4.4, -RZ + 1.1, 0, 2.6);
+place(HM('candy-cane-red'), -2.5, 3.45, mantelFront - 0.5, 0.3, 1.8);
+place(HM('candy-cane-green'), 2.5, 3.45, mantelFront - 0.5, -0.3, 1.8);
+place(HM('nutcracker'), -3.7, 0, -RZ + 1.0, 0, 2.2, { solid: 'nutcracker' });
+place(HM('nutcracker'), 3.7, 0, -RZ + 1.0, 0, 2.2, { solid: 'nutcracker' });
 
 // The tree
 const tree = new T.Group(); tree.position.set(0, 0, -1); scene.add(tree);
-{ const trunk = new T.Mesh(new T.CylinderGeometry(0.35, 0.45, 1.3, 10), std({ color: 0x5b3a22, roughness: 0.9 })); trunk.position.y = 0.65; trunk.castShadow = true; tree.add(trunk); }
-{ const skirt = new T.Mesh(new T.CylinderGeometry(3.2, 3.4, 0.08, 40), std({ color: 0xb5252f, roughness: 1 })); skirt.position.y = 0.04; skirt.receiveShadow = true; tree.add(skirt); }
-const tiers = [[3.0, 2.4, 1.0], [2.5, 2.2, 2.4], [2.0, 2.0, 3.6], [1.45, 1.8, 4.7], [0.9, 1.5, 5.7]];
-const needle = std({ color: 0x1f6b3f, roughness: 0.85, flatShading: true });
-const needle2 = std({ color: 0x175632, roughness: 0.85, flatShading: true });
-tiers.forEach(([r, h, y], i) => {
-  const c = new T.Mesh(new T.ConeGeometry(r, h, 12, 2), i % 2 ? needle2 : needle);
-  c.position.y = y + h / 2; c.rotation.y = i * 0.4; c.castShadow = true; c.receiveShadow = true; tree.add(c);
-});
-const treeTop = 5.7 + 1.5;
-function coneRadiusAt(y) {
-  let best = 0;
-  for (const [r, h, b] of tiers) if (y >= b && y <= b + h) best = Math.max(best, r * (1 - (y - b) / h));
-  return best;
+const treeTop = 7.3;
+function coneRadiusAt(y) { return y < 0.6 ? 0.4 : Math.max(0, 2.0 * (1 - (y - 0.6) / 6.7)); }
+place(HM('tree-decorated'), 0, 0.05, 0, 0, 3.2, { parent: tree });
+{ const skirt = new T.Mesh(new T.CylinderGeometry(2.3, 2.5, 0.08, 40), std({ color: 0xb5252f, roughness: 1 })); skirt.position.y = 0.04; skirt.receiveShadow = true; tree.add(skirt); }
+const ring = new T.Mesh(new T.RingGeometry(2.6, 3.5, 48), new T.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.12, side: T.DoubleSide, depthWrite: false }));
+ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; tree.add(ring);
+
+// Toy train circling the tree
+const TRAIN_R = 4.3, trainCars = [];
+{
+  const railM = std({ color: 0x9aa3ad, metalness: 0.6, roughness: 0.4 });
+  for (const r of [TRAIN_R - 0.22, TRAIN_R + 0.22]) { const tr = new T.Mesh(new T.TorusGeometry(r, 0.035, 6, 120), railM); tr.rotation.x = Math.PI / 2; tr.position.set(0, 0.07, -1); scene.add(tr); }
+  const ties = new T.InstancedMesh(new T.BoxGeometry(0.75, 0.05, 0.16), std({ color: 0x6b4226 }), 72);
+  for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; ties.setMatrixAt(i, mat4(Math.cos(a) * TRAIN_R, 0.025, -1 + Math.sin(a) * TRAIN_R, -a, 1)); }
+  ties.receiveShadow = true; scene.add(ties);
+  let off = 0;
+  [['train-locomotive', 1.62], ['train-tender', 0.85], ['train-wagon', 1.74], ['train-wagon-short', 1.2]].forEach(([n, len]) => {
+    const a0 = off + len / 2 / TRAIN_R; off += (len + 0.15) / TRAIN_R;
+    place(HM(n), 0, 0.07, -1, 0, 2.4).then(g => trainCars.push({ g, a0 }));
+  });
 }
-const starShape = new T.Shape();
-for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, r = i % 2 ? 0.22 : 0.55; const x = Math.cos(a) * r, y = Math.sin(a) * r; i ? starShape.lineTo(x, y) : starShape.moveTo(x, y); }
-const star = new T.Mesh(new T.ExtrudeGeometry(starShape, { depth: 0.15, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }), new T.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0xf2a62e, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.3 }));
-star.position.set(0, treeTop + 0.35, -0.07); tree.add(star);
-const N = 90, bulbs = new T.InstancedMesh(new T.SphereGeometry(0.07, 8, 6), new T.MeshBasicMaterial(), N);
-const bulbCols = [0xff4d4d, 0xffd25a, 0x5ab0ff, 0x6fe08a, 0xff8ad8, 0xfff1c9].map(c => new T.Color(c));
-const bulbBase = [], tmpO = new T.Object3D(), col = new T.Color();
-for (let i = 0; i < N; i++) {
-  const f = i / N, y = 1.1 + f * (treeTop - 1.4), a = f * Math.PI * 2 * 7.5;
-  const r = coneRadiusAt(y) + 0.02;
-  tmpO.position.set(Math.cos(a) * r, y, Math.sin(a) * r); tmpO.updateMatrix(); bulbs.setMatrixAt(i, tmpO.matrix);
-  bulbBase.push(bulbCols[i % bulbCols.length]); bulbs.setColorAt(i, bulbBase[i]);
-}
-tree.add(bulbs);
-const ring = new T.Mesh(new T.RingGeometry(2.15, 3.35, 48), new T.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.12, side: T.DoubleSide, depthWrite: false }));
-ring.rotation.x = -Math.PI / 2; ring.position.y = 0.1; tree.add(ring);
+
+// Furniture
+const FS = 3.2;
+place(FU('loungeSofaLong'), RX - 1.8, 0, 2.5, -Math.PI / 2, FS, { solid: 'sofa', top: 0.85 });
+place(FU('tableCoffee'), RX - 5.4, 0, 2.5, -Math.PI / 2, FS, { solid: 'table' });
+place(FU('rugRounded'), RX - 4.6, 0.02, 2.5, Math.PI / 2, FS, { cast: false });
+place(FU('lampSquareFloor'), RX - 1.2, 0, -1.4, 0, FS, { solid: 'lamp' });
+{ const l = new T.PointLight(0xffc77a, 0.8, 9, 2); l.position.set(RX - 1.2, 2.6, -1.4); scene.add(l); }
+place(FU('sideTable'), RX - 1.2, 0, 6.8, -Math.PI / 2, FS, { solid: 'side' }).then(w => { const bb = new T.Box3().setFromObject(w); place(FU('radio'), RX - 1.2, bb.max.y, 6.8, -Math.PI / 2, FS); });
+place(FU('loungeChair'), -8.6, 0, -5.6, 1.0, FS, { solid: 'chair', top: 0.85 });
+place(FU('rugRound'), 0, 0.02, -7.3, 0, 3.2, { cast: false });
+place(FU('bookcaseOpen'), -RX + 0.6, 0, 3.2, Math.PI / 2, FS, { solid: 'books' });
+place(FU('pottedPlant'), -RX + 1.0, 0, -RZ + 1.0, 0, 3.4, { solid: 'plant' });
+place(FU('pottedPlant'), RX - 1.0, 0, -RZ + 1.0, 0, 3.4, { solid: 'plant' });
+place(HM('reindeer'), -6.5, 0, 5.5, 0.6, 1.8, { solid: 'reindeer' });
+place(HM('gingerbread-man'), RX - 5.6, 0.75, 2.1, -Math.PI / 2, 1.6);
+place(HM('gingerbread-woman'), RX - 5.6, 0.75, 2.9, -Math.PI / 2, 1.6);
 
 // Countdown sign
 const signC = document.createElement('canvas'); signC.width = 1024; signC.height = 340;
@@ -575,78 +588,78 @@ function labelSprite(text, opts = {}) {
 }
 function disposeSprite(s) { if (!s) return; s.parent && s.parent.remove(s); s.material.map.dispose(); s.material.dispose(); }
 
-/* ---------- characters ---------- */
-function patternTex(color, pat) {
-  return canvasTex(128, 128, (g, w, h) => {
-    const base = '#' + new T.Color(color).getHexString();
-    const light = color === 0xf6f1e7 ? '#c8323c' : '#f6f1e7';
-    g.fillStyle = base; g.fillRect(0, 0, w, h);
-    g.fillStyle = light; g.strokeStyle = light;
-    if (pat === 1) { g.fillRect(0, 40, w, 14); g.fillRect(0, 74, w, 8); }
-    if (pat === 2) for (let i = 0; i < 9; i++) { const x = 16 + (i % 3) * 48 + (i / 3 % 2 ? 16 : 0), y = 20 + Math.floor(i / 3) * 42; g.lineWidth = 3; for (let a = 0; a < 3; a++) { g.beginPath(); const an = a * Math.PI / 3; g.moveTo(x - Math.cos(an) * 9, y - Math.sin(an) * 9); g.lineTo(x + Math.cos(an) * 9, y + Math.sin(an) * 9); g.stroke(); } }
-    if (pat === 3) { g.lineWidth = 7; g.beginPath(); for (let x = 0; x <= w; x += 16) g.lineTo(x, x % 32 ? 52 : 70); g.stroke(); }
-    if (pat === 4) for (let y = 12; y < h; y += 26) for (let x = (y / 26 % 2) * 13 + 8; x < w; x += 26) { g.beginPath(); g.arc(x, y, 5, 0, 7); g.fill(); }
-  });
+/* ---------- characters (Kenney Blocky Characters, CC0) ---------- */
+const SKIN_LETTERS = 'abcdefghijklmnopqr';
+const CHAR_SCALE = 2.5 / 2.7;
+let charProto = null, charClips = [];
+const texLoader = new T.TextureLoader();
+const skinTex = {};
+function skinTexture(i) {
+  if (!skinTex[i]) {
+    const tx = texLoader.load(`assets/characters/Textures/texture-${SKIN_LETTERS[i]}.png`);
+    tx.encoding = T.sRGBEncoding; tx.flipY = false; tx.magFilter = T.NearestFilter; tx.anisotropy = 4;
+    skinTex[i] = tx;
+  }
+  return skinTex[i];
 }
-function makeCharacter(lookIn, name) {
-  const look = cleanLook(lookIn);
-  const g = new T.Group();
-  const rig = new T.Group(); g.add(rig);
-  const skin = std({ color: OPT.skin[look.skin], roughness: 0.8 });
-  const sweaterC = OPT.sweater[look.sweater];
-  const sweater = std({ color: sweaterC, roughness: 0.9 });
-  const sweaterBody = std({ map: patternTex(sweaterC, look.pattern), roughness: 0.9 });
-  const pants = std({ color: OPT.pants[look.pants], roughness: 0.9 });
-  const white = std({ color: 0xf6f1e7, roughness: 1 }), dark = std({ color: 0x1a1a1a });
-  const hairM = std({ color: OPT.hairColor[look.hairColor], roughness: 1 });
-  const box = (w, h, d, m, x, y, z, parent) => { const b = new T.Mesh(new T.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; parent.add(b); return b; };
-  const legL = new T.Group(), legR = new T.Group(); legL.position.set(-0.2, 0.8, 0); legR.position.set(0.2, 0.8, 0); rig.add(legL, legR);
-  box(0.34, 0.8, 0.38, pants, 0, -0.4, 0, legL); box(0.34, 0.8, 0.38, pants, 0, -0.4, 0, legR);
-  box(0.36, 0.14, 0.46, dark, 0, -0.75, 0.05, legL); box(0.36, 0.14, 0.46, dark, 0, -0.75, 0.05, legR);
-  box(0.86, 0.9, 0.5, sweaterBody, 0, 1.25, 0, rig);
-  const armL = new T.Group(), armR = new T.Group(); armL.position.set(-0.56, 1.62, 0); armR.position.set(0.56, 1.62, 0); rig.add(armL, armR);
-  box(0.26, 0.78, 0.3, sweater, 0, -0.36, 0, armL); box(0.26, 0.78, 0.3, sweater, 0, -0.36, 0, armR);
-  box(0.24, 0.18, 0.28, skin, 0, -0.82, 0, armL); box(0.24, 0.18, 0.28, skin, 0, -0.82, 0, armR);
-  const head = new T.Group(); head.position.set(0, 1.98, 0); rig.add(head);
-  box(0.66, 0.62, 0.6, skin, 0, 0, 0, head);
-  box(0.1, 0.12, 0.04, dark, -0.15, 0.05, 0.31, head); box(0.1, 0.12, 0.04, dark, 0.15, 0.05, 0.31, head);
-  box(0.26, 0.05, 0.04, std({ color: 0x9a3a3a }), 0, -0.14, 0.31, head);
-  const hs = look.hair;
-  if (hs !== 4) box(0.7, 0.16, 0.64, hairM, 0, 0.3, -0.02, head);
-  if (hs === 1) { box(0.7, 0.75, 0.16, hairM, 0, -0.05, -0.3, head); box(0.12, 0.5, 0.5, hairM, -0.36, 0.05, -0.05, head); box(0.12, 0.5, 0.5, hairM, 0.36, 0.05, -0.05, head); }
-  if (hs === 2) for (let i = 0; i < 5; i++) { const s = new T.Mesh(new T.ConeGeometry(0.1, 0.3, 5), hairM); s.position.set(-0.24 + i * 0.12, 0.48, -0.05 + (i % 2) * 0.08); s.rotation.z = (i - 2) * -0.15; head.add(s); }
-  if (hs === 3) { const b = new T.Mesh(new T.SphereGeometry(0.17, 10, 8), hairM); b.position.set(0, 0.5, -0.18); head.add(b); box(0.7, 0.3, 0.12, hairM, 0, 0.15, -0.3, head); }
-  const hat = look.hat;
+async function loadCharacters() { const g = await loadGLB('assets/characters/character.glb'); charProto = g.scene; charClips = g.animations; }
+function addHat(h, hat) {
+  const own = (geo, m) => { const x = new T.Mesh(geo, m); x.userData.own = true; x.castShadow = !isTouch; h.add(x); return x; };
+  const white = std({ color: 0xf6f1e7, roughness: 1 });
   if (hat === 0) {
-    const c = new T.Mesh(new T.ConeGeometry(0.34, 0.75, 12), std({ color: 0xc8323c, roughness: 0.9 })); c.position.set(0, 0.72, -0.05); c.rotation.x = -0.35; c.castShadow = true; head.add(c);
-    const band = new T.Mesh(new T.TorusGeometry(0.33, 0.08, 6, 16), white); band.rotation.x = Math.PI / 2; band.position.set(0, 0.4, -0.02); head.add(band);
-    const pom = new T.Mesh(new T.SphereGeometry(0.1, 10, 8), white); pom.position.set(0, 1.03, -0.2); head.add(pom);
+    const c = own(new T.ConeGeometry(0.34, 0.75, 12), std({ color: 0xc8323c, roughness: 0.9 })); c.position.set(0, 0.72, -0.05); c.rotation.x = -0.35;
+    const band = own(new T.TorusGeometry(0.33, 0.08, 6, 16), white); band.rotation.x = Math.PI / 2; band.position.set(0, 0.4, -0.02);
+    const pom = own(new T.SphereGeometry(0.1, 10, 8), white); pom.position.set(0, 1.03, -0.2);
   } else if (hat === 1) {
-    const bm = std({ color: OPT.sweater[(look.sweater + 2) % OPT.sweater.length], roughness: 1 });
-    const cap = new T.Mesh(new T.SphereGeometry(0.37, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), bm); cap.position.set(0, 0.32, -0.02); cap.scale.set(1, 0.8, 0.95); head.add(cap);
-    const cuff = new T.Mesh(new T.CylinderGeometry(0.37, 0.37, 0.14, 14), bm); cuff.position.set(0, 0.32, -0.02); head.add(cuff);
-    const pom = new T.Mesh(new T.SphereGeometry(0.1, 10, 8), white); pom.position.set(0, 0.64, -0.02); head.add(pom);
+    const bm = std({ color: 0x2f5d8a, roughness: 1 });
+    const cap = own(new T.SphereGeometry(0.37, 14, 8, 0, Math.PI * 2, 0, Math.PI / 2), bm); cap.position.set(0, 0.32, -0.02); cap.scale.set(1, 0.8, 0.95);
+    const cuff = own(new T.CylinderGeometry(0.37, 0.37, 0.14, 14), bm); cuff.position.set(0, 0.32, -0.02);
+    const pom = own(new T.SphereGeometry(0.1, 10, 8), white); pom.position.set(0, 0.64, -0.02);
   } else if (hat === 2) {
     const am = std({ color: 0x7a5232, roughness: 1 });
     [-1, 1].forEach(sd => {
-      const a = new T.Mesh(new T.CylinderGeometry(0.035, 0.045, 0.55, 6), am); a.position.set(sd * 0.22, 0.55, 0); a.rotation.z = -sd * 0.35; head.add(a);
-      const b = new T.Mesh(new T.CylinderGeometry(0.03, 0.035, 0.25, 6), am); b.position.set(sd * 0.36, 0.62, 0); b.rotation.z = -sd * 1.1; head.add(b);
+      const a = own(new T.CylinderGeometry(0.035, 0.045, 0.55, 6), am); a.position.set(sd * 0.22, 0.55, 0); a.rotation.z = -sd * 0.35;
+      const b = own(new T.CylinderGeometry(0.03, 0.035, 0.25, 6), am); b.position.set(sd * 0.36, 0.62, 0); b.rotation.z = -sd * 1.1;
     });
-    const nose = new T.Mesh(new T.SphereGeometry(0.07, 10, 8), std({ color: 0xff2a2a, emissive: 0x991010 })); nose.position.set(0, -0.02, 0.33); head.add(nose);
+    const nose = own(new T.SphereGeometry(0.07, 10, 8), std({ color: 0xff2a2a, emissive: 0x991010 })); nose.position.set(0, -0.02, 0.36);
   } else if (hat === 3) {
-    const em = std({ color: 0x2f7a4d, roughness: 0.9 });
-    const c = new T.Mesh(new T.ConeGeometry(0.35, 0.9, 12), em); c.position.set(0, 0.75, -0.12); c.rotation.x = -0.7; head.add(c);
-    const band = new T.Mesh(new T.TorusGeometry(0.34, 0.06, 6, 16), std({ color: 0xc8323c })); band.rotation.x = Math.PI / 2; band.position.set(0, 0.38, -0.02); head.add(band);
-    const bell = new T.Mesh(new T.SphereGeometry(0.08, 10, 8), std({ color: 0xf2c14e, metalness: 0.7, roughness: 0.3 })); bell.position.set(0, 0.88, -0.55); head.add(bell);
-    [-1, 1].forEach(sd => { const ear = new T.Mesh(new T.ConeGeometry(0.08, 0.25, 4), skin); ear.position.set(sd * 0.38, 0.05, 0); ear.rotation.z = -sd * 1.2; head.add(ear); });
+    const c = own(new T.ConeGeometry(0.35, 0.9, 12), std({ color: 0x2f7a4d, roughness: 0.9 })); c.position.set(0, 0.75, -0.12); c.rotation.x = -0.7;
+    const band = own(new T.TorusGeometry(0.34, 0.06, 6, 16), std({ color: 0xc8323c })); band.rotation.x = Math.PI / 2; band.position.set(0, 0.38, -0.02);
+    const bell = own(new T.SphereGeometry(0.08, 10, 8), std({ color: 0xf2c14e, metalness: 0.7, roughness: 0.3 })); bell.position.set(0, 0.88, -0.55);
   }
+}
+const PARTS = ['root', 'armR', 'armL', 'legL', 'legR', 'head', 'torso'];
+function makeCharacter(lookIn, name) {
+  const look = cleanLook(lookIn);
+  const g = new T.Group();
+  const body = charProto.clone(true); body.scale.setScalar(CHAR_SCALE); g.add(body);
+  const mat = new T.MeshStandardMaterial({ map: skinTexture(look.skin), roughness: 0.85 });
+  body.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = !isTouch; o.receiveShadow = true; } });
+  const get = n => body.getObjectByName(n);
+  // armR / legR are the limbs on the +x side
+  const u = { root: get('root'), armR: get('arm-left'), armL: get('arm-right'), legR: get('leg-left'), legL: get('leg-right'), head: get('head'), torso: get('torso') };
+  u.rest = {}; for (const k of PARTS) u.rest[k] = { p: u[k].position.clone(), q: u[k].quaternion.clone() };
+  u.mixer = new T.AnimationMixer(body); u.actions = {};
+  for (const c of charClips) u.actions[c.name] = u.mixer.clipAction(c);
+  if (u.actions.die) { u.actions.die.setLoop(T.LoopOnce); u.actions.die.clampWhenFinished = true; }
+  u.cur = null;
+  // hats sit on top of the head (the head node is scaled by 0.1)
+  const holder = new T.Group(); holder.position.y = 8; holder.scale.setScalar(10); u.head.add(holder);
+  const hg = new T.Group(); hg.scale.setScalar(1.2); hg.position.y = -0.37; holder.add(hg); addHat(hg, look.hat);
   const tag = labelSprite(name || 'Elf', { size: 30, scale: 0.0058 }); tag.position.y = 3.15; g.add(tag);
-  g.userData = { rig, legL, legR, armL, armR, head, tag };
+  u.tag = tag; u.mat = mat;
+  g.userData = u;
   return g;
 }
 function disposeChar(g) {
   if (!g) return;
-  g.traverse(o => { if (o.geometry) o.geometry.dispose(); if (o.material) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); } });
+  const u = g.userData;
+  g.traverse(o => {
+    if (o.userData && o.userData.own) { o.geometry.dispose(); o.material.dispose(); }
+    if (o.isSprite) { if (o.material.map) o.material.map.dispose(); o.material.dispose(); }
+  });
+  if (u && u.mat) u.mat.dispose();
+  if (u && u.mixer) u.mixer.stopAllAction();
   g.parent && g.parent.remove(g);
 }
 
@@ -663,54 +676,54 @@ const EMOTES = [
   { id: 'snowball', name: 'Snowball', icon: '⛄', dur: 0.7 },
 ];
 const EMO = Object.fromEntries(EMOTES.map(e => [e.id, e]));
+EMO.push = { id: 'push', name: 'Push', icon: '', dur: 0.6 };
+const EMO_CLIP = { sit: 'sit', sleep: 'die', hoho: 'emote-yes', snowball: 'attack-melee-right', push: 'interact-right' };
 
-// Pose any character from a simple state
-function pose(u, s, t) {
-  const r = u.rig;
-  r.position.set(0, 0, 0); r.rotation.set(0, 0, 0);
-  u.head.rotation.set(0, 0, 0); u.head.position.y = 1.98;
-  for (const a of [u.armL, u.armR, u.legL, u.legR]) a.rotation.set(0, 0, 0);
-  const sw = Math.sin(s.walk) * 0.7 * Math.min(1, s.move);
-  u.legL.rotation.x = sw; u.legR.rotation.x = -sw; u.armL.rotation.x = -sw * 0.8; u.armR.rotation.x = sw * 0.8;
-  u.head.position.y = 1.98 + (s.move < 0.05 ? Math.sin(t * 2) * 0.015 : Math.abs(Math.sin(s.walk)) * 0.04);
-  if (s.air) { u.armL.rotation.z = -0.5; u.armR.rotation.z = 0.5; }
-  const e = s.emote, et = t - (s.et || 0);
-  if (e === 'wave') { u.armR.rotation.z = 2.6 + Math.sin(et * 12) * 0.3; }
-  else if (e === 'cheer') { u.armL.rotation.z = -2.7; u.armR.rotation.z = 2.7; r.position.y = Math.abs(Math.sin(et * 7)) * 0.3; }
+function setAction(u, name) {
+  if (u.cur === name || !u.actions[name]) return;
+  const next = u.actions[name], prev = u.actions[u.cur];
+  next.reset(); next.enabled = true; next.setEffectiveWeight(1); next.fadeIn(0.18).play();
+  if (prev) prev.fadeOut(0.18);
+  u.cur = name;
+}
+// Play the right clip for a character's state, then add hand-made poses on top
+function animateChar(u, s, dt, t) {
+  for (const k of PARTS) { u[k].position.copy(u.rest[k].p); u[k].quaternion.copy(u.rest[k].q); }
+  const moving = s.move > 0.05;
+  let clip = moving ? (s.run ? 'sprint' : 'walk') : 'idle';
+  if (s.emote && EMO_CLIP[s.emote] && (!moving || s.emote === 'snowball' || s.emote === 'push')) clip = EMO_CLIP[s.emote];
+  setAction(u, clip);
+  if (u.actions.walk) u.actions.walk.timeScale = 0.5 + Math.min(1, s.move) * 0.9;
+  u.mixer.update(dt);
+  const e = moving ? null : s.emote, et = t - (s.et || 0);
+  if (e === 'wave') { u.armR.rotation.set(0, 0, 2.6 + Math.sin(et * 12) * 0.3); }
+  else if (e === 'cheer') { u.armL.rotation.set(0, 0, -2.7); u.armR.rotation.set(0, 0, 2.7); u.root.position.y += Math.abs(Math.sin(et * 7)) * 0.3; }
   else if (e === 'dance') {
-    const dt = Date.now() / 1000; // shared clock keeps group dances in sync
-    r.rotation.z = Math.sin(dt * 6) * 0.15; r.position.y = Math.abs(Math.sin(dt * 6)) * 0.12;
-    u.armL.rotation.z = -1.6 - Math.sin(dt * 6) * 0.9; u.armR.rotation.z = 1.6 - Math.sin(dt * 6) * 0.9;
-    u.legL.rotation.x = Math.max(0, Math.sin(dt * 6)) * 0.5; u.legR.rotation.x = Math.max(0, -Math.sin(dt * 6)) * 0.5;
-    u.head.rotation.z = Math.sin(dt * 6 + 1) * 0.15;
+    const d = Date.now() / 1000 * 6; // shared clock keeps group dances in sync
+    u.root.rotation.z = Math.sin(d) * 0.15; u.root.position.y += Math.abs(Math.sin(d)) * 0.12;
+    u.armL.rotation.set(0, 0, -1.6 - Math.sin(d) * 0.9); u.armR.rotation.set(0, 0, 1.6 - Math.sin(d) * 0.9);
+    u.legL.rotation.x = Math.max(0, Math.sin(d)) * 0.5; u.legR.rotation.x = Math.max(0, -Math.sin(d)) * 0.5;
+    u.head.rotation.z = Math.sin(d + 1) * 0.15;
   }
-  else if (e === 'hug') { u.armL.rotation.x = -1.45; u.armR.rotation.x = -1.45; u.armL.rotation.z = 0.35; u.armR.rotation.z = -0.35; }
-  else if (e === 'sit') { r.position.y = -0.72; u.legL.rotation.x = -1.5; u.legR.rotation.x = -1.5; u.armL.rotation.x = -0.5; u.armR.rotation.x = -0.5; }
-  else if (e === 'sleep') { r.rotation.x = -Math.PI / 2; r.position.set(0, 0.3, 1.2); u.head.rotation.y = 0.3; u.armL.rotation.z = -0.15; u.armR.rotation.z = 0.15; }
-  else if (e === 'hoho') { u.armL.rotation.x = -0.7; u.armR.rotation.x = -0.7; u.armL.rotation.z = 0.5; u.armR.rotation.z = -0.5; r.position.y = Math.abs(Math.sin(et * 10)) * 0.08; u.head.rotation.x = -0.2; }
-  else if (e === 'salute') { u.armR.rotation.x = -2.55; u.armR.rotation.z = -0.7; }
-  else if (e === 'snowball') { const k = Math.min(1, et / 0.25); u.armR.rotation.x = k < 1 ? 2.2 * k : 2.2 - (et - 0.25) * 12; if (u.armR.rotation.x < -1.6) u.armR.rotation.x = -1.6; }
-  if (s.stumble > 0) { r.rotation.x = -Math.sin(s.stumble * 9) * 0.35 * s.stumble; u.armL.rotation.z = -1.2 * s.stumble; u.armR.rotation.z = 1.2 * s.stumble; }
-  if (s.wobble > 0) r.rotation.z += Math.sin(t * 14) * 0.12 * s.wobble;
+  else if (e === 'hug') { u.armL.rotation.set(-1.45, 0, 0.35); u.armR.rotation.set(-1.45, 0, -0.35); }
+  else if (e === 'salute') { u.armR.rotation.set(-2.55, 0, -0.7); }
+  if (s.air) { u.armL.rotation.z = -0.6; u.armR.rotation.z = 0.6; u.legL.rotation.x = -0.3; u.legR.rotation.x = 0.2; }
+  if (s.stumble > 0) { u.root.rotation.x = -Math.sin(s.stumble * 9) * 0.35 * s.stumble; u.armL.rotation.z = -1.2 * s.stumble; u.armR.rotation.z = 1.2 * s.stumble; }
+  if (s.wobble > 0) u.root.rotation.z += Math.sin(t * 14) * 0.12 * s.wobble;
 }
 
 /* ---------- player ---------- */
 let myLook = Object.assign({}, DEFAULT_LOOK), myName = 'You', myId = null;
-let player = makeCharacter(myLook, myName);
-scene.add(player);
+let player = null;
 function rebuildPlayer() {
-  const pos = player.position.clone(), rot = player.rotation.y;
+  if (!charProto) return;
+  const pos = player ? player.position.clone() : new T.Vector3(), rot = player ? player.rotation.y : 0;
   disposeChar(player);
   player = makeCharacter(myLook, myName); player.position.copy(pos); player.rotation.y = rot; scene.add(player);
 }
 const P = { climbTarget: null, pos: new T.Vector3(0, 0, 4.5), vy: 0, ground: true, face: Math.PI, kx: 0, kz: 0, walk: 0, move: 0, emote: null, et: 0, stumble: 0, wobble: 0, carrier: null, carrierPos: null, stackT: 0 };
-const PR = 0.45, BODY_H = 2.55;
+const PR = 0.45, BODY_H = 2.5;
 const TREE = { x: 0, z: -1, r: 2.05 };
-const boxes = [
-  { x1: -3, x2: 3, z1: -RZ, z2: -RZ + 1.4, top: 3.2 },
-  { x1: RX - 2.1, x2: RX, z1: 0.05, z2: 5.95, top: 0.9 },
-  { x1: RX - 0.65, x2: RX, z1: 0.05, z2: 5.95, top: 1.9 },
-];
 const remotes = new Map(); // id -> remote player
 
 function groundAt(x, z, y) {
@@ -898,7 +911,7 @@ function doPush() {
     const dx = r.cur.x - P.pos.x, dz = r.cur.z - P.pos.z, d = Math.hypot(dx, dz);
     if (d < bd && (dx * fx + dz * fz) / (d || 1) > 0.2 && Math.abs(r.cur.y - P.pos.y) < 1.5) { best = id; bd = d; }
   }
-  P.emote = 'hug'; P.et = clock.elapsedTime - 2.6; netDirty = true; // quick shove pose
+  P.emote = 'push'; P.et = clock.elapsedTime; netDirty = true;
   if (!best) { toast('Nobody in front of you to push'); return; }
   net.send('push', { to: best, from: myId, dx: fx, dz: fz });
 }
@@ -908,8 +921,8 @@ let near = null;
 const spots = [
   { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: 'Press E to decorate the tree', msg: 'Decorate mode is coming in the next build stage.' },
   { id: 'fire', test: p => p.z < -RZ + 4 && Math.abs(p.x) < 3.5, label: 'Stockings', pc: 'Press E to check the stockings', msg: 'Stockings get names and notes in the gifts update.' },
-  { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 6) < 2, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
-  { id: 'couch', test: p => p.x > RX - 4 && p.z > 0 && p.z < 6, label: 'Sit', pc: 'Press E to sit on the couch', act: () => { if (P.pos.y < 0.5) { P.pos.set(RX - 1.5, 0.9, Math.max(1, Math.min(5, P.pos.z))); P.face = -Math.PI / 2; } doEmote('sit'); } },
+  { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 2, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
+  { id: 'couch', test: p => { const b = boxes.find(b => b.name === 'sofa'); return !!b && p.x > b.x1 - 1.6 && p.x < b.x2 + 1 && p.z > b.z1 - 0.8 && p.z < b.z2 + 0.8; }, label: 'Sit', pc: 'Press E to sit on the couch', act: () => { const b = boxes.find(b => b.name === 'sofa'); if (!b) return; P.pos.set(b.x1 + (b.x2 - b.x1) * 0.45, b.top, Math.max(b.z1 + 0.7, Math.min(b.z2 - 0.7, P.pos.z))); P.vy = 0; P.face = -Math.PI / 2; doEmote('sit'); } },
 ];
 function interact() { if (!near) return; near.act ? near.act() : toast(near.msg); }
 function updatePrompt() {
@@ -1007,7 +1020,7 @@ function joinRoom() {
     const ek = (p.e || '') + ':' + (p.et || 0);
     if (ek !== r.emoteSeen) {
       r.emoteSeen = ek; r.emote = EMO[p.e] ? p.e : null; r.et = clock.elapsedTime;
-      if (r.emote && r.emote !== 'snowball') { popIcon(r.g, EMO[r.emote].icon); if (r.emote === 'hoho' && r.cur.distanceTo(P.pos) < 12) sfx('bells'); }
+      if (r.emote && EMO[r.emote].icon && r.emote !== 'snowball') { popIcon(r.g, EMO[r.emote].icon); if (r.emote === 'hoho' && r.cur.distanceTo(P.pos) < 12) sfx('bells'); }
     }
     r.last = performance.now();
   });
@@ -1098,7 +1111,7 @@ function step() {
   if (P.ground && mvMag > 0.05) P.walk += dt * 10 * run * mvMag; else P.walk *= 0.85;
   if (Math.abs(P.pos.x - lastSent.x) + Math.abs(P.pos.z - lastSent.z) + Math.abs(P.pos.y - lastSent.y) > 0.05 || Math.abs(P.face - lastSent.f) > 0.05) { netDirty = true; lastSent = { x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.face }; }
   player.position.copy(P.pos); player.rotation.y = P.face;
-  pose(player.userData, { walk: P.walk, move: P.move, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble }, t);
+  animateChar(player.userData, { move: P.move, run: !!keys.shift && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble }, dt, t);
   if (entered) sendState(now);
   // ---- remote players
   for (const [id, r] of remotes) {
@@ -1109,7 +1122,7 @@ function step() {
     if (r.move > 0.05 && !r.air) r.walk += dt * 10 * r.move; else r.walk *= 0.85;
     if (r.emote && EMO[r.emote].dur > 0 && t - r.et > EMO[r.emote].dur) r.emote = null;
     r.g.position.copy(r.cur); r.g.rotation.y = r.face;
-    pose(r.g.userData, { walk: r.walk, move: r.move, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0 }, t);
+    animateChar(r.g.userData, { move: r.move, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0 }, dt, t);
     if (r.bubble && now > r.bubble.until) { disposeSprite(r.bubble.s); r.bubble = null; }
     if (now - r.last > 20000 && r.last) { /* stale: presence will clean up */ }
   }
@@ -1155,16 +1168,10 @@ function step() {
   // ---- scene life
   flames.forEach((f, i) => { const s = 0.85 + Math.sin(t * 9 + i * 1.7) * 0.15 + Math.random() * 0.06; f.scale.set(1, s, 1); });
   fireLight.intensity = 1.5 + Math.sin(t * 11) * 0.12 + Math.random() * 0.15;
-  star.rotation.y = Math.sin(t * 0.8) * 0.4;
+  for (const c of trainCars) { const a = t * 0.22 - c.a0; c.g.position.set(Math.cos(a) * TRAIN_R, 0.07, -1 + Math.sin(a) * TRAIN_R); c.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); }
   signGrp.position.y = treeTop + 1.7 + Math.sin(t * 1.2) * 0.08;
   signGrp.rotation.y = Math.atan2(camera.position.x - signGrp.position.x, camera.position.z - signGrp.position.z);
   ring.material.opacity = 0.08 + (Math.sin(t * 2) + 1) * 0.05;
-  twAcc += dt;
-  if (twAcc > 0.12) {
-    twAcc = 0;
-    for (let i = 0; i < N; i++) { const k = 0.55 + 0.45 * Math.max(0, Math.sin(t * 2.2 + i * 1.3)); col.copy(bulbBase[i]).multiplyScalar(k); bulbs.setColorAt(i, col); }
-    bulbs.instanceColor.needsUpdate = true;
-  }
   winAcc += dt; if (winAcc > 1 / 30) { drawWindow(winAcc, t); winAcc = 0; }
   drawSign();
   if (entered) updatePrompt();
@@ -1173,9 +1180,8 @@ function step() {
 }
 
 /* ---------- character maker ---------- */
-const swatch = (k, arr) => `<div class="grp"><div class="lbl">${{ skin: 'Skin', hairColor: 'Hair color', sweater: 'Sweater', pants: 'Pants' }[k]}</div><div class="row">${arr.map((c, i) => `<button class="sw" data-k="${k}" data-v="${i}" style="background:#${new T.Color(c).getHexString()}" aria-label="${k} option ${i + 1}"></button>`).join('')}</div></div>`;
 const chips = (k, arr, lbl) => `<div class="grp"><div class="lbl">${lbl}</div><div class="row">${arr.map((n, i) => `<button class="ch" data-k="${k}" data-v="${i}">${n}</button>`).join('')}</div></div>`;
-$('makerOpts').innerHTML = swatch('skin', OPT.skin) + chips('hair', OPT.hair, 'Hair') + swatch('hairColor', OPT.hairColor) + chips('hat', OPT.hat, 'Hat') + swatch('sweater', OPT.sweater) + chips('pattern', OPT.pattern, 'Sweater pattern') + swatch('pants', OPT.pants);
+$('makerOpts').innerHTML = `<div class="grp"><div class="lbl">Character</div><div class="row">${SKIN_LETTERS.split('').map((l, i) => `<button class="sk" data-k="skin" data-v="${i}" aria-label="Character ${i + 1}"><img src="assets/characters/previews/character-${l}.png" alt=""></button>`).join('')}</div></div>` + chips('hat', OPT.hat, 'Hat');
 function syncMaker() {
   for (const b of $('makerOpts').querySelectorAll('button[data-k]')) b.setAttribute('aria-pressed', String(myLook[b.dataset.k] === +b.dataset.v));
 }
@@ -1278,7 +1284,10 @@ function enterRoom() {
 
 const fontsReady = document.fonts && document.fonts.load ? Promise.all([document.fonts.load('700 112px Fredoka'), document.fonts.load('600 34px Fredoka')]).catch(() => {}) : Promise.resolve();
 fontsReady.then(async () => {
-  lastSign = ''; drawSign(); rebuildPlayer(); requestAnimationFrame(step);
+  lastSign = ''; drawSign();
+  go.textContent = 'Loading characters…';
+  try { await loadCharacters(); } catch (e) { console.error(e); go.textContent = 'Could not load the characters'; $('sub').textContent = 'Reload the page to try again.'; return; }
+  rebuildPlayer(); requestAnimationFrame(step);
   if (!sb) { go.textContent = 'Could not reach the server'; $('sub').textContent = 'Check your connection and reload the page.'; return; }
   const { data } = await sb.auth.getSession();
   if (data && data.session) await loadMe(data.session.user); else showSignIn();

@@ -1,0 +1,11 @@
+# Credits and licenses
+
+All 3D models in `assets/` are released under **CC0 1.0 (public domain)**. They can be used in personal and commercial projects, and credit is not required. Each pack's original license file is kept in its folder.
+
+| Folder | Pack | Author | License |
+|---|---|---|---|
+| `assets/holiday/` | Holiday Kit | Kenney (kenney.nl) | CC0 1.0 |
+| `assets/furniture/` | Furniture Kit | Kenney (kenney.nl) | CC0 1.0 |
+| `assets/characters/` | Blocky Characters | Kenney (kenney.nl) | CC0 1.0 |
+
+Background music in `music/` is a placeholder for private use and must be replaced with licensed or royalty-free music before Unwrapped is sold.
