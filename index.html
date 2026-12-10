@@ -373,7 +373,11 @@ const gltfLoader = new T.GLTFLoader();
 const gltfCache = {};
 function loadGLB(url) { return gltfCache[url] || (gltfCache[url] = new Promise((res, rej) => gltfLoader.load(url, res, undefined, rej))); }
 const HM = n => `assets/holiday/${n}.glb`, FU = n => `assets/furniture/${n}.glb`;
-const boxes = [{ x1: -3, x2: 3, z1: -RZ, z2: -RZ + 1.4, top: 3.2, name: 'fireplace' }];
+// Solid furniture as rotated boxes: center, half sizes, turn and top height
+const boxes = [{ cx: 0, cz: -RZ + 0.7, hx: 3, hz: 0.7, ry: 0, top: 3.2, name: 'fireplace' }];
+const seats = [];
+function obbLocal(b, x, z) { const dx = x - b.cx, dz = z - b.cz, co = Math.cos(b.ry), si = Math.sin(b.ry); return [dx * co - dz * si, dx * si + dz * co]; }
+function obbWorld(b, lx, lz) { const co = Math.cos(b.ry), si = Math.sin(b.ry); return [b.cx + lx * co + lz * si, b.cz - lx * si + lz * co]; }
 function shade(o, cast) { o.traverse(m => { if (m.isMesh) { m.castShadow = cast && !isTouch; m.receiveShadow = true; } }); }
 // Place a model with its bottom-center at (x, y, z)
 async function place(url, x, y, z, ry = 0, s = 1, opts = {}) {
@@ -384,8 +388,9 @@ async function place(url, x, y, z, ry = 0, s = 1, opts = {}) {
   const w = new T.Group(); w.add(m); w.scale.setScalar(s); w.position.set(x, y, z); w.rotation.y = ry;
   shade(w, opts.cast !== false); (opts.parent || scene).add(w);
   if (opts.solid) {
-    w.updateMatrixWorld(true); const bb = new T.Box3().setFromObject(w);
-    boxes.push({ x1: bb.min.x, x2: bb.max.x, z1: bb.min.z, z2: bb.max.z, top: opts.top != null ? opts.top : bb.max.y, name: opts.solid });
+    const sz = b.getSize(new T.Vector3()).multiplyScalar(s);
+    const box = { cx: x, cz: z, hx: sz.x / 2, hz: sz.z / 2, ry, top: opts.top != null ? opts.top : y + sz.y, name: opts.solid };
+    boxes.push(box); if (opts.seat) seats.push(box);
   }
   return w;
 }
@@ -535,13 +540,13 @@ const TRAIN_R = 4.3, TRAIN_W = 0.22, trainCars = [];
 
 // Furniture
 const FS = 4.2;
-place(FU('loungeSofa'), RX - 1.6, 0, 2.5, -Math.PI / 2, FS, { solid: 'sofa', top: 1.0 });
+place(FU('loungeSofa'), RX - 1.6, 0, 2.5, -Math.PI / 2, FS, { solid: 'sofa', top: 1.0, seat: true });
 place(FU('tableCoffee'), RX - 6.4, 0, 2.5, -Math.PI / 2, FS, { solid: 'table' });
 place(FU('rugRounded'), RX - 5.6, 0.02, 2.5, Math.PI / 2, FS, { cast: false });
 place(FU('lampSquareFloor'), RX - 1.2, 0, -2.2, 0, FS, { solid: 'lamp' });
 { const l = new T.PointLight(0xffc77a, 0.8, 9, 2); l.position.set(RX - 1.2, 3.2, -2.2); scene.add(l); }
 place(FU('sideTable'), RX - 1.2, 0, 6.8, -Math.PI / 2, FS, { solid: 'side' }).then(w => { const bb = new T.Box3().setFromObject(w); place(FU('radio'), RX - 1.2, bb.max.y, 6.8, -Math.PI / 2, FS); });
-place(FU('loungeChair'), -8.6, 0, -5.6, 1.0, FS, { solid: 'chair', top: 1.0 });
+place(FU('loungeChair'), -8.6, 0, -5.6, 1.0, FS, { solid: 'chair', top: 1.0, seat: true });
 place(FU('rugRound'), 0, 0.02, -7.3, 0, 3.2, { cast: false });
 place(FU('bookcaseOpen'), -RX + 0.6, 0, 3.2, Math.PI / 2, FS, { solid: 'books' });
 place(FU('pottedPlant'), -RX + 1.0, 0, -RZ + 1.0, 0, 3.4, { solid: 'plant' });
@@ -776,7 +781,7 @@ function carLocal(c, x, z) { const dx = x - c.g.position.x, dz = z - c.g.positio
 
 function groundAt(x, z, y) {
   let g = 0, carrier = null;
-  for (const b of boxes) if (x > b.x1 - 0.15 && x < b.x2 + 0.15 && z > b.z1 - 0.15 && z < b.z2 + 0.15 && y >= b.top - 0.06) g = Math.max(g, b.top);
+  for (const b of boxes) { if (y < b.top - 0.06) continue; const [lx, lz] = obbLocal(b, x, z); if (Math.abs(lx) < b.hx + 0.15 && Math.abs(lz) < b.hz + 0.15) g = Math.max(g, b.top); }
   for (const [id, r] of remotes) {
     const top = r.cur.y + BODY_H;
     if (Math.hypot(x - r.cur.x, z - r.cur.z) < 0.55 && y >= top - 0.25 && top > g) { g = top; carrier = id; }
@@ -795,14 +800,10 @@ function collide(p, y) {
   if (d < TREE.r + PR && y < treeTop) { const k = (TREE.r + PR) / (d || 1); p.x = TREE.x + dx * k; p.z = TREE.z + dz * k; }
   for (const b of boxes) {
     if (y >= b.top - 0.06) continue;
-    const cx = Math.max(b.x1, Math.min(b.x2, p.x)), cz = Math.max(b.z1, Math.min(b.z2, p.z));
-    const ex = p.x - cx, ez = p.z - cz, dd = Math.hypot(ex, ez);
-    if (dd < PR) {
-      if (dd > 1e-4) { p.x = cx + ex / dd * PR; p.z = cz + ez / dd * PR; }
-      else {
-        const opts = [[b.x1 - PR - p.x, 0], [b.x2 + PR - p.x, 0], [0, b.z1 - PR - p.z], [0, b.z2 + PR - p.z]].sort((a, c) => Math.abs(a[0] + a[1]) - Math.abs(c[0] + c[1]));
-        p.x += opts[0][0]; p.z += opts[0][1];
-      }
+    const [lx, lz] = obbLocal(b, p.x, p.z), ox = b.hx + PR - Math.abs(lx), oz = b.hz + PR - Math.abs(lz);
+    if (ox > 0 && oz > 0) {
+      let nx = lx, nz = lz; if (ox < oz) nx += Math.sign(lx || 1) * ox; else nz += Math.sign(lz || 1) * oz;
+      [p.x, p.z] = obbWorld(b, nx, nz);
     }
   }
   for (const c of trainCars) {
@@ -824,7 +825,7 @@ function collide(p, y) {
 function camBlocked(v) {
   if (v.x < -RX + 0.3 || v.x > RX - 0.3 || v.z < -RZ + 0.3 || v.z > RZ - 0.3 || v.y < 0.3 || v.y > RH - 0.6) return true;
   if (v.y < treeTop + 0.6) { const r = (v.y < 1.1 ? 0.5 : coneRadiusAt(v.y)) + 0.25; if (Math.hypot(v.x - TREE.x, v.z - TREE.z) < r) return true; }
-  for (const b of boxes) if (v.x > b.x1 - 0.2 && v.x < b.x2 + 0.2 && v.z > b.z1 - 0.2 && v.z < b.z2 + 0.2 && v.y < b.top + 0.2) return true;
+  for (const b of boxes) { if (v.y >= b.top + 0.2) continue; const [lx, lz] = obbLocal(b, v.x, v.z); if (Math.abs(lx) < b.hx + 0.2 && Math.abs(lz) < b.hz + 0.2) return true; }
   if (v.z < -RZ + 1.4 && Math.abs(v.x) < 1.9) return true;
   return false;
 }
@@ -983,14 +984,36 @@ function doPush() {
 /* ---------- interactions ---------- */
 let near = null;
 const spots = [
+  { id: 'seat', test: p => !!nearSeat(p), label: 'Sit', pc: 'Press E to sit down', act: () => { const b = nearSeat(P.pos); if (b) sitOnSeat(b); } },
+  { id: 'train', test: p => !!nearCar(p), label: 'Ride', pc: 'Press E to sit on the train', act: () => { const c = nearCar(P.pos); if (c) sitOnTrain(c); } },
   { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: 'Press E to decorate the tree', msg: 'Decorate mode is coming in the next build stage.' },
   { id: 'fire', test: p => p.z < -RZ + 4 && Math.abs(p.x) < 3.5, label: 'Stockings', pc: 'Press E to check the stockings', msg: 'Stockings get names and notes in the gifts update.' },
   { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 2, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
-  { id: 'couch', test: p => { const b = boxes.find(b => b.name === 'sofa'); return !!b && p.x > b.x1 - 1.6 && p.x < b.x2 + 1 && p.z > b.z1 - 0.8 && p.z < b.z2 + 0.8; }, label: 'Sit', pc: 'Press E to sit on the couch', act: () => { const b = boxes.find(b => b.name === 'sofa'); if (!b) return; P.seated = new T.Vector3(b.x1 + (b.x2 - b.x1) * 0.45, b.top - 0.74, Math.max(b.z1 + 0.8, Math.min(b.z2 - 0.8, P.pos.z))); P.pos.copy(P.seated); P.vy = 0; P.face = -Math.PI / 2; doEmote('sit'); } },
 ];
-function interact() { if (!near) return; near.act ? near.act() : toast(near.msg); }
+const standSpot = { id: 'stand', label: 'Stand up', pc: 'Press E to stand up', act: () => standUp() };
+function nearSeat(p) { if (P.seated) return null; return seats.find(b => { const [lx, lz] = obbLocal(b, p.x, p.z); return Math.abs(lx) < b.hx + 1.2 && Math.abs(lz) < b.hz + 1.2 && Math.abs(p.y - b.top) < 1.6; }) || null; }
+function nearCar(p) {
+  if (P.seated) return null; let best = null, bd = 1e9;
+  for (const c of trainCars) { if (!c.hx) continue; const [lx, lz] = carLocal(c, p.x, p.z), d = Math.max(Math.abs(lx) - c.hx, Math.abs(lz) - c.hz); if (d < 1.2 && d < bd && Math.abs(p.y - c.top) < 2) { best = c; bd = d; } }
+  return best;
+}
+// Sitting: furniture seats face their front; on the train you sit where you are, facing the way you face
+function sitOnSeat(b) { const [x, z] = obbWorld(b, 0, b.hz * 0.15); P.seated = { kind: 'fixed', x, y: b.top - 0.74, z, face: b.ry }; P.vy = 0; doEmote('sit'); }
+function sitOnTrain(c) {
+  let [lx, lz] = carLocal(c, P.pos.x, P.pos.z);
+  lx = Math.max(-c.hx + 0.3, Math.min(c.hx - 0.3, lx)); lz = Math.max(-c.hz + 0.15, Math.min(c.hz - 0.15, lz));
+  P.seated = { kind: 'train', c, lx, lz, rel: P.face - c.g.rotation.y }; P.vy = 0; doEmote('sit');
+}
+const _sp = new T.Vector3();
+function seatPos() {
+  const st = P.seated;
+  if (st.kind === 'train') { const g = st.c.g, co = Math.cos(g.rotation.y), si = Math.sin(g.rotation.y); return _sp.set(g.position.x + st.lx * co + st.lz * si, st.c.top - 0.74, g.position.z - st.lx * si + st.lz * co); }
+  return _sp.set(st.x, st.y, st.z);
+}
+function standUp() { if (!P.seated) return; const sp = seatPos(); P.pos.set(sp.x, sp.y + 0.8, sp.z); P.seated = null; if (P.emote === 'sit') P.emote = null; netDirty = true; }
+function interact() { if (P.seated) { standUp(); return; } if (!near) return; near.act ? near.act() : toast(near.msg); }
 function updatePrompt() {
-  const n = spots.find(s => s.test(P.pos)) || null;
+  const n = P.seated ? standSpot : (spots.find(s => s.test(P.pos)) || null);
   if (n === near) return; near = n;
   const pr = $('prompt');
   if (isTouch) { const b = $('actBtn'); b.disabled = !n; b.textContent = n ? n.label : 'Look around'; pr.classList.add('off'); }
@@ -1162,13 +1185,13 @@ function step() {
     for (const [id, r] of remotes) if (Math.hypot(r.cur.x - P.pos.x, r.cur.z - P.pos.z) < 1.15 && Math.abs(r.cur.y - P.pos.y) < 0.5) climb = id;
     P.climbTarget = climb; P.vy = climb ? 10.6 : 7.2; P.ground = false; if (P.emote === 'sit' || P.emote === 'sleep') P.emote = null; netDirty = true; }
   jumpQueued = false;
-  if (P.seated && (mvMag > 0.05 || P.vy > 0 || P.emote !== 'sit')) { P.pos.y = P.seated.y + 0.74; P.seated = null; if (P.emote === 'sit') P.emote = null; netDirty = true; }
+  if (P.seated && (mvMag > 0.05 || P.vy > 0 || P.emote !== 'sit')) { const vy = P.vy; standUp(); P.vy = vy; }
   P.vy -= 20 * dt; P.pos.y += P.vy * dt;
   if (P.climbTarget && remotes.has(P.climbTarget) && !P.ground) {
     const c = remotes.get(P.climbTarget);
     if (P.pos.y > c.cur.y + 1.4) { const k = Math.min(1, dt * 10); P.pos.x += (c.cur.x - P.pos.x) * k; P.pos.z += (c.cur.z - P.pos.z) * k; }
   }
-  if (P.seated) { P.pos.copy(P.seated); P.vy = 0; P.ground = true; P.carrier = null; }
+  if (P.seated) { P.pos.copy(seatPos()); P.face = P.seated.kind === 'train' ? P.seated.c.g.rotation.y + P.seated.rel : P.seated.face; P.vy = 0; P.ground = true; P.carrier = null; netDirty = true; }
   else collide(P.pos, P.pos.y);
   const gr = P.seated ? { g: P.pos.y, carrier: null } : groundAt(P.pos.x, P.pos.z, P.pos.y);
   if (P.pos.y <= gr.g) { if (!P.ground) netDirty = true; P.pos.y = gr.g; P.vy = 0; P.ground = true; P.carrier = gr.carrier; P.climbTarget = null; }
