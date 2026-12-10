@@ -535,7 +535,7 @@ const TRAIN_R = 4.3, TRAIN_W = 0.22, trainCars = [];
 
 // Furniture
 const FS = 4.2;
-place(FU('loungeSofaLong'), RX - 2.2, 0, 2.5, -Math.PI / 2, FS, { solid: 'sofa', top: 1.0 });
+place(FU('loungeSofa'), RX - 1.6, 0, 2.5, -Math.PI / 2, FS, { solid: 'sofa', top: 1.0 });
 place(FU('tableCoffee'), RX - 6.4, 0, 2.5, -Math.PI / 2, FS, { solid: 'table' });
 place(FU('rugRounded'), RX - 5.6, 0.02, 2.5, Math.PI / 2, FS, { cast: false });
 place(FU('lampSquareFloor'), RX - 1.2, 0, -2.2, 0, FS, { solid: 'lamp' });
@@ -705,7 +705,7 @@ const EMOTES = [
 ];
 const EMO = Object.fromEntries(EMOTES.map(e => [e.id, e]));
 EMO.push = { id: 'push', name: 'Push', icon: '', dur: 0.55 };
-const EMO_CLIP = { sit: 'sit', sleep: 'die', hoho: 'emote-yes', snowball: 'attack-melee-right' };
+const EMO_CLIP = { sit: 'sit', hoho: 'emote-yes', snowball: 'attack-melee-right' };
 
 function setAction(u, name) {
   if (u.cur === name || !u.actions[name]) return;
@@ -729,18 +729,19 @@ function animateChar(u, s, dt, t) {
     u.armL.rotation.set(-1.55 * ease, 0, 0.12 * ease); u.armR.rotation.set(-1.55 * ease, 0, -0.12 * ease);
     u.torso.rotation.x = 0.18 * ease; u.root.position.z += 0.15 * ease;
   }
-  if (e === 'sit' && s.floorSit) u.root.position.y -= 0.78; // all the way down when not on furniture
-  if (e === 'wave') { u.armR.rotation.set(0, 0, 2.6 + Math.sin(et * 12) * 0.3); }
-  else if (e === 'cheer') { u.armL.rotation.set(0, 0, -2.7); u.armR.rotation.set(0, 0, 2.7); u.root.position.y += Math.abs(Math.sin(et * 7)) * 0.3; }
+  if (e === 'sit' && s.floorSit) u.root.position.y -= 0.58; // all the way down when not on furniture
+  if (e === 'wave') { u.armR.rotation.set(0, 0, 2.25 + Math.sin(et * 12) * 0.28); }
+  else if (e === 'cheer') { u.armL.rotation.set(0, 0, -2.35); u.armR.rotation.set(0, 0, 2.35); u.root.position.y += Math.abs(Math.sin(et * 7)) * 0.3; }
   else if (e === 'dance') {
     const d = Date.now() / 1000 * 6; // shared clock keeps group dances in sync
     u.root.rotation.z = Math.sin(d) * 0.15; u.root.position.y += Math.abs(Math.sin(d)) * 0.12;
-    u.armL.rotation.set(0, 0, -1.6 - Math.sin(d) * 0.9); u.armR.rotation.set(0, 0, 1.6 - Math.sin(d) * 0.9);
+    u.armL.rotation.set(0, 0, -1.4 - Math.sin(d) * 0.75); u.armR.rotation.set(0, 0, 1.4 - Math.sin(d) * 0.75);
     u.legL.rotation.x = Math.max(0, Math.sin(d)) * 0.5; u.legR.rotation.x = Math.max(0, -Math.sin(d)) * 0.5;
     u.head.rotation.z = Math.sin(d + 1) * 0.15;
   }
   else if (e === 'hug') { u.armL.rotation.set(-1.45, 0, 0.35); u.armR.rotation.set(-1.45, 0, -0.35); }
-  else if (e === 'salute') { u.armR.rotation.set(-2.55, 0, -0.7); }
+  else if (e === 'salute') { u.armR.rotation.set(-2.35, 0, -0.25); }
+  else if (e === 'sleep') { u.root.rotation.x = -Math.PI / 2; u.root.position.y += 0.32; u.root.position.z += 0.3; u.head.rotation.y = 0.35; } // lie flat on your back
   if (s.air) { u.armL.rotation.z = -0.6; u.armR.rotation.z = 0.6; u.legL.rotation.x = -0.3; u.legR.rotation.x = 0.2; }
   if (s.stumble > 0) { u.root.rotation.x = -Math.sin(s.stumble * 9) * 0.35 * s.stumble; u.armL.rotation.z = -1.2 * s.stumble; u.armR.rotation.z = 1.2 * s.stumble; }
   if (s.wobble > 0) u.root.rotation.z += Math.sin(t * 14) * 0.12 * s.wobble;
@@ -952,7 +953,6 @@ $('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preven
 function doEmote(id) {
   const e = EMO[id]; if (!e) return;
   P.emote = id; P.et = clock.elapsedTime;
-  popIcon(player, e.icon);
   if (id === 'hoho') sfx('bells');
   if (id === 'snowball') setTimeout(throwBall, 250);
   netDirty = true;
@@ -1080,7 +1080,7 @@ function joinRoom() {
     const ek = (p.e || '') + ':' + (p.et || 0);
     if (ek !== r.emoteSeen) {
       r.emoteSeen = ek; r.emote = EMO[p.e] ? p.e : null; r.et = clock.elapsedTime;
-      if (r.emote && EMO[r.emote].icon && r.emote !== 'snowball') { popIcon(r.g, EMO[r.emote].icon); if (r.emote === 'hoho' && r.cur.distanceTo(P.pos) < 12) sfx('bells'); }
+      if (r.emote === 'hoho' && r.cur.distanceTo(P.pos) < 12) sfx('bells');
     }
     r.last = performance.now();
   });
@@ -1092,7 +1092,7 @@ function joinRoom() {
     if (!p || p.to !== myId) return;
     const dx = +p.dx || 0, dz = +p.dz || 0, m = Math.hypot(dx, dz) || 1;
     P.kx = dx / m * 9; P.kz = dz / m * 9; P.vy = Math.max(P.vy, 3); P.ground = false; P.stumble = 1; P.emote = null; P.carrier = null;
-    sfx('oof'); popIcon(player, '💫'); netDirty = true;
+    sfx('oof'); netDirty = true;
   });
   channel.on('broadcast', { event: 'ball' }, ({ payload: p }) => {
     if (!p || !Array.isArray(p.o) || !Array.isArray(p.v)) return;
@@ -1171,7 +1171,7 @@ function step() {
   else if (P.pos.y > gr.g + 0.02) { P.ground = false; P.carrier = null; }
   // tall towers topple
   const level = Math.round(P.pos.y / BODY_H);
-  if (P.carrier && level >= 3) { P.stackT += dt; P.wobble = Math.min(1, P.stackT); if (P.stackT > 2.2) { const a = Math.random() * 6.28; P.kx = Math.cos(a) * 7; P.kz = Math.sin(a) * 7; P.vy = 4; P.ground = false; P.carrier = null; P.stackT = 0; P.stumble = 1; popIcon(player, '😵'); } }
+  if (P.carrier && level >= 3) { P.stackT += dt; P.wobble = Math.min(1, P.stackT); if (P.stackT > 2.2) { const a = Math.random() * 6.28; P.kx = Math.cos(a) * 7; P.kz = Math.sin(a) * 7; P.vy = 4; P.ground = false; P.carrier = null; P.stackT = 0; P.stumble = 1; } }
   else { P.stackT = 0; P.wobble = Math.max(0, P.wobble - dt * 2); }
   P.stumble = Math.max(0, P.stumble - dt * 1.4);
   if (P.ground && mvMag > 0.05) P.walk += dt * 10 * run * mvMag; else P.walk *= 0.85;
@@ -1189,7 +1189,7 @@ function step() {
     if (r.move > 0.05 && !r.air) r.walk += dt * 10 * r.move; else r.walk *= 0.85;
     if (r.emote && EMO[r.emote].dur > 0 && t - r.et > EMO[r.emote].dur) r.emote = null;
     r.g.position.copy(r.cur); r.g.rotation.y = r.face;
-    animateChar(r.g.userData, { move: r.move, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0, floorSit: r.cur.y < 0.15 }, dt, t);
+    animateChar(r.g.userData, { move: r.move > 0.15 ? r.move : 0, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0, floorSit: r.cur.y < 0.15 }, dt, t);
     if (r.bubble && now > r.bubble.until) { disposeSprite(r.bubble.s); r.bubble = null; }
     if (now - r.last > 20000 && r.last) { /* stale: presence will clean up */ }
   }
@@ -1202,9 +1202,9 @@ function step() {
     let hit = p.y < 0.1 || Math.abs(p.x) > RX - 0.1 || Math.abs(p.z) > RZ - 0.1 || b.life <= 0;
     if (!hit && Math.hypot(p.x - TREE.x, p.z - TREE.z) < coneRadiusAt(p.y) + 0.1) hit = true;
     if (!hit && b.from !== myId && Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 0.55 && p.y > P.pos.y && p.y < P.pos.y + BODY_H) {
-      hit = true; P.stumble = 1; P.kx += b.v.x * 0.25; P.kz += b.v.z * 0.25; sfx('bonk'); popIcon(player, '💥'); netDirty = true;
+      hit = true; P.stumble = 1; P.kx += b.v.x * 0.25; P.kz += b.v.z * 0.25; sfx('bonk'); netDirty = true;
     }
-    if (!hit && b.from === myId) for (const [, r] of remotes) if (Math.hypot(p.x - r.cur.x, p.z - r.cur.z) < 0.55 && p.y > r.cur.y && p.y < r.cur.y + BODY_H) { hit = true; sfx('bonk'); popIcon(r.g, '💥'); break; }
+    if (!hit && b.from === myId) for (const [, r] of remotes) if (Math.hypot(p.x - r.cur.x, p.z - r.cur.z) < 0.55 && p.y > r.cur.y && p.y < r.cur.y + BODY_H) { hit = true; sfx('bonk'); break; }
     if (hit) { scene.remove(b.m); balls.splice(i, 1); }
   }
   // ---- floaters
@@ -1354,7 +1354,7 @@ fontsReady.then(async () => {
   go.textContent = 'Loading characters…';
   try { await loadCharacters(); } catch (e) { console.error(e); go.textContent = 'Could not load the characters'; $('sub').textContent = 'Reload the page to try again.'; return; }
   rebuildPlayer(); requestAnimationFrame(step);
-  if (location.hash === '#preview') { window.__dbg = { scene, camera, P, T }; myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
+  if (location.hash === '#preview') { window.__dbg = { scene, camera, P, T, doEmote, interact }; myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
   if (!sb) { go.textContent = 'Could not reach the server'; $('sub').textContent = 'Check your connection and reload the page.'; return; }
   const { data } = await sb.auth.getSession();
   if (data && data.session) await loadMe(data.session.user); else showSignIn();
