@@ -339,6 +339,7 @@ const renderer = new T.WebGLRenderer({ canvas, antialias: !isTouch, powerPrefere
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 2));
 renderer.outputEncoding = T.sRGBEncoding;
 renderer.shadowMap.enabled = !isTouch;
+renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene();
 scene.background = new T.Color(0x1a120c);
@@ -347,8 +348,8 @@ const camera = new T.PerspectiveCamera(60, 1, 0.1, 200);
 const RX = 12, RZ = 10.5, RH = 12;
 
 // Lights
-scene.add(new T.HemisphereLight(0xffe7c4, 0x3a2416, 0.55));
-scene.add(new T.AmbientLight(0xffd9a8, 0.18));
+scene.add(new T.HemisphereLight(0xfff1dc, 0x2a1a10, 0.5));
+scene.add(new T.AmbientLight(0xffd9a8, 0.12));
 const spot = new T.SpotLight(0xffe2b0, 0.9, 40, Math.PI / 3.2, 0.5, 1.2);
 spot.position.set(0, RH - 0.3, 3); spot.target.position.set(0, 0, -1);
 spot.castShadow = !isTouch; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0008;
@@ -436,7 +437,7 @@ function wallRun(axis, fixed, ry, count, start, special) {
     const x = axis === 'x' ? c : fixed, z = axis === 'x' ? fixed : c;
     const kind = special(i, row) || 'cabin-wall';
     const M = mat4(x, row * S, z, ry, S).multiply(new T.Matrix4().makeTranslation(0, 0, -0.5));
-    if (kind === 'door') { wallMats['cabin-doorway'].push(M); wallMats['cabin-door-rotate'].push(M); }
+    if (kind === 'door') wallMats['cabin-doorway'].push(M);
     else wallMats[kind].push(M);
     if (kind === 'cabin-window-large' || kind === 'door') {
       const v = new T.Mesh(new T.PlaneGeometry(S, S), viewMat);
@@ -633,7 +634,7 @@ function makeCharacter(lookIn, name) {
   const look = cleanLook(lookIn);
   const g = new T.Group();
   const body = charProto.clone(true); body.scale.setScalar(CHAR_SCALE); g.add(body);
-  const mat = new T.MeshStandardMaterial({ map: skinTexture(look.skin), roughness: 0.85 });
+  const mat = new T.MeshBasicMaterial({ map: skinTexture(look.skin) }); // Kenney characters are drawn unlit
   body.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = !isTouch; o.receiveShadow = true; } });
   const get = n => body.getObjectByName(n);
   // armR / legR are the limbs on the +x side
