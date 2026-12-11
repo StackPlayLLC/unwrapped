@@ -635,16 +635,21 @@ function hangSpot(p, half, depth, wide, saved, taken) {
   if (saved != null && TREE_ANCHORS[saved]) { const a = TREE_ANCHORS[saved]; cand.push([-1, a, a.y - p.y, saved]); }
   TREE_ANCHORS.forEach((a, ai) => { const dy = a.y - p.y; if (dy < -0.3 || dy > 1.1) return; cand.push([Math.hypot(a.x - p.x, a.z - p.z) + Math.max(0, -dy) * 2 + dy * 0.2, a, dy, ai]); });
   cand.sort((x, y) => x[0] - y[0]);
-  for (let i = 0; i < Math.min(30, cand.length); i++) {
+  let best = null;
+  for (let i = 0; i < Math.min(40, cand.length); i++) {
     const [, a, dy, ai] = cand[i], rA = Math.hypot(a.x, a.z), ang = Math.atan2(a.z, a.x);
     const L = Math.max(0.08, Math.min(0.55, dy)), bot = a.y - L - half * 2;
     if (bot < 0.4) continue;
-    if (taken && taken.some(c => Math.hypot(c.x - a.x, c.z - a.z, c.y - (a.y - L - half)) < 0.5)) continue; // too close to another ornament
-    if (surfR(ang, a.y - L, a.y - 0.08, 0.02) > rA - 0.03) continue;                       // the string runs through open air
-    if (surfR(ang, bot, a.y - L, (wide + 0.04) / rA) > rA - depth * 0.7) continue;          // and so does the ornament
-    return { a, L, ai };
+    if (surfR(ang, a.y - L * 0.6, a.y - 0.1, 0.02) > rA - 0.03) continue;                   // the thread leaves the branch through open air
+    // if the branches below are in the way, the ornament rests out in front of them and the thread tilts a little
+    const out = Math.max(0, surfR(ang, bot, a.y - L, (wide + 0.04) / rA) + depth * 0.7 - rA);
+    if (out > Math.max(0.1, L * 0.8)) continue;
+    const cx = a.x * (rA + out) / rA, cz = a.z * (rA + out) / rA;
+    if (taken && taken.some(c => Math.hypot(c.x - cx, c.z - cz, c.y - (a.y - L - half)) < 0.5)) continue; // too close to another ornament
+    if (cand[i][0] === -1 || out < 0.02) return { a, L, ai, out };
+    if (!best || out < best.out) best = { a, L, ai, out };
   }
-  return null;
+  return best;
 }
 function branchR(y0, y1) { let r = 0; for (let k = Math.max(0, Math.floor(y0 / 0.2)); k <= Math.min(TREE_PROF.length - 1, Math.floor(y1 / 0.2)); k++) r = Math.max(r, TREE_PROF[k]); return r; }
 // A low-poly fir built in code: 9 drooping, jagged branch tiers, deep forest green, lighter tips, a light dusting of snow.
@@ -1466,9 +1471,9 @@ async function makeOrn(kind, d) {
   if (spot) {
     // hang it: the group sits on the branch, the ornament dangles below on a thin thread
     const body = new T.Group(); while (o.children.length) body.add(o.children[0]);
-    body.position.y = -spot.L - box.max.y; o.add(body);
-    const th = new T.Mesh(threadGeo, threadMat); th.scale.y = spot.L + 0.04; th.position.y = 0.02; o.add(th);
-    o.position.copy(spot.a); o.userData.sway = Math.random() * 6.28; o.userData.anchor = spot.ai; o.userData.center = new T.Vector3(spot.a.x, spot.a.y - spot.L - half, spot.a.z);
+    body.position.set(0, -spot.L - box.max.y, spot.out); o.add(body);
+    const th = new T.Mesh(threadGeo, threadMat); th.scale.y = Math.hypot(spot.L, spot.out) + 0.04; th.position.y = 0.02; th.rotation.x = -Math.atan2(spot.out, spot.L); o.add(th);
+    o.position.copy(spot.a); o.userData.sway = Math.random() * 6.28; o.userData.anchor = spot.ai; { const k = 1 + spot.out / Math.hypot(spot.a.x, spot.a.z); o.userData.center = new T.Vector3(spot.a.x * k, spot.a.y - spot.L - half, spot.a.z * k); }
   } else {
     o.position.copy(at);
     const l = Math.hypot(at.x, at.z) || 1, need = surfR(Math.atan2(at.z, at.x), at.y - half, at.y + half, 0.1) + depth;
@@ -1790,7 +1795,7 @@ function decoHover(cx, cy) {
   const p = treeHit(cx, cy);
   ghost.visible = !!p && !it.path; ghostThread.visible = false;
   if (p && !it.path) { const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors());
-    if (sp) { ghost.position.copy(sp.a); ghost.position.y -= sp.L + 0.2; ghostThread.position.copy(sp.a); ghostThread.scale.y = sp.L; ghostThread.visible = true; } else ghost.position.copy(p); }
+    if (sp) { const k = 1 + sp.out / Math.hypot(sp.a.x, sp.a.z); ghost.position.set(sp.a.x * k, sp.a.y - sp.L - 0.2, sp.a.z * k); ghostThread.position.copy(sp.a); ghostThread.scale.y = sp.L; ghostThread.visible = true; } else ghost.position.copy(p); }
   if (it.path && deco.path.length) updatePathPreview(p);
 }
 function decoCamera(dt) {
@@ -2081,7 +2086,7 @@ fontsReady.then(async () => {
   go.textContent = 'Loading characters…';
   try { await loadCharacters(); } catch (e) { console.error(e); go.textContent = 'Could not load the characters'; $('sub').textContent = 'Reload the page to try again.'; return; }
   rebuildPlayer(); requestAnimationFrame(step);
-  if (location.hash === '#preview') { window.__dbg = { setTopper, scene, camera, P, T, doEmote, interact, deco, enterDecorate, decoClick, ornaments, canvas, TREE_PROF }; myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
+  if (location.hash === '#preview') { window.__dbg = { hangSpot, TREE_ANCHORS, surfR, setTopper, scene, camera, P, T, doEmote, interact, deco, enterDecorate, decoClick, ornaments, canvas, TREE_PROF }; myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
   if (!sb) { go.textContent = 'Could not reach the server'; $('sub').textContent = 'Check your connection and reload the page.'; return; }
   const { data } = await sb.auth.getSession();
   if (data && data.session) await loadMe(data.session.user); else showSignIn();
