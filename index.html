@@ -1533,7 +1533,7 @@ async function buildTopper(id) {
   else if (id === 'cane') {
     const m = await modelOrn(HM('candy-cane-red'), 1.5); body.add(m);
     const minY = centerStick(m); m.position.y = -minY - 0.15;
-  } else { const s = new T.Mesh(new T.ExtrudeGeometry(starShape(0.62, 0.26), { depth: 0.16, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }), new T.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0xf2a62e, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.3 })); s.userData.own = s.userData.ownGeo = true; s.geometry.center(); s.position.y = 0.6; body.add(s); }
+  } else { const s = new T.Mesh(new T.ExtrudeGeometry(starShape(0.62, 0.26), { depth: 0.16, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }), new T.MeshStandardMaterial({ color: 0xffb81c, emissive: 0xff8a00, emissiveIntensity: 0.45, metalness: 0.55, roughness: 0.28 })); s.userData.own = s.userData.ownGeo = true; s.geometry.center(); s.position.y = 0.6; body.add(s); }
   addMagic(g, id);
   return g;
 }
