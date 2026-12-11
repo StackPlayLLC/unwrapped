@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: magic 2</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 4</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -768,13 +768,6 @@ function setLights(on, tStamp, share) {
   if (share) { net.send('lights', { on: lightsOn, t: lightsT }); retrack(); }
 }
 setLights(true, 0);
-// string lights along the top of every wall
-{
-  const lm = [], y = RH - 1.4, inset = 0.35;
-  for (let i = 0; i < 24; i++) { const x = -RX + 0.5 + i; lm.push(mat4(x, y, -RZ + inset, 0, 1.6), mat4(x, y, RZ - inset, Math.PI, 1.6)); }
-  for (let j = 0; j < 21; j++) { const z = -RZ + 0.5 + j; lm.push(mat4(-RX + inset, y, z, Math.PI / 2, 1.6), mat4(RX - inset, y, z, -Math.PI / 2, 1.6)); }
-  tiles(HM('lights-colored'), lm);
-}
 
 // Fireplace (brick) with Kenney stockings and decorations
 const brickTex = canvasTex(256, 256, (g, w, h) => {
@@ -795,12 +788,12 @@ brickBox(1.3, 1.8, 1.2, -1.95, 0.9, 0.6); brickBox(1.3, 1.8, 1.2, 1.95, 0.9, 0.6
 const lin = h => new T.Color(h).convertSRGBToLinear();
 const sootMat = std({ color: lin(0x120a06), roughness: 1, emissive: lin(0xff5a1a), emissiveIntensity: 0.05, side: T.DoubleSide });
 { const back = 0.45;
-  const side = (sx) => { const m = new T.Mesh(new T.PlaneGeometry(1.2 - back, 1.8), sootMat); m.rotation.y = sx * -Math.PI / 2; m.position.set(sx * 1.3, 0.9, (1.2 + back) / 2); fp.add(m); };
+  const side = (sx) => { const m = new T.Mesh(new T.PlaneGeometry(1.2 - back, 1.8), sootMat); m.rotation.y = sx * -Math.PI / 2; m.position.set(sx * 1.27, 0.9, (1.2 + back) / 2); fp.add(m); };
   side(-1); side(1);
-  const top = new T.Mesh(new T.PlaneGeometry(2.6, 1.2 - back), sootMat); top.rotation.x = Math.PI / 2; top.position.set(0, 1.8, (1.2 + back) / 2); fp.add(top);
+  const top = new T.Mesh(new T.PlaneGeometry(2.6, 1.2 - back), sootMat); top.rotation.x = Math.PI / 2; top.position.set(0, 1.77, (1.2 + back) / 2); fp.add(top);
   const ash = new T.Mesh(new T.PlaneGeometry(2.6, 1.2 - back), std({ color: lin(0x140c08), roughness: 1, emissive: lin(0xff4a10), emissiveIntensity: 0.06 })); ash.rotation.x = -Math.PI / 2; ash.position.set(0, 0.015, (1.2 + back) / 2); fp.add(ash);
   const backWall = new T.Mesh(new T.PlaneGeometry(2.6, 1.8), sootMat); backWall.position.set(0, 0.9, back - 0.02); fp.add(backWall); }
-{ const hearth = new T.Mesh(new T.BoxGeometry(3.8, 0.05, 0.75), std({ color: lin(0x3a3330), roughness: 0.85 })); hearth.position.set(0, 0.025, 1.55); hearth.receiveShadow = true; fp.add(hearth); }
+{ const hearth = new T.Mesh(new T.BoxGeometry(3.8, 0.09, 0.75), std({ color: lin(0x3a3330), roughness: 0.85 })); hearth.position.set(0, 0.045, 1.55); hearth.receiveShadow = true; fp.add(hearth); }
 { const mantel = new T.Mesh(new T.BoxGeometry(6, 0.3, 1.6), wainMat); mantel.position.set(0, 3.3, 0.75); mantel.castShadow = true; fp.add(mantel); }
 { const chimney = new T.Mesh(new T.BoxGeometry(3.6, RH - 3.45, 0.9), brick); chimney.position.set(0, 3.45 + (RH - 3.45) / 2, 0.45); fp.add(chimney); }
 // The fire is a looping video of real burning logs; its brightness drives the fire light's flicker
@@ -962,7 +955,7 @@ place(FU('lampSquareFloor'), RX - 1.2, 0, -2.2, 0, FS, { solid: 'lamp' });
 { const l = new T.PointLight(0xffc77a, 0.8, 9, 2); l.position.set(RX - 1.2, 3.2, -2.2); scene.add(l); }
 place(FU('sideTable'), RX - 1.2, 0, 6.8, -Math.PI / 2, FS, { solid: 'side' }).then(w => { const bb = new T.Box3().setFromObject(w); place(FU('radio'), RX - 1.2, bb.max.y, 6.8, -Math.PI / 2, FS); });
 place(FU('loungeChair'), -8.6, 0, -5.6, 1.0, FS, { solid: 'chair', top: 1.0, seat: true });
-place(FU('rugRound'), 0, 0.02, -7.3, 0, 3.2, { cast: false });
+place(FU('rugRound'), 0, 0.02, -6.6, 0, 3.2, { cast: false });
 place(FU('bookcaseOpen'), -RX + 0.6, 0, 3.2, Math.PI / 2, FS, { solid: 'books' });
 place(FU('pottedPlant'), -RX + 1.0, 0, -RZ + 1.0, 0, 3.4, { solid: 'plant' });
 place(FU('pottedPlant'), RX - 1.0, 0, -RZ + 1.0, 0, 3.4, { solid: 'plant' });
@@ -1612,7 +1605,7 @@ const ornGeo = {
   bell: new T.LatheGeometry([[0, 0], [0.24, 0.02], [0.2, 0.1], [0.13, 0.3], [0.1, 0.4], [0, 0.42]].map(p => new T.Vector2(p[0], p[1])), 16),
   clapper: new T.SphereGeometry(0.06, 8, 6),
   star: (() => { const g = new T.ExtrudeGeometry(starShape(0.28, 0.12), { depth: 0.07, bevelEnabled: false }); g.center(); return g; })(),
-  bulb: new T.SphereGeometry(0.07, 8, 6),
+  bulb: new T.SphereGeometry(0.085, 8, 6),
 };
 const matCache = {};
 const ornMat = (c, metal = 0.35, ds = false) => matCache[c + ':' + metal + ds] || (matCache[c + ':' + metal + ds] = std({ color: c, metalness: metal, roughness: 0.35, side: ds ? T.DoubleSide : T.FrontSide }));
@@ -1670,9 +1663,9 @@ function buildPath(o, kind, d) {
     // a soft halo around every bulb
     topperTextures();
     const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); gg.setAttribute('color', new T.Float32BufferAttribute(gc, 3));
-    const halo = new T.Points(gg, new T.PointsMaterial({ size: 0.6, map: glowTex, vertexColors: true, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85, sizeAttenuation: true }));
+    const halo = new T.Points(gg, new T.PointsMaterial({ size: 0.85, map: glowTex, vertexColors: true, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85, sizeAttenuation: true }));
     halo.userData.ownMat = true; o.add(halo);
-    o.userData.bulbs = bulbs;
+    o.userData.bulbs = bulbs; o.userData.strand = makeStrand(inst, halo, gc, n);
   }
 }
 async function makeOrn(kind, d) {
@@ -1734,12 +1727,73 @@ function updateTreeGlow() {
     }
     acc.forEach((a, i) => {
       const L = treeGlow[i];
-      if (!a.n) { L.intensity = 0; return; }
+      if (!a.n) { L.userData.base = 0; L.intensity = 0; return; }
       a.p.divideScalar(a.n); const r = Math.hypot(a.p.x, a.p.z) || 1; a.p.x *= (r + 0.5) / r; a.p.z *= (r + 0.5) / r;
       const m = Math.max(a.c.r, a.c.g, a.c.b) || 1; L.color.setRGB(a.c.r / m, a.c.g / m, a.c.b / m);
-      L.position.copy(a.p); L.intensity = Math.min(1.8, 0.45 + a.n * 0.035); L.distance = 7.5;
+      L.position.copy(a.p); L.userData.base = Math.min(2.2, 0.6 + a.n * 0.04); L.distance = 8;
     });
   }, 0);
+}
+
+// ---------- Light show: string lights run old-school patterns that follow the music ----------
+let musicAn = null, musicBins = null, bass = 0, bassAvg = 0.15, beatPulse = 0, beats = 0, lastBeatAt = 0, fakeBeatAt = 0;
+function hookMusic() {
+  if (musicAn || !actx || actx.state !== 'running') return;
+  try { const src = actx.createMediaElementSource(audio); musicAn = actx.createAnalyser(); musicAn.fftSize = 256; musicAn.smoothingTimeConstant = 0.6; src.connect(musicAn); musicAn.connect(actx.destination); musicBins = new Uint8Array(musicAn.frequencyBinCount); } catch (e) { musicAn = null; }
+}
+function listen(now, dt) {
+  hookMusic();
+  let lvl = 0;
+  if (musicAn && !audio.paused) { musicAn.getByteFrequencyData(musicBins); for (let i = 1; i < 7; i++) lvl += musicBins[i]; lvl /= 6 * 255; }
+  bass += (lvl - bass) * Math.min(1, dt * 20);
+  if (lvl > 0.05) {
+    if (bass > bassAvg * 1.18 && bass > 0.3 && now - lastBeatAt > 280) { lastBeatAt = now; beats++; beatPulse = 1; }
+    bassAvg += (bass - bassAvg) * Math.min(1, dt * 1.5);
+  } else if (now > fakeBeatAt) { fakeBeatAt = now + 650; beats++; beatPulse = 0.8; } // no music: keep a gentle rhythm
+  beatPulse = Math.max(0, beatPulse - dt * 3.2);
+}
+function makeStrand(inst, halo, cols, n) { return { inst, halo, base: Float32Array.from(cols), n, tw: new Float32Array(n), lastBeat: 0 }; }
+let wallStrand = null;
+function buildWallLights() {
+  topperTextures();
+  const y0 = RH - 1.25, ins = 0.72, pts = [];
+  const edge = (ax, ay, bx, by) => { const L = Math.hypot(bx - ax, by - ay), n = Math.round(L / 0.5); for (let i = 0; i < n; i++) { const f = i / n, hook = (L * f) % 2, sag = Math.sin(hook / 2 * Math.PI) * 0.28; pts.push([ax + (bx - ax) * f, y0 - sag, ay + (by - ay) * f]); } };
+  const X = RX - ins, Z = RZ - ins;
+  edge(-X, -Z, X, -Z); edge(X, -Z, X, Z); edge(X, Z, -X, Z); edge(-X, Z, -X, -Z);
+  const n = pts.length, inst = new T.InstancedMesh(ornGeo.bulb, new T.MeshBasicMaterial({ toneMapped: false }), n), tm = new T.Matrix4(), cl = new T.Color(), gp = [], gc = [];
+  pts.forEach((p, i) => { tm.makeTranslation(p[0], p[1], p[2]); inst.setMatrixAt(i, tm); cl.setHex(MULTI[i % MULTI.length]); inst.setColorAt(i, cl); gp.push(...p); gc.push(cl.r, cl.g, cl.b); });
+  inst.frustumCulled = false; scene.add(inst);
+  const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); gg.setAttribute('color', new T.Float32BufferAttribute(gc, 3));
+  const halo = new T.Points(gg, new T.PointsMaterial({ size: 1.0, map: glowTex, vertexColors: true, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.9 })); halo.frustumCulled = false; scene.add(halo);
+  // the wire, drooping between hooks
+  const wire = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1] + 0.07, p[2])), true), n * 2, 0.014, 4, true), std({ color: 0x1d3b22 })); scene.add(wire);
+  wallStrand = makeStrand(inst, halo, gc, n);
+}
+// 0 pulse with the beat · 1 chase · 2 alternate pairs that swap on the beat · 3 random twinkle on the beat
+function showStrand(S, pat, now, energy) {
+  const ic = S.inst.instanceColor.array, hc = S.halo.geometry.attributes.color.array, B = S.base;
+  const newBeat = S.lastBeat !== beats; S.lastBeat = beats; let sum = 0;
+  for (let j = 0; j < S.n; j++) {
+    let b;
+    if (pat === 0) b = 0.3 + 0.7 * Math.max(beatPulse, energy * 0.6);
+    else if (pat === 1) { const w = Math.sin(j * 0.55 - now * 0.004 * (1.5 + energy * 3) - beats * 0.9); b = w > 0.2 ? 1 : 0.12; }
+    else if (pat === 2) b = ((j >> 1) + beats) % 2 ? 1 : 0.1 + beatPulse * 0.2;
+    else { if (newBeat && Math.random() < 0.35) S.tw[j] = 1; S.tw[j] = Math.max(0.15, S.tw[j] - 0.025); b = S.tw[j]; }
+    sum += b;
+    for (let k = 0; k < 3; k++) { ic[j * 3 + k] = B[j * 3 + k] * (0.15 + 1.05 * b); hc[j * 3 + k] = B[j * 3 + k] * b; }
+  }
+  S.inst.instanceColor.needsUpdate = true; S.halo.geometry.attributes.color.needsUpdate = true;
+  return sum / Math.max(1, S.n);
+}
+function animateLights(dt, now) {
+  if (!wallStrand) buildWallLights();
+  listen(now, dt);
+  const pat = Math.floor(Date.now() / 16000) % 4, energy = Math.min(1, bass * 1.4);
+  showStrand(wallStrand, pat, now, energy);
+  let treeB = 0, cnt = 0;
+  for (const o of ornGroup.children) if (o.userData.strand) { treeB += showStrand(o.userData.strand, pat, now, energy); cnt++; }
+  const k = cnt ? 0.45 + 0.75 * (treeB / cnt) : 1;
+  for (const L of treeGlow) L.intensity = (L.userData.base || 0) * k;
 }
 function addRow(row) {
   if (!row || !row.id) return;
@@ -2188,7 +2242,7 @@ function step() {
     f.s.position.y = 3.55 + k * f.rise; f.s.material.opacity = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
   }
   // ---- camera
-  animateTopper(dt); swayOrnaments();
+  animateTopper(dt); swayOrnaments(); animateLights(dt, now);
   makerLight.intensity = making ? 1.2 : 0; if (making) makerLight.position.copy(camera.position);
   if (deco.on) { decoCamera(dt); camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z)); player.visible = false; }
   else if (making) {
