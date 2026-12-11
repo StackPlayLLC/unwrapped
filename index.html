@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: fire 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: fire 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -2152,8 +2152,8 @@ function step() {
   // ---- scene life
   // stronger flicker that follows the flames in the video
   sampleFire(now);
-  { const f = Math.max(0.45, Math.min(1.8, fireLum / (fireAvg || 0.35))), k = Math.pow(f, 1.6);
-    const want = 2.3 * (0.35 + 0.65 * k) + (Math.random() - 0.5) * 0.25;
+  { const f = Math.max(0.45, Math.min(1.8, fireLum / (fireAvg || 0.35))), k = Math.pow(f, 2.4);
+    const want = 2.3 * (0.25 + 0.75 * k) + (Math.random() - 0.5) * 0.35;
     fireLight.intensity += (want - fireLight.intensity) * Math.min(1, dt * 14);
     fireLight.color.setRGB(1, 0.48 + 0.12 * Math.min(1.4, f), 0.2 + 0.06 * f); }
   for (const c of trainCars) { const a = t * TRAIN_W - c.a0; c.g.position.set(Math.cos(a) * TRAIN_R, 0.07, -1 + Math.sin(a) * TRAIN_R); c.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); }
