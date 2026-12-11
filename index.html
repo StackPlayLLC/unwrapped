@@ -473,11 +473,11 @@ function rr(g, x, y, w, h, r) { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w
 const gltfLoader = new T.GLTFLoader();
 const gltfCache = {};
 // Cozy palette for the Kenney furniture, by material name: deep cranberry fabric, dark cherry wood, dark iron, warm parchment shade
-const FURN_COLORS = { carpet: 0x6e1c22, carpetDarker: 0x44100f, wood: 0x5e321d, metal: 0x2a2826, metalMedium: 0x2c4234, _defaultMat: 0x3b2618, lamp: 0xa8834e };
+const FURN_COLORS = { carpet: 0x6e1c22, carpetDarker: 0x44100f, wood: 0x5e321d, metal: 0x2a2826, metalMedium: 0x2c4234, _defaultMat: 0x3b2618, lamp: 0xb88a4a };
 function cozy(g) {
   g.scene.traverse(o => { if (!o.isMesh) return; for (const m of Array.isArray(o.material) ? o.material : [o.material]) {
-    const c = FURN_COLORS[m.name]; if (c == null) continue; m.color.set(c);
-    if (m.name === 'lamp') { m.emissive = new T.Color(0x6a4210); m.emissiveIntensity = 0.9; }
+    const c = FURN_COLORS[m.name]; if (c == null) continue; m.color.set(c).convertSRGBToLinear();
+    if (m.name === 'lamp') { m.emissive = new T.Color(0x6a4210).convertSRGBToLinear(); m.emissiveIntensity = 0.8; }
     if (m.name.startsWith('carpet')) m.roughness = 1;
   } });
   return g;
@@ -546,7 +546,7 @@ const viewMat = new T.MeshBasicMaterial({ map: winTex });
 // Log cabin shell: each Kenney cabin tile is 1 unit, scaled to S
 const S = 3, ROWS = Math.round(RH / S);
 const wallMats = [];
-const frameMat = std({ color: 0x4a2c19, roughness: 0.75 }), doorMat = std({ color: 0x5b3420, roughness: 0.7 });
+const frameMat = std({ color: new T.Color(0x4a2c19).convertSRGBToLinear(), roughness: 0.75 }), doorMat = std({ color: 0x5b3420, roughness: 0.7 });
 // a window, door or wreath on the inside face of a wall tile
 function windowAt(x, y, z, ry) {
   const grp = new T.Group(); grp.position.set(x, y, z); grp.rotation.y = ry; scene.add(grp);
@@ -831,7 +831,7 @@ function buildTree() {
   return w;
 }
 const treeBuilt = buildTree(); treeBuilt.position.y = 0.05; tree.add(treeBuilt);
-{ const skirt = new T.Mesh(new T.CylinderGeometry(2.6, 2.8, 0.08, 40), std({ color: 0x5a1519, roughness: 1 })); skirt.position.y = 0.04; skirt.receiveShadow = true; tree.add(skirt); }
+{ const skirt = new T.Mesh(new T.CylinderGeometry(2.6, 2.8, 0.08, 40), std({ color: new T.Color(0x5a1519).convertSRGBToLinear(), roughness: 1 })); skirt.position.y = 0.04; skirt.receiveShadow = true; tree.add(skirt); }
 const ring = new T.Mesh(new T.RingGeometry(2.9, 3.8, 48), new T.MeshBasicMaterial({ color: 0xf2c14e, transparent: true, opacity: 0.12, side: T.DoubleSide, depthWrite: false }));
 ring.rotation.x = -Math.PI / 2; ring.position.y = 0.06; tree.add(ring);
 
