@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -450,6 +450,7 @@ const RX = 12, RZ = 10.5, RH = 15;
 // Lights
 // Only real light sources light the room. The ceiling lanterns (and the soft fill that comes with them) go on and off with the switch by the door.
 const hemi = new T.HemisphereLight(0xfff1dc, 0x2a1a10, 0.2); scene.add(hemi);
+const makerLight = new T.PointLight(0xfff1e0, 0, 12, 1.5); scene.add(makerLight); // lights you up in the character creator
 scene.add(new T.AmbientLight(0xffd9a8, 0.025));
 const spot = new T.SpotLight(0xffe2b0, 0.3, 40, Math.PI / 3.2, 0.5, 1.2);
 spot.position.set(0, RH - 0.3, 3); spot.target.position.set(0, 0, -1);
@@ -1015,7 +1016,8 @@ function makeCharacter(lookIn, name) {
   const look = cleanLook(lookIn);
   const g = new T.Group();
   const body = charProto.clone(true); body.scale.setScalar(CHAR_SCALE); g.add(body);
-  const mat = new T.MeshBasicMaterial({ map: skinTexture(look.skin) }); // Kenney characters are drawn unlit
+  // characters take the room's light (warm by the fire, dim in dark corners) but never drop below about a quarter brightness
+  const mat = new T.MeshStandardMaterial({ map: skinTexture(look.skin), emissive: 0xffffff, emissiveMap: skinTexture(look.skin), emissiveIntensity: 0.26, roughness: 0.9, metalness: 0 });
   body.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = !isTouch; o.receiveShadow = true; } });
   const get = n => body.getObjectByName(n);
   // armR / legR are the limbs on the +x side
@@ -1108,7 +1110,7 @@ function animateChar(u, s, dt, t) {
     let shut = s.emote === 'sleep';
     if (t > u.blinkAt) { shut = true; if (t > u.blinkAt + 0.13) { u.blinkAt = t + 2.2 + Math.random() * 4; shut = s.emote === 'sleep'; } }
     const want = shut ? u.blinkTex : u.openTex;
-    if (u.mat.map !== want) u.mat.map = want;
+    if (u.mat.map !== want) { u.mat.map = want; u.mat.emissiveMap = want; }
   }
 }
 
@@ -2087,6 +2089,7 @@ function step() {
   }
   // ---- camera
   animateTopper(dt); swayOrnaments();
+  makerLight.intensity = making ? 1.2 : 0; if (making) makerLight.position.copy(camera.position);
   if (deco.on) { decoCamera(dt); camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z)); player.visible = false; }
   else if (making) {
     tgt.set(P.pos.x, P.pos.y + 1.4, P.pos.z);
