@@ -633,12 +633,13 @@ function surfR(a, y0, y1, wa) {
 function hangSpot(p, half, depth, wide, saved, taken) {
   const cand = [];
   if (saved != null && TREE_ANCHORS[saved]) { const a = TREE_ANCHORS[saved]; cand.push([-1, a, a.y - p.y, saved]); }
-  TREE_ANCHORS.forEach((a, ai) => { const dy = a.y - p.y; if (dy < -0.3 || dy > 1.1 || (taken && taken.has(ai))) return; cand.push([Math.hypot(a.x - p.x, a.z - p.z) + Math.max(0, -dy) * 2 + dy * 0.2, a, dy, ai]); });
+  TREE_ANCHORS.forEach((a, ai) => { const dy = a.y - p.y; if (dy < -0.3 || dy > 1.1) return; cand.push([Math.hypot(a.x - p.x, a.z - p.z) + Math.max(0, -dy) * 2 + dy * 0.2, a, dy, ai]); });
   cand.sort((x, y) => x[0] - y[0]);
   for (let i = 0; i < Math.min(30, cand.length); i++) {
     const [, a, dy, ai] = cand[i], rA = Math.hypot(a.x, a.z), ang = Math.atan2(a.z, a.x);
     const L = Math.max(0.08, Math.min(0.55, dy)), bot = a.y - L - half * 2;
     if (bot < 0.4) continue;
+    if (taken && taken.some(c => Math.hypot(c.x - a.x, c.z - a.z, c.y - (a.y - L - half)) < 0.5)) continue; // too close to another ornament
     if (surfR(ang, a.y - L, a.y - 0.08, 0.02) > rA - 0.03) continue;                       // the string runs through open air
     if (surfR(ang, bot, a.y - L, (wide + 0.04) / rA) > rA - depth * 0.7) continue;          // and so does the ornament
     return { a, L, ai };
@@ -1382,7 +1383,7 @@ const SEASON = treeSeason().season;
 const ornGroup = new T.Group(); tree.add(ornGroup);
 const threadMat = new T.MeshStandardMaterial({ color: 0xf2d27a, metalness: 0.6, roughness: 0.35, emissive: 0x3a2a08 });
 const threadGeo = new T.CylinderGeometry(0.012, 0.012, 1, 5); threadGeo.translate(0, -0.5, 0);
-function takenAnchors() { const s = new Set(); for (const o of ornGroup.children) if (o.userData.anchor != null) s.add(o.userData.anchor); return s; }
+function takenAnchors() { const s = []; for (const o of ornGroup.children) if (o.userData.center) s.push(o.userData.center); return s; }
 function swayOrnaments() { for (const o of ornGroup.children) if (o.userData.sway != null) { const ph = o.userData.sway; o.rotation.x = 0.04 * Math.sin(t * 1.3 + ph); o.rotation.z = 0.03 * Math.sin(t * 0.9 + ph * 1.7); } }
 
 function starShape(R, r) { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } return s; }
@@ -1467,7 +1468,7 @@ async function makeOrn(kind, d) {
     const body = new T.Group(); while (o.children.length) body.add(o.children[0]);
     body.position.y = -spot.L - box.max.y; o.add(body);
     const th = new T.Mesh(threadGeo, threadMat); th.scale.y = spot.L + 0.04; th.position.y = 0.02; o.add(th);
-    o.position.copy(spot.a); o.userData.sway = Math.random() * 6.28; o.userData.anchor = spot.ai;
+    o.position.copy(spot.a); o.userData.sway = Math.random() * 6.28; o.userData.anchor = spot.ai; o.userData.center = new T.Vector3(spot.a.x, spot.a.y - spot.L - half, spot.a.z);
   } else {
     o.position.copy(at);
     const l = Math.hypot(at.x, at.z) || 1, need = surfR(Math.atan2(at.z, at.x), at.y - half, at.y + half, 0.1) + depth;
