@@ -58,6 +58,11 @@ Fire 0.003 + 0.007·closeness, footsteps 0.015 (others 0.012·v), train whistle 
 - `TREE_PROF` is the tree's outline every 0.2 units of height. `buildTree()` measures it from the geometry when the page loads, so it stays right if the tree changes. `branchR()` uses it to keep ornaments and strands outside the branches.
 - Toppers get a glow halo, a point light and twinkling sparkles (`addMagic`, `animateTopper`).
 
+## Gifts (built)
+- Gift button (top right) opens `#gifts`: countdown, "For you", "From you", and the wrap form (recipient from `profiles`, digital or real-life gift, message, optional link/code, shake hint, wrap: 3 shapes x 6 papers x 4 patterns x 5 ribbons). Rows go in `gifts` (pos = spot under the tree, stacking when full) + `gift_contents`; realtime INSERT/UPDATE/DELETE via `hookGifts`.
+- Boxes are built in code (`makeGift`). Crouch by the tree to see "To NAME" tags and press E to inspect; anyone can shake. Only the recipient can open (rpc `open_gift`) once `giftUnlocked()` (Dec 23 7 PM ET); lid pops with sparkles and stays off for everyone. Senders can take a gift back before it's opened; admins can remove any.
+- Preview mode uses fake friends and local-only gifts; `__dbg.unlockGifts()` skips the countdown for testing.
+
 ## Next up
-1. **Gifts:** digital gifts plus "real gift" cards, shake for a hint, opening on unlock night, recipient only.
+1. Stockings with names and notes (`stocking_notes` table exists).
 2. Photo and video ornaments (needs a Supabase Storage bucket), stockings with notes, extras like the yard, cocoa and photo mode, a credits screen, and later multi-server support with payments.
