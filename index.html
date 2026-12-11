@@ -136,7 +136,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <table id="helpTbl"></table>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: photos 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: photos 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -1789,7 +1789,7 @@ function photoFrame(d, color) {
   pic.position.z = 0.027; pic.userData.own = true; grp.add(pic);
   const ring = new T.Mesh(new T.TorusGeometry(0.045, 0.012, 6, 14), goldMat); ring.position.y = s / 2 + 0.09; ring.userData.ownGeo = true; grp.add(ring);
   const url = d.local ? d.local : (typeof d.path === 'string' && /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(d.path) ? PHOTO_BASE + d.path : null);
-  if (url) photoLoader.load(url, tx => { tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.color.set(0xffffff); mat.needsUpdate = true; });
+  if (url) photoLoader.load(url, tx => { tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.emissiveMap = tx; mat.emissive.set(0xffffff); mat.emissiveIntensity = 0.35; mat.color.set(0xffffff); mat.needsUpdate = true; });
   return grp;
 }
 // shrink and square-crop a chosen picture to a small JPEG before uploading
@@ -2586,7 +2586,7 @@ function buildStockings() {
     let h = 0; for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
     place(HM(VAR[Math.abs(h) % 4]), 0, 1.75, mantelFront + 0.05, 0, sc, { parent: holder, cast: false }).then(w => {
       const b = new T.Box3().setFromObject(w), tag = nameTag(p.name), bw = b.max.x - b.min.x;
-      tag.scale.setScalar(Math.min(1, bw * 0.7 / 0.62)); tag.position.set((b.min.x + b.max.x) / 2 - holder.position.x, b.min.y + (b.max.y - b.min.y) * 0.4, b.max.z + 0.03); holder.add(tag);
+      tag.scale.setScalar(Math.min(1, bw * 0.58 / 0.62)); tag.position.set((b.min.x + b.max.x) / 2 - holder.position.x, b.min.y + (b.max.y - b.min.y) * 0.4, b.max.z + 0.03); holder.add(tag);
     });
     if (p.id === myGiftId()) { myStock = holder; holder.userData.mine = true; }
   });
