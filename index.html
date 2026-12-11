@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 2</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 3</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -1595,8 +1595,18 @@ function buildPath(o, kind, d) {
     const n = Math.max(2, Math.floor(curve.getLength() / 0.38));
     const inst = new T.InstancedMesh(ornGeo.bulb, new T.MeshBasicMaterial({ toneMapped: false }), n); // glow at full color
     const fixed = LIGHT_COLS[d.c | 0], cl = new T.Color(), tm = new T.Matrix4();
-    for (let i = 0; i < n; i++) { const p = curve.getPointAt(i / (n - 1)); tm.makeTranslation(p.x, p.y - 0.06, p.z); inst.setMatrixAt(i, tm); inst.setColorAt(i, cl.setHex(fixed || MULTI[i % MULTI.length])); }
+    const bulbs = [], gp = [], gc = [];
+    for (let i = 0; i < n; i++) {
+      const p = curve.getPointAt(i / (n - 1)); tm.makeTranslation(p.x, p.y - 0.06, p.z); inst.setMatrixAt(i, tm); cl.setHex(fixed || MULTI[i % MULTI.length]); inst.setColorAt(i, cl);
+      bulbs.push({ p: new T.Vector3(p.x, p.y - 0.06, p.z), c: cl.clone() }); gp.push(p.x, p.y - 0.06, p.z); gc.push(cl.r, cl.g, cl.b);
+    }
     inst.userData.own = true; inst.userData.lights = true; o.add(inst);
+    // a soft halo around every bulb
+    topperTextures();
+    const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); gg.setAttribute('color', new T.Float32BufferAttribute(gc, 3));
+    const halo = new T.Points(gg, new T.PointsMaterial({ size: 0.6, map: glowTex, vertexColors: true, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.85, sizeAttenuation: true }));
+    halo.userData.ownMat = true; o.add(halo);
+    o.userData.bulbs = bulbs;
   }
 }
 async function makeOrn(kind, d) {
@@ -1638,9 +1648,33 @@ function addOrnRow(row) {
   makeOrn(row.kind, row.data || {}).then(obj => {
     const e = ornaments.get(row.id); if (!e) return;
     obj.userData.ornId = row.id; e.obj = obj; ornGroup.add(obj);
+    if (row.kind === 'lights') updateTreeGlow();
   }).catch(err => console.warn(err));
 }
-function removeOrnRow(id) { const e = ornaments.get(id); if (!e) return; ornaments.delete(id); if (e.obj) disposeOrn(e.obj); }
+function removeOrnRow(id) { const e = ornaments.get(id); if (!e) return; ornaments.delete(id); if (e.obj) disposeOrn(e.obj); if (e.row.kind === 'lights') updateTreeGlow(); }
+// Light strands really light things up: a fixed set of 8 lights (4 sides x 2 heights) takes the color and count
+// of the bulbs hung in its part of the tree, so the branches and anyone standing nearby pick up their glow.
+const treeGlow = [];
+for (let i = 0; i < 8; i++) { const L = new T.PointLight(0xffffff, 0, 7, 1.6); tree.add(L); treeGlow.push(L); }
+let glowQueued = false;
+function updateTreeGlow() {
+  if (glowQueued) return; glowQueued = true;
+  setTimeout(() => {
+    glowQueued = false;
+    const acc = treeGlow.map(() => ({ n: 0, p: new T.Vector3(), c: new T.Color(0, 0, 0) }));
+    for (const o of ornGroup.children) for (const b of o.userData.bulbs || []) {
+      const side = ((Math.floor((Math.atan2(b.p.z, b.p.x) + Math.PI) / (Math.PI / 2)) % 4) + 4) % 4, k = side * 2 + (b.p.y > 5.5 ? 1 : 0);
+      acc[k].n++; acc[k].p.add(b.p); acc[k].c.r += b.c.r; acc[k].c.g += b.c.g; acc[k].c.b += b.c.b;
+    }
+    acc.forEach((a, i) => {
+      const L = treeGlow[i];
+      if (!a.n) { L.intensity = 0; return; }
+      a.p.divideScalar(a.n); const r = Math.hypot(a.p.x, a.p.z) || 1; a.p.x *= (r + 0.5) / r; a.p.z *= (r + 0.5) / r;
+      const m = Math.max(a.c.r, a.c.g, a.c.b) || 1; L.color.setRGB(a.c.r / m, a.c.g / m, a.c.b / m);
+      L.position.copy(a.p); L.intensity = Math.min(1.8, 0.45 + a.n * 0.035); L.distance = 7.5;
+    });
+  }, 0);
+}
 function addRow(row) {
   if (!row || !row.id) return;
   if (row.kind === 'topvote') { votes.set(row.owner, { id: row.id, choice: row.data && row.data.choice }); tallyTopper(); return; }
