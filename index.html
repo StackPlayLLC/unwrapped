@@ -136,7 +136,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <table id="helpTbl"></table>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: stockings 2</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: photos 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -168,6 +168,7 @@ body.touch #emotes button span{font-size:22px;width:auto}
 #decoItems button[aria-pressed=true]{background:rgba(242,193,78,.25);border-color:var(--gold)}
 #decoOpts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;min-height:40px}
 #decoOpts .dim{font-size:13px;opacity:.7}
+#decoOpts .pthumb{width:40px;height:40px;border-radius:8px;object-fit:cover;border:2px solid var(--gold)}
 #quoteIn{flex:1;min-width:180px;border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.08);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:16px}
 #votes{left:50%;transform:translateX(-50%);bottom:196px;padding:12px 14px;width:min(540px,calc(100vw - 24px));z-index:16;text-align:center}
 #votes b{color:var(--gold)}
@@ -532,6 +533,7 @@ const ICON_PATHS = {
   note: 'M9 18V5l10-2v12|c6.5,18,2.5|c16.5,15,2.5',
   gift: 'M4 10h16v10H4z|M3 7h18v3H3z|M12 7v13|M12 7c-1.5-3.5-6-4.5-6-1.8C6 7 9.5 7 12 7c2.5 0 6 0 6-1.8 0-2.7-4.5-1.7-6 1.8',
   close: 'M6 6l12 12|M18 6L6 18',
+  photo: 'M4 6h16v13H4z|M4 15l4.5-4.5 4 4 2.5-2.5 5 5|c15.5,9.5,1.5',
   mail: 'M3 6h18v12H3z|M3 7l9 6 9-6',
   chev: 'M9 6l6 6-6 6',
   truck: 'M3 6h11v10H3z|M14 10h4l3 3v3h-7|c7,18,1.8|c17,18,1.8',
@@ -1740,6 +1742,7 @@ const DECO_ITEMS = [
   { id: 'flake', name: 'Snowflake', icon: 'flake', variants: ['Style 1', 'Style 2', 'Style 3'] },
   { id: 'ginger', name: 'Gingerbread', icon: 'ginger', variants: ['Man', 'Woman'] },
   { id: 'quote', name: 'Quote tag', icon: 'quote', text: true },
+  { id: 'photo', name: 'Photo', icon: 'photo', colors: true, variants: ['Small', 'Big'], photo: true },
   { id: 'ribbon', name: 'Ribbon', icon: 'ribbon', colors: true, path: true },
   { id: 'lights', name: 'Lights', icon: 'lights', lights: true, path: true },
 ];
@@ -1775,6 +1778,40 @@ async function modelOrn(url, size) {
   const b = new T.Box3().setFromObject(m), sz = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), k = size / Math.max(sz.x, sz.y, sz.z);
   m.scale.setScalar(k); m.position.set(-c.x * k, -c.y * k, -c.z * k);
   const w = new T.Group(); w.add(m); return w;
+}
+// a framed picture; the photo lives in the public ornament-photos bucket
+const PHOTO_BASE = SUPABASE_URL + '/storage/v1/object/public/ornament-photos/';
+const photoLoader = new T.TextureLoader(); photoLoader.setCrossOrigin('anonymous');
+function photoFrame(d, color) {
+  const s = d.v ? 0.95 : 0.62, grp = new T.Group();
+  const frame = new T.Mesh(new T.BoxGeometry(s + 0.1, s + 0.1, 0.05), ornMat(color, 0.5)); frame.userData.ownGeo = true; grp.add(frame);
+  const mat = new T.MeshStandardMaterial({ color: 0x555555, roughness: 0.6 }), pic = new T.Mesh(new T.PlaneGeometry(s, s), mat);
+  pic.position.z = 0.027; pic.userData.own = true; grp.add(pic);
+  const ring = new T.Mesh(new T.TorusGeometry(0.045, 0.012, 6, 14), goldMat); ring.position.y = s / 2 + 0.09; ring.userData.ownGeo = true; grp.add(ring);
+  const url = d.local ? d.local : (typeof d.path === 'string' && /^[0-9a-f-]{36}\/[0-9a-f-]{36}\.jpg$/.test(d.path) ? PHOTO_BASE + d.path : null);
+  if (url) photoLoader.load(url, tx => { tx.encoding = T.sRGBEncoding; tx.anisotropy = 4; mat.map = tx; mat.color.set(0xffffff); mat.needsUpdate = true; });
+  return grp;
+}
+// shrink and square-crop a chosen picture to a small JPEG before uploading
+function photoToJpeg(file) {
+  return new Promise((res, rej) => {
+    const img = new Image(), u = URL.createObjectURL(file);
+    img.onload = () => { const c = document.createElement('canvas'), n = 512, m = Math.min(img.width, img.height); c.width = c.height = n;
+      c.getContext('2d').drawImage(img, (img.width - m) / 2, (img.height - m) / 2, m, m, 0, 0, n, n); URL.revokeObjectURL(u);
+      c.toBlob(b => b ? res({ blob: b, thumb: c.toDataURL('image/jpeg', 0.6) }) : rej(new Error('encode')), 'image/jpeg', 0.85); };
+    img.onerror = () => { URL.revokeObjectURL(u); rej(new Error('read')); };
+    img.src = u;
+  });
+}
+async function pickPhoto(file) {
+  if (!file || !/^image\//.test(file.type)) { toast('Pick a picture file'); return; }
+  toast('Getting your photo ready…');
+  let out; try { out = await photoToJpeg(file); } catch (e) { toast("Couldn't read that picture"); return; }
+  if (!sb || !myId) { deco.photo = { local: URL.createObjectURL(out.blob), thumb: out.thumb }; renderDecoUI(); toast('Now click the tree to hang it'); return; }
+  const path = myId + '/' + (crypto.randomUUID ? crypto.randomUUID() : ([1e7] + -1e3 + -4e3 + -8e3 + -1e11).replace(/[018]/g, c => (c ^ crypto.getRandomValues(new Uint8Array(1))[0] & 15 >> c / 4).toString(16))) + '.jpg';
+  const { error } = await sb.storage.from('ornament-photos').upload(path, out.blob, { contentType: 'image/jpeg', upsert: false });
+  if (error) { console.warn(error); toast(/bucket|not found/i.test(error.message || '') ? 'Photo ornaments need a quick one-time setup in Supabase first' : "Couldn't upload the photo. Try again.", 4200); return; }
+  deco.photo = { path, thumb: out.thumb }; renderDecoUI(); toast('Now click the tree to hang it');
 }
 function quoteTag(text) {
   const c = document.createElement('canvas'); c.width = 320; c.height = 200; const g = c.getContext('2d');
@@ -1839,6 +1876,7 @@ async function makeOrn(kind, d) {
   else if (kind === 'flake') o.add(await modelOrn(HM('snowflake-' + 'abc'[v % 3]), 0.6));
   else if (kind === 'ginger') o.add(await modelOrn(HM(v ? 'gingerbread-woman' : 'gingerbread-man'), 0.65));
   else if (kind === 'quote') o.add(quoteTag(String(d.text || '').slice(0, 60)));
+  else if (kind === 'photo') o.add(photoFrame(d, c));
   else return o;
   const p = Array.isArray(d.p) ? d.p.map(Number) : [0, 0, 0];
   const at = new T.Vector3(p[0] || 0, p[1] || 0, p[2] || 0);
@@ -1994,7 +2032,8 @@ async function deleteOrn(id) {
   const mine = e.row.owner === myId || e.row.owner === 'me';
   if (!mine && !isAdmin) { toast('You can only remove your own decorations'); return; }
   removeOrnRow(id); sfx('pop');
-  if (sb && myId && !String(id).startsWith('local')) { const { error } = await sb.from('ornaments').delete().eq('id', id); if (error) { toast("Couldn't remove it"); addOrnRow(e.row); } }
+  if (sb && myId && !String(id).startsWith('local')) { const { error } = await sb.from('ornaments').delete().eq('id', id); if (error) { toast("Couldn't remove it"); addOrnRow(e.row); return; }
+    if (e.row.kind === 'photo' && e.row.data && typeof e.row.data.path === 'string') sb.storage.from('ornament-photos').remove([e.row.data.path]).catch(() => {}); }
 }
 
 /* topper: the most-voted choice wins, a star until anyone votes */
@@ -2155,10 +2194,12 @@ function renderDecoUI() {
     if (it.colors) o += ORN_COLORS.map((c, i) => `<button class="sw" data-c="${i}" aria-pressed="${deco.color === i}" style="background:#${new T.Color(c).getHexString()}" aria-label="Color ${i + 1}"></button>`).join('');
     if (it.lights) o += LIGHT_SETS.map((n, i) => `<button class="ch" data-c="${i}" aria-pressed="${deco.color === i}">${n}</button>`).join('');
     if (it.variants) o += it.variants.map((n, i) => `<button class="ch" data-v="${i}" aria-pressed="${deco.variant === i}">${n}</button>`).join('');
+    if (it.photo) o += `<button class="ch" id="photoPick">${deco.photo ? 'Change photo' : 'Choose a photo'}</button>${deco.photo ? `<img class="pthumb" src="${deco.photo.thumb}" alt="">` : ''}<input type="file" id="photoIn" accept="image/*" hidden>`;
     if (it.text) o += `<input id="quoteIn" maxlength="60" placeholder="Type a quote or inside joke" autocomplete="off" value="${esc(deco.text)}">`;
     if (it.path) o += `<span class="dim">${deco.path.length} point${deco.path.length === 1 ? '' : 's'}</span><button class="ch" id="pathUndo">Undo point</button><button class="ch" id="pathDone">Finish ${it.name.toLowerCase()}</button>`;
   }
   $('decoOpts').innerHTML = o;
+  const pp = $('photoPick'); if (pp) { pp.onclick = () => $('photoIn').click(); $('photoIn').onchange = e => { pickPhoto(e.target.files[0]); e.target.value = ''; }; }
   const q = $('quoteIn'); if (q) { q.addEventListener('input', () => { deco.text = q.value; }); q.addEventListener('keydown', e => e.stopPropagation()); }
   $('decoHint').textContent = it && it.path ? (isTouch ? 'Tap points along the tree, then Finish' : 'Click points along the tree, then Finish (Enter)')
     : (isTouch ? 'Tap the tree to hang · drag to move around' : 'Click the tree to hang · drag or WASD to move around · scroll to zoom');
@@ -2210,10 +2251,12 @@ function decoClick(cx, cy) {
   if (!it) { const id = ornHit(cx, cy); if (id != null) showOrnInfo(id); return; }
   const p = treeHit(cx, cy); if (!p) return;
   if (it.path) { deco.path.push(p); updatePathPreview(); if (deco.path.length >= 40) finishPath(); else renderDecoUI(); sfx('pop'); return; }
+  if (it.photo && !deco.photo) { toast('Choose a photo first'); return; }
   if (it.text && !deco.text.trim()) { toast('Type your quote first'); const q = $('quoteIn'); if (q) q.focus(); return; }
   const data = { p: [r2(p.x), r2(p.y), r2(p.z)], c: deco.color, v: deco.variant };
   const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors()); if (sp) data.a = sp.ai;
   if (it.text) data.text = deco.text.trim().slice(0, 60);
+  if (it.photo) { if (deco.photo.path) data.path = deco.photo.path; else data.local = deco.photo.local; }
   saveOrn(it.id, data); sfx('pop');
 }
 function finishPath() {
@@ -2542,8 +2585,8 @@ function buildStockings() {
     const x = (i - (n - 1) / 2) * gap, holder = new T.Group(); holder.position.set(x, 0, 0); stockGroup.add(holder);
     let h = 0; for (const ch of p.id) h = (h * 31 + ch.charCodeAt(0)) | 0;
     place(HM(VAR[Math.abs(h) % 4]), 0, 1.75, mantelFront + 0.05, 0, sc, { parent: holder, cast: false }).then(w => {
-      const b = new T.Box3().setFromObject(w), tag = nameTag(p.name); const k = Math.min(1, sc / 2);
-      tag.scale.setScalar(k); tag.position.set(0, (b.min.y + b.max.y) / 2 - 0.05, b.max.z + 0.04); holder.add(tag);
+      const b = new T.Box3().setFromObject(w), tag = nameTag(p.name), bw = b.max.x - b.min.x;
+      tag.scale.setScalar(Math.min(1, bw * 0.7 / 0.62)); tag.position.set((b.min.x + b.max.x) / 2 - holder.position.x, b.min.y + (b.max.y - b.min.y) * 0.4, b.max.z + 0.03); holder.add(tag);
     });
     if (p.id === myGiftId()) { myStock = holder; holder.userData.mine = true; }
   });
