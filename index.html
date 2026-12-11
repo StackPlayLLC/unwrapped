@@ -90,6 +90,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 @media (max-width:640px){#gifts{top:auto;left:12px;right:12px;width:auto;max-height:72vh}}
 #help{top:64px;right:12px;padding:14px 16px;width:min(320px,calc(100vw - 24px));font-size:14px;max-height:calc(100vh - 80px);overflow:auto}
 #help h3{margin:0 0 8px;font-size:16px;color:var(--gold)}
+#help .set{display:flex;align-items:center;gap:6px;margin-top:10px}#help .set span{font-weight:600;margin-right:auto}#help .set .ch{min-height:32px;padding:5px 12px}
+body.touch #crouchSet{display:none}
 #help table{width:100%;border-collapse:collapse}
 #help td{padding:3px 0;vertical-align:top}
 #help td:first-child{font-weight:600;white-space:nowrap;padding-right:12px}
@@ -120,8 +122,9 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 <div id="help" class="chip" hidden>
   <h3>Controls</h3>
   <table id="helpTbl"></table>
+  <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: gifts 2</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: crouch 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -531,7 +534,7 @@ function icon(name, size = 20) {
 /* ---------- help ---------- */
 const helpRows = isTouch
   ? [['Left thumb', 'Walk (touch anywhere on the left side; push to the edge to run)'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], [icon('push', 18), 'Push whoever is in front of you'], [icon('crouch', 18), 'Crouch (tap again to stand)'], [icon('emote', 18), 'Emotes'], [icon('chat', 18), 'Chat'], ['Red button', 'Interact with what is nearby']]
-  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['C (hold)', 'Crouch'], ['1-9', 'Emotes (bottom right). Hug holds your arms open until someone presses E to hug you'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
+  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['C', 'Crouch (toggle or hold, set below)'], ['1-9', 'Emotes (bottom right). Hug holds your arms open until someone presses E to hug you'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
 const KEYS = /^(WASD|Space|E|F|G|H|M|T|C|Enter|Esc|Shift)$/;
 for (const [id, n] of [['pushBtn', 'push'], ['crouchBtn', 'crouch'], ['emoBtn', 'emote'], ['chatBtn', 'chat']]) $(id).innerHTML = icon(n, 24);
 document.querySelector('#music .art').innerHTML = icon('note', 20);
@@ -1369,6 +1372,12 @@ function spawnBall(from, ox, oy, oz, dx, dy, dz) {
 const keys = {};
 let yaw = 0, pitch = 0.16, dist = 7.5, camDist = 7.5;
 let entered = false, making = false, jumpQueued = false, crouchToggle = false;
+// crouch on C: toggle by default, or hold — chosen in the ? panel and remembered
+let crouchMode = 'toggle'; try { if (localStorage.getItem('ctr-crouch') === 'hold') crouchMode = 'hold'; } catch (e) {}
+function setCrouchMode(m) { crouchMode = m; crouchToggle = false; try { localStorage.setItem('ctr-crouch', m); } catch (e) {} for (const b of document.querySelectorAll('#crouchSet [data-cm]')) b.setAttribute('aria-pressed', b.dataset.cm === m); }
+function flipCrouch() { crouchToggle = !crouchToggle; const b = $('crouchBtn'); if (b) b.setAttribute('aria-pressed', crouchToggle); }
+$('crouchSet').addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if (b) setCrouchMode(b.dataset.cm); });
+setCrouchMode(crouchMode);
 const typing = () => document.activeElement === $('chatIn') || document.activeElement === $('nameIn');
 addEventListener('keydown', e => {
   if (!entered || typing() || document.activeElement === $('quoteIn')) return;
@@ -1380,6 +1389,7 @@ addEventListener('keydown', e => {
   else if (k === 'e') interact();
   else if (k === 'h') $('help').hidden = !$('help').hidden;
   else if (k === 'm') { if (audio.paused) { playAudio(); toast('Music on'); } else { pauseAudio(); toast('Music paused · press M to resume'); } }
+  else if (k === 'c' && crouchMode === 'toggle' && !e.repeat) flipCrouch();
   else if (k === 'f') doPush();
   else if (k === 'g') toggleEmotes();
   else if (k === 't' || k === 'enter') { e.preventDefault(); openChat(); }
@@ -1467,7 +1477,7 @@ if (isTouch) {
   tap('jumpBtn', () => { jumpQueued = true; });
   tap('actBtn', () => interact());
   tap('pushBtn', () => doPush());
-  tap('crouchBtn', () => { crouchToggle = !crouchToggle; $('crouchBtn').setAttribute('aria-pressed', crouchToggle); });
+  tap('crouchBtn', () => flipCrouch());
   tap('emoBtn', () => toggleEmotes());
   tap('chatBtn', () => openChat());
 }
@@ -1541,7 +1551,7 @@ const spots = [
   { id: 'hug', test: p => !!hugTarget(p), label: 'Hug', pc: 'Press E to hug them', act: () => acceptHug() },
   { id: 'seat', test: p => !!nearSeat(p), label: 'Sit', pc: 'Press E to sit down', act: () => { const b = nearSeat(P.pos); if (b) sitOnSeat(b); } },
   { id: 'train', test: p => !!nearCar(p), label: 'Ride', pc: 'Press E to sit on the train', act: () => { const c = nearCar(P.pos); if (c) sitOnTrain(c); } },
-  { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: () => 'Press E to decorate the tree' + (gifts.size ? (isTouch ? '' : ' · hold C to look at the gifts') : ''), act: () => enterDecorate() },
+  { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: () => 'Press E to decorate the tree' + (gifts.size ? (isTouch ? '' : ` · ${crouchMode === 'hold' ? 'hold' : 'press'} C to look at the gifts`) : ''), act: () => enterDecorate() },
   { id: 'fire', test: p => p.z < -RZ + 4 && Math.abs(p.x) < 3.5, label: 'Stockings', pc: 'Press E to check the stockings', msg: 'Stockings get names and notes in the gifts update.' },
   { id: 'lights', test: p => p.z > RZ - 2.5 && Math.abs(p.x - SWITCH.x) < 1, label: 'Lights', pc: 'Press E to flip the lights', act: () => { setLights(!lightsOn, Date.now(), true); sfx('pop'); } },
   { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 1.4, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
@@ -2366,7 +2376,7 @@ function renderGifts() {
     h += `<p class="gcd">${giftCountdown()}</p><button class="gbig" data-g="wrap">${icon('gift', 20)}Wrap a gift for someone</button>`;
     h += `<div class="glbl">For you (${mine.length})</div>` + (mine.length ? mine.map(e => giftRowHTML(e, 'From ' + esc(giftName(e.row.from_user)))).join('') : '<p class="gdim">Nothing yet. Gifts for you will show up here.</p>');
     h += `<div class="glbl">From you (${sent.length})</div>` + (sent.length ? sent.map(e => giftRowHTML(e, 'To ' + esc(giftName(e.row.to_user)))).join('') : '<p class="gdim">You haven\'t wrapped anything yet.</p>');
-    h += `<p class="gdim">${gifts.size} gift${gifts.size === 1 ? '' : 's'} under the tree. Crouch (${isTouch ? 'crouch button' : 'hold C'}) by the tree to see who they're for and give them a shake.</p>`;
+    h += `<p class="gdim">${gifts.size} gift${gifts.size === 1 ? '' : 's'} under the tree. Crouch (${isTouch ? 'crouch button' : (crouchMode === 'hold' ? 'hold C' : 'press C')}) by the tree to see who they're for and give them a shake.</p>`;
   } else if (giftView.tab === 'card') h += giftCardHTML(gifts.get(giftView.id));
   else h += wrapFormHTML();
   el.innerHTML = h;
@@ -2571,7 +2581,7 @@ function step() {
     if (joy.id !== null) { mx += joy.x; mz += joy.y; }
   }
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-  const crouch = (keys.c || crouchToggle) && !P.seated && entered && !deco.on;
+  const crouch = ((crouchMode === 'hold' && keys.c) || crouchToggle) && !P.seated && entered && !deco.on;
   if (crouch !== P.crouch) { P.crouch = crouch; netDirty = true; }
   const run = (keys.shift || joy.run) && !crouch ? 1.6 : 1, sp = 5.5 * run * (crouch ? 0.45 : 1);
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
