@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 4</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 5</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -1760,11 +1760,11 @@ function buildWallLights() {
   const edge = (ax, ay, bx, by) => { const L = Math.hypot(bx - ax, by - ay), n = Math.round(L / 0.5); for (let i = 0; i < n; i++) { const f = i / n, hook = (L * f) % 2, sag = Math.sin(hook / 2 * Math.PI) * 0.28; pts.push([ax + (bx - ax) * f, y0 - sag, ay + (by - ay) * f]); } };
   const X = RX - ins, Z = RZ - ins;
   edge(-X, -Z, X, -Z); edge(X, -Z, X, Z); edge(X, Z, -X, Z); edge(-X, Z, -X, -Z);
-  const n = pts.length, inst = new T.InstancedMesh(ornGeo.bulb, new T.MeshBasicMaterial({ toneMapped: false }), n), tm = new T.Matrix4(), cl = new T.Color(), gp = [], gc = [];
+  const n = pts.length, inst = new T.InstancedMesh(new T.SphereGeometry(0.13, 8, 6), new T.MeshBasicMaterial({ toneMapped: false }), n), tm = new T.Matrix4(), cl = new T.Color(), gp = [], gc = [];
   pts.forEach((p, i) => { tm.makeTranslation(p[0], p[1], p[2]); inst.setMatrixAt(i, tm); cl.setHex(MULTI[i % MULTI.length]); inst.setColorAt(i, cl); gp.push(...p); gc.push(cl.r, cl.g, cl.b); });
   inst.frustumCulled = false; scene.add(inst);
   const gg = new T.BufferGeometry(); gg.setAttribute('position', new T.Float32BufferAttribute(gp, 3)); gg.setAttribute('color', new T.Float32BufferAttribute(gc, 3));
-  const halo = new T.Points(gg, new T.PointsMaterial({ size: 1.0, map: glowTex, vertexColors: true, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.9 })); halo.frustumCulled = false; scene.add(halo);
+  const halo = new T.Points(gg, new T.PointsMaterial({ size: 1.9, map: glowTex, vertexColors: true, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 1 })); halo.frustumCulled = false; scene.add(halo);
   // the wire, drooping between hooks
   const wire = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(p => new T.Vector3(p[0], p[1] + 0.07, p[2])), true), n * 2, 0.014, 4, true), std({ color: 0x1d3b22 })); scene.add(wire);
   wallStrand = makeStrand(inst, halo, gc, n);
