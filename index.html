@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 6</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 7</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -1506,7 +1506,6 @@ function joinRoom() {
       const metas = st[id], meta = metas[metas.length - 1] || {};
       const r = remotes.get(id) || makeRemote(id, meta);
       r.name = String(meta.name || r.name).slice(0, 20); r.look = cleanLook(meta.look); buildRemote(r);
-      if (meta.lights && +meta.lights.t > lightsT) setLights(meta.lights.on, +meta.lights.t, false);
     }
     for (const id of [...remotes.keys()]) if (!ids.has(id)) dropRemote(id);
     updateWho();
@@ -1747,12 +1746,12 @@ function listen(now, dt) {
   if (musicAn && !audio.paused) { musicAn.getByteFrequencyData(musicBins); for (let i = 1; i < 7; i++) lvl += musicBins[i]; lvl /= 6 * 255; }
   bass += (lvl - bass) * Math.min(1, dt * 20);
   if (lvl > 0.05) {
-    if (bass > bassAvg * 1.35 && bass > 0.42 && now - lastBeatAt > 460) { lastBeatAt = now; beats++; beatPulse = 1; }
+    if (bass > bassAvg * 1.18 && bass > 0.3 && now - lastBeatAt > 280) { lastBeatAt = now; beats++; beatPulse = 1; }
     bassAvg += (bass - bassAvg) * Math.min(1, dt * 1.5);
   }
   // quiet stretch or no music: keep a gentle rhythm so the lights never stall
-  if (now - lastBeatAt > 1400 && now > fakeBeatAt) { fakeBeatAt = now + 900; beats++; beatPulse = 0.5; }
-  beatPulse = Math.max(0, beatPulse - dt * 1.8);
+  if (now - lastBeatAt > 1200 && now > fakeBeatAt) { fakeBeatAt = now + 650; beats++; beatPulse = 0.7; }
+  beatPulse = Math.max(0, beatPulse - dt * 3.2);
 }
 function makeStrand(inst, halo, cols, n) { return { inst, halo, base: Float32Array.from(cols), n, tw: new Float32Array(n).fill(0.6), cur: new Float32Array(n).fill(0.8), lastBeat: 0 }; }
 let wallStrand = null;
@@ -1777,13 +1776,13 @@ function showStrand(S, pat, now, energy, dt) {
   const newBeat = S.lastBeat !== beats; S.lastBeat = beats; let sum = 0;
   for (let j = 0; j < S.n; j++) {
     let b;
-    if (pat === 0) b = 0.62 + 0.38 * Math.max(beatPulse, energy * 0.4);
-    else if (pat === 1) { const w = Math.sin(j * 0.5 - now * 0.0028 * (1 + energy * 0.8)); b = w > 0 ? 1 : 0.4; }
-    else if (pat === 2) b = ((j >> 1) + (beats >> 1)) % 2 ? 1 : 0.4;
-    else { if ((newBeat && Math.random() < 0.18) || Math.random() < dt * 0.15) S.tw[j] = 1; S.tw[j] = Math.max(0.5, S.tw[j] - dt * 0.9); b = S.tw[j]; }
-    S.cur[j] += (b - S.cur[j]) * Math.min(1, dt * 9); b = S.cur[j]; // ease between states instead of snapping
+    if (pat === 0) b = 0.3 + 0.7 * Math.max(beatPulse, energy * 0.6);
+    else if (pat === 1) { const w = Math.sin(j * 0.55 - now * 0.004 * (1.5 + energy * 3) - beats * 0.9); b = w > 0.2 ? 1 : 0.22; }
+    else if (pat === 2) b = ((j >> 1) + beats) % 2 ? 1 : 0.22 + beatPulse * 0.2;
+    else { if ((newBeat && Math.random() < 0.35) || Math.random() < dt * 0.25) S.tw[j] = 1; S.tw[j] = Math.max(0.3, S.tw[j] - dt * 1.5); b = S.tw[j]; }
+    S.cur[j] += (b - S.cur[j]) * Math.min(1, dt * 22); b = S.cur[j]; // a quick ease so it bounces without hard flicker
     sum += b;
-    for (let k = 0; k < 3; k++) { ic[j * 3 + k] = B[j * 3 + k] * (0.25 + 0.95 * b); hc[j * 3 + k] = B[j * 3 + k] * b; }
+    for (let k = 0; k < 3; k++) { ic[j * 3 + k] = B[j * 3 + k] * (0.18 + 1.02 * b); hc[j * 3 + k] = B[j * 3 + k] * b; }
   }
   S.inst.instanceColor.needsUpdate = true; S.halo.geometry.attributes.color.needsUpdate = true;
   return sum / Math.max(1, S.n);
@@ -1795,7 +1794,7 @@ function animateLights(dt, now) {
   showStrand(wallStrand, pat, now, energy, dt);
   let treeB = 0, cnt = 0;
   for (const o of ornGroup.children) if (o.userData.strand) { treeB += showStrand(o.userData.strand, pat, now, energy, dt); cnt++; }
-  const k = cnt ? 0.6 + 0.5 * (treeB / cnt) : 1;
+  const k = cnt ? 0.45 + 0.75 * (treeB / cnt) : 1;
   for (const L of treeGlow) L.intensity = (L.userData.base || 0) * k;
 }
 function addRow(row) {
