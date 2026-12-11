@@ -63,6 +63,8 @@ Fire 0.003 + 0.007·closeness, footsteps 0.015 (others 0.012·v), train whistle 
 - Boxes are built in code (`makeGift`). Crouch by the tree to see "To NAME" tags and press E to inspect; anyone can shake. Only the recipient can open (rpc `open_gift`) once `giftUnlocked()` (Dec 23 7 PM ET); lid pops with sparkles and stays off for everyone. Senders can take a gift back before it's opened; admins can remove any.
 - Preview mode uses fake friends and local-only gifts; `__dbg.unlockGifts()` skips the countdown for testing.
 
+## Stockings (built)
+- `buildStockings()` hangs one Kenney stocking per profile (plus you) on the mantel with a canvas name tag, spaced to fit. E at the fireplace opens the stockings view in the `#gifts` panel: write a note (300 chars, optional sticker icon) into anyone's stocking, read yours. Rows in `stocking_notes`; RLS lets only sender and recipient read. Unread notes (vs `localStorage ctr-notes-seen`) make your stocking glow and show a toast.
+
 ## Next up
-1. Stockings with names and notes (`stocking_notes` table exists).
-2. Photo and video ornaments (needs a Supabase Storage bucket), stockings with notes, extras like the yard, cocoa and photo mode, a credits screen, and later multi-server support with payments.
+1. Photo and video ornaments (needs a Supabase Storage bucket), stockings with notes, extras like the yard, cocoa and photo mode, a credits screen, and later multi-server support with payments.
