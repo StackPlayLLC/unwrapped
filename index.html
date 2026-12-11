@@ -53,6 +53,41 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .ib svg{width:18px;height:18px;fill:currentColor}
 #vol{width:100%;accent-color:var(--gold);height:20px}
 #helpBtn{top:12px;right:12px;width:44px;height:44px;border-radius:14px;font-weight:700;font-size:18px}
+#giftBtn{top:12px;right:64px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--gold)}
+#gifts{right:12px;top:64px;bottom:12px;width:min(400px,calc(100vw - 24px));padding:14px 16px;overflow:auto;z-index:14;border-radius:18px;-webkit-user-select:text;user-select:text}
+#gifts .gh{display:flex;align-items:center;justify-content:space-between;gap:8px}
+#gifts h2{margin:0;font-size:22px}
+#gifts .gx{border:0;background:rgba(246,241,231,.08);border-radius:10px;width:36px;height:36px;display:grid;place-items:center}
+#gifts .gcd{margin:6px 0 12px;color:var(--gold);font-weight:600;font-size:14px}
+#gifts .glbl{font-size:13px;font-weight:600;opacity:.85;margin:14px 0 6px;display:block}
+#gifts .glbl span{font-weight:400;opacity:.7}
+#gifts .gdim{font-size:13px;opacity:.7;margin:6px 0}
+#gifts .gbig{width:100%;display:flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:14px;background:var(--cran);padding:13px;font-size:16px;font-weight:600;box-shadow:0 4px 0 #7a1820;margin-top:12px}
+#gifts .gbtn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.08);border-radius:12px;padding:9px 14px;font-size:14px;min-height:40px;text-decoration:none;color:inherit}
+#gifts .gbtn.gold{background:var(--gold);color:#1b1206;border-color:var(--gold);font-weight:600}
+#gifts .gbtn.ghost{width:100%;margin-top:8px;background:transparent}
+#gifts .gbtn[disabled]{opacity:.6;cursor:default}
+#gifts .grow{width:100%;display:flex;align-items:center;gap:12px;text-align:left;border:1px solid rgba(246,241,231,.15);background:rgba(246,241,231,.05);border-radius:12px;padding:8px 10px;margin:6px 0}
+#gifts .grow span{flex:1;display:flex;flex-direction:column}
+#gifts .grow small{opacity:.7;font-size:12px}
+.gsw{position:relative;flex:none;width:34px;height:30px;border-radius:5px;overflow:hidden;display:inline-block;box-shadow:inset 0 0 0 1px rgba(0,0,0,.3)}
+.gsw i{position:absolute;left:14px;top:0;bottom:0;width:6px}.gsw b{position:absolute;top:12px;left:0;right:0;height:6px}
+#gifts .gtag{display:flex;gap:12px;align-items:center;margin:12px 0;font-size:16px}
+#gifts .gtag .gsw{width:52px;height:46px}.gtag .gsw i{left:22px;width:8px}.gtag .gsw b{top:19px;height:8px}
+#gifts .gnote{display:flex;gap:8px;align-items:center;font-size:14px;opacity:.85}
+#gifts .gacts{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#gifts .ghint{background:rgba(242,193,78,.12);border-radius:10px;padding:8px 12px;font-size:14px}
+#gifts .gin{border-top:1px solid rgba(246,241,231,.15);margin-top:10px;padding-top:4px}
+#gifts .gmsg{white-space:pre-wrap;font-size:15px;background:rgba(246,241,231,.06);border-radius:12px;padding:10px 12px}
+#gifts .gcode{display:flex;gap:8px;align-items:center;margin-top:8px}
+#gifts .gcode code{flex:1;background:rgba(0,0,0,.3);border-radius:8px;padding:9px 10px;font-size:14px;overflow-wrap:anywhere}
+#gifts .gform select,#gifts .gform input,#gifts .gform textarea{width:100%;border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.08);color:var(--ink);border-radius:10px;padding:9px 11px;font:inherit;font-size:15px}
+#gifts .gform select option{background:#0d2219}
+#gifts .gform textarea{resize:vertical;min-height:84px}
+#gifts .row{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0}
+#gifts .gwrap{display:flex;gap:10px;align-items:center}
+#gifts .gwrap .sw{width:28px;height:28px}
+@media (max-width:640px){#gifts{top:auto;left:12px;right:12px;width:auto;max-height:72vh}}
 #help{top:64px;right:12px;padding:14px 16px;width:min(320px,calc(100vw - 24px));font-size:14px;max-height:calc(100vh - 80px);overflow:auto}
 #help h3{margin:0 0 8px;font-size:16px;color:var(--gold)}
 #help table{width:100%;border-collapse:collapse}
@@ -80,11 +115,13 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   </div>
 </div>
 <button id="helpBtn" class="chip" aria-label="Menu and controls" hidden>?</button>
+<button id="giftBtn" class="chip" aria-label="Gifts" hidden></button>
+<div id="gifts" class="chip" hidden role="dialog" aria-label="Gifts"></div>
 <div id="help" class="chip" hidden>
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: touch 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: gifts 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -153,7 +190,7 @@ body.touch #emotes button span{font-size:22px;width:auto}
 #crouchBtn[aria-pressed=true]{background:rgba(242,193,78,.55)}
 #emoBtn{right:max(96px,calc(env(safe-area-inset-right) + 80px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px))}
 #chatBtn{right:max(160px,calc(env(safe-area-inset-right) + 146px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px))}
-body.touch #music{top:12px;bottom:auto;left:auto;right:64px;width:min(300px,calc(100vw - 88px))}
+body.touch #music{top:12px;bottom:auto;left:auto;right:116px;width:min(300px,calc(100vw - 140px))}
 body.touch #brand{display:none}
 body.touch #who{top:12px}
 body.touch #whoList{top:54px}
@@ -478,6 +515,13 @@ const ICON_PATHS = {
   emote: 'c12,12,9|M9 10h.01|M15 10h.01|M8.5 14.5a4.5 4.5 0 0 0 7 0',
   chat: 'M4 5h16v11H9.5L5 20v-4H4z',
   note: 'M9 18V5l10-2v12|c6.5,18,2.5|c16.5,15,2.5',
+  gift: 'M4 10h16v10H4z|M3 7h18v3H3z|M12 7v13|M12 7c-1.5-3.5-6-4.5-6-1.8C6 7 9.5 7 12 7c2.5 0 6 0 6-1.8 0-2.7-4.5-1.7-6 1.8',
+  close: 'M6 6l12 12|M18 6L6 18',
+  chev: 'M9 6l6 6-6 6',
+  truck: 'M3 6h11v10H3z|M14 10h4l3 3v3h-7|c7,18,1.8|c17,18,1.8',
+  shake: 'M7 8h10v11H7z|M6 5h12v3H6z|M3 10l-1 2 1 2|M21 10l1 2-1 2',
+  lock: 'M6 11h12v9H6z|M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
+  link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1|M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
 };
 function icon(name, size = 20) {
   const parts = (ICON_PATHS[name] || '').split('|').map(d => d[0] === 'c' ? (([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`)(d.slice(1).split(',')) : `<path d="${d}"/>`).join('');
@@ -491,6 +535,7 @@ const helpRows = isTouch
 const KEYS = /^(WASD|Space|E|F|G|H|M|T|C|Enter|Esc|Shift)$/;
 for (const [id, n] of [['pushBtn', 'push'], ['crouchBtn', 'crouch'], ['emoBtn', 'emote'], ['chatBtn', 'chat']]) $(id).innerHTML = icon(n, 24);
 document.querySelector('#music .art').innerHTML = icon('note', 20);
+$('giftBtn').innerHTML = icon('gift', 22);
 $('helpTbl').innerHTML = helpRows.map(r => `<tr><td>${isTouch ? r[0] : r[0].split(' ').map(k => KEYS.test(k) ? `<kbd>${k}</kbd>` : k).join(' ')}</td><td>${r[1]}</td></tr>`).join('');
 $('helpBtn').onclick = () => { $('help').hidden = !$('help').hidden; };
 
@@ -1327,7 +1372,9 @@ let entered = false, making = false, jumpQueued = false, crouchToggle = false;
 const typing = () => document.activeElement === $('chatIn') || document.activeElement === $('nameIn');
 addEventListener('keydown', e => {
   if (!entered || typing() || document.activeElement === $('quoteIn')) return;
-  const k = e.key.toLowerCase(); keys[k] = true;
+  const k = e.key.toLowerCase();
+  if (giftsOpen) { if (k === 'escape') closeGifts(); return; }
+  keys[k] = true;
   if (deco.on) { decoKey(k, e); return; }
   if (k === ' ') { jumpQueued = true; e.preventDefault(); }
   else if (k === 'e') interact();
@@ -1489,12 +1536,12 @@ function doPush() {
 }
 
 /* ---------- interactions ---------- */
-let near = null;
+let near = null, nearTxt = '';
 const spots = [
   { id: 'hug', test: p => !!hugTarget(p), label: 'Hug', pc: 'Press E to hug them', act: () => acceptHug() },
   { id: 'seat', test: p => !!nearSeat(p), label: 'Sit', pc: 'Press E to sit down', act: () => { const b = nearSeat(P.pos); if (b) sitOnSeat(b); } },
   { id: 'train', test: p => !!nearCar(p), label: 'Ride', pc: 'Press E to sit on the train', act: () => { const c = nearCar(P.pos); if (c) sitOnTrain(c); } },
-  { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: 'Press E to decorate the tree', act: () => enterDecorate() },
+  { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: () => 'Press E to decorate the tree' + (gifts.size ? (isTouch ? '' : ' · hold C to look at the gifts') : ''), act: () => enterDecorate() },
   { id: 'fire', test: p => p.z < -RZ + 4 && Math.abs(p.x) < 3.5, label: 'Stockings', pc: 'Press E to check the stockings', msg: 'Stockings get names and notes in the gifts update.' },
   { id: 'lights', test: p => p.z > RZ - 2.5 && Math.abs(p.x - SWITCH.x) < 1, label: 'Lights', pc: 'Press E to flip the lights', act: () => { setLights(!lightsOn, Date.now(), true); sfx('pop'); } },
   { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 1.4, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
@@ -1523,10 +1570,11 @@ function standUp() { if (!P.seated) return; const sp = seatPos(); P.pos.set(sp.x
 function interact() { if (P.seated) { standUp(); return; } if (!near) return; near.act ? near.act() : toast(near.msg); }
 function updatePrompt() {
   const n = P.seated ? standSpot : (spots.find(s => s.test(P.pos)) || null);
-  if (n === near) return; near = n;
+  const txt = n ? (typeof n.pc === 'function' ? n.pc() : n.pc) : '';
+  if (n === near && txt === nearTxt) return; near = n; nearTxt = txt;
   const pr = $('prompt');
   if (isTouch) { const b = $('actBtn'); b.disabled = !n; b.textContent = n ? n.label : ''; pr.classList.add('off'); }
-  else if (n) { pr.textContent = n.pc; pr.classList.remove('off'); } else pr.classList.add('off');
+  else if (n) { pr.textContent = txt; pr.classList.remove('off'); } else pr.classList.add('off');
 }
 
 /* ---------- networking (Supabase) ---------- */
@@ -1637,7 +1685,7 @@ function joinRoom() {
     const n = a => a.map(v => +v || 0);
     spawnBall(p.id, ...n(p.o), ...n(p.v));
   });
-  hookDecorations(channel);
+  hookDecorations(channel); hookGifts(channel);
   channel.subscribe(async status => {
     if (status === 'SUBSCRIBED') { await channel.track({ name: myName, look: myLook, lights: { on: lightsOn, t: lightsT } }); netDirty = true; }
   });
@@ -2146,6 +2194,291 @@ function finishPath() {
   deco.path = []; updatePathPreview(); renderDecoUI();
 }
 const nameCache = {};
+
+/* ---------- Gifts: wrap one for someone, it waits under the tree, only they open it on gift night ---------- */
+const GIFT_SHAPES = [{ name: 'Cube', s: [0.7, 0.6, 0.7] }, { name: 'Tall', s: [0.5, 0.9, 0.5] }, { name: 'Wide', s: [1.0, 0.42, 0.7] }];
+const GIFT_PAPERS = ['#b3202c', '#1f6b3a', '#2a4f9e', '#d9a52b', '#efe8d8', '#6b2d84'];
+const GIFT_PATTERNS = ['Plain', 'Stripes', 'Dots', 'Snowflakes'];
+const GIFT_RIBBONS = ['#f2c14e', '#c8323c', '#f6f1e7', '#c9ced6', '#2f8a4f'];
+const GIFT_STATUS = { on_the_way: 'On the way', delivered: 'Delivered', handed_over: 'Handed over' };
+const gifts = new Map(); // id -> { row, obj }
+const giftGroup = new T.Group(); tree.add(giftGroup);
+let giftProfiles = null, giftsLoaded = false, giftsOpen = false, giftForceUnlock = false;
+const giftFx = [];
+const myGiftId = () => myId || 'me';
+const giftUnlocked = () => giftForceUnlock || (unlockInfo().open && unlockInfo().season === SEASON);
+function cleanWrap(w) { w = w || {}; const n = (v, m) => Math.max(0, Math.min(m - 1, v | 0)); return { shape: n(w.shape, 3), paper: n(w.paper, 6), pattern: n(w.pattern, 4), ribbon: n(w.ribbon, 5) }; }
+const paperTex = {};
+function giftPaper(paper, pattern) {
+  const key = paper + ':' + pattern; if (paperTex[key]) return paperTex[key];
+  return paperTex[key] = canvasTex(128, 128, (g, w, h) => {
+    g.fillStyle = GIFT_PAPERS[paper]; g.fillRect(0, 0, w, h);
+    const light = paper === 4 ? 'rgba(200,50,60,.55)' : 'rgba(255,255,255,.28)';
+    g.fillStyle = g.strokeStyle = light;
+    if (pattern === 1) { g.lineWidth = 12; for (let i = -128; i < 256; i += 32) { g.beginPath(); g.moveTo(i, 0); g.lineTo(i + 128, 128); g.stroke(); } }
+    else if (pattern === 2) { for (let y = 0; y < 128; y += 32) for (let x = (y / 32 % 2) * 16; x < 128; x += 32) { g.beginPath(); g.arc(x + 8, y + 8, 5, 0, 7); g.fill(); } }
+    else if (pattern === 3) { g.lineWidth = 2.5; g.lineCap = 'round'; for (const [x, y] of [[24, 24], [88, 40], [40, 92], [104, 104]]) for (let k = 0; k < 3; k++) { const a = k * Math.PI / 3; g.beginPath(); g.moveTo(x - Math.cos(a) * 10, y - Math.sin(a) * 10); g.lineTo(x + Math.cos(a) * 10, y + Math.sin(a) * 10); g.stroke(); } }
+  }, [1, 1]);
+}
+function makeGift(wrapIn) {
+  const w = cleanWrap(wrapIn), [sx, sy, sz] = GIFT_SHAPES[w.shape].s;
+  const paper = std({ map: giftPaper(w.paper, w.pattern), roughness: 0.75 });
+  const rib = std({ color: new T.Color(GIFT_RIBBONS[w.ribbon]).convertSRGBToLinear(), roughness: 0.35, metalness: w.ribbon === 0 || w.ribbon === 3 ? 0.55 : 0.1 });
+  const g = new T.Group(), bodyH = sy * 0.84, lidH = sy * 0.2;
+  const add = (par, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = !isTouch; m.receiveShadow = true; m.userData.ownGeo = true; par.add(m); return m; };
+  add(g, new T.BoxGeometry(sx, bodyH, sz), paper, 0, bodyH / 2, 0);
+  add(g, new T.BoxGeometry(sx + 0.012, bodyH, 0.11), rib, 0, bodyH / 2, 0);
+  add(g, new T.BoxGeometry(0.11, bodyH, sz + 0.012), rib, 0, bodyH / 2, 0);
+  const lid = new T.Group(); lid.position.y = bodyH; g.add(lid);
+  add(lid, new T.BoxGeometry(sx + 0.06, lidH, sz + 0.06), paper, 0, lidH / 2 - 0.02, 0);
+  add(lid, new T.BoxGeometry(sx + 0.072, lidH, 0.11), rib, 0, lidH / 2 - 0.02, 0);
+  add(lid, new T.BoxGeometry(0.11, lidH, sz + 0.072), rib, 0, lidH / 2 - 0.02, 0);
+  // a little bow on top
+  const bs = Math.min(sx, sz) * 0.32;
+  for (const sd of [-1, 1]) { const loop = add(lid, new T.TorusGeometry(bs * 0.55, bs * 0.18, 6, 14), rib, sd * bs * 0.55, lidH + bs * 0.35, 0); loop.scale.set(1, 0.75, 0.6); loop.rotation.z = sd * 0.35; }
+  add(lid, new T.SphereGeometry(bs * 0.28, 10, 8), rib, 0, lidH + bs * 0.12, 0);
+  g.userData.lid = lid; g.userData.h = bodyH + lidH;
+  return g;
+}
+function giftName(id) {
+  if (id === myGiftId()) return myName || 'you';
+  const r = remotes.get(id); if (r) return r.name;
+  const p = giftProfiles && giftProfiles.find(q => q.id === id); return p ? p.name : (nameCache[id] || 'Someone');
+}
+function placeGiftObj(e) {
+  const p = Array.isArray(e.row.pos) ? e.row.pos.map(Number) : [1.8, 0, 0, 0];
+  e.obj.position.set(p[0] || 0, (p[1] || 0) + 0.06, p[2] || 0); e.obj.rotation.y = p[3] || 0;
+  if (e.row.opened_at) showOpened(e, false);
+}
+function showOpened(e, animate) {
+  const lid = e.obj.userData.lid; if (!lid || e.obj.userData.opened) return; e.obj.userData.opened = true;
+  const rest = () => { lid.position.set(e.obj.userData.h * 0.9, 0.06, 0.1); lid.rotation.set(0.25, 0.6, -1.25); };
+  if (!animate) { rest(); return; }
+  e.obj.userData.openT = 0; e.obj.userData.restLid = rest; burst(e.obj);
+}
+function burst(obj) {
+  topperTextures();
+  const at = obj.getWorldPosition(new T.Vector3()); at.y += obj.userData.h;
+  for (let i = 0; i < 26; i++) {
+    const s = new T.Sprite(new T.SpriteMaterial({ map: sparkTex, color: i % 3 ? 0xffe7a0 : 0xffffff, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+    s.position.copy(at); scene.add(s);
+    giftFx.push({ s, v: new T.Vector3((Math.random() - 0.5) * 3, 2 + Math.random() * 3, (Math.random() - 0.5) * 3), life: 0, max: 0.9 + Math.random() * 0.7, size: 0.18 + Math.random() * 0.2 });
+  }
+}
+function addGiftRow(row) {
+  if (!row || !row.id || +row.season !== SEASON) return;
+  const old = gifts.get(row.id);
+  if (old) { const wasOpen = !!old.row.opened_at; old.row = row; if (!wasOpen && row.opened_at && old.obj) showOpened(old, true); refreshGiftUI(); return; }
+  const e = { row, obj: makeGift(row.wrap) }; gifts.set(row.id, e);
+  e.obj.userData.giftId = row.id; placeGiftObj(e); giftGroup.add(e.obj);
+  refreshGiftUI();
+}
+function removeGiftRow(id) { const e = gifts.get(id); if (!e) return; gifts.delete(id); disposeOrn(e.obj); if (e.tag) { e.tag.material.map.dispose(); e.tag.material.dispose(); e.tag.parent && e.tag.parent.remove(e.tag); } refreshGiftUI(); }
+async function loadGifts() {
+  if (giftsLoaded) return; giftsLoaded = true;
+  await loadGiftProfiles();
+  if (!sb || !myId) return;
+  const { data, error } = await sb.from('gifts').select('*').eq('room', ROOM).eq('season', SEASON);
+  if (error) { console.warn(error); return; }
+  for (const row of data) addGiftRow(row);
+}
+async function loadGiftProfiles() {
+  if (!sb || !myId) { giftProfiles = giftProfiles || [{ id: 'friend-1', name: 'Sam' }, { id: 'friend-2', name: 'Alex' }, { id: 'friend-3', name: 'Jordan' }]; return; }
+  const { data } = await sb.from('profiles').select('id, name'); giftProfiles = (data || []).map(p => ({ id: p.id, name: p.name || 'Someone' }));
+}
+function hookGifts(ch) {
+  ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'gifts', filter: 'room=eq.' + ROOM }, p => addGiftRow(p.new));
+  ch.on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'gifts', filter: 'room=eq.' + ROOM }, p => addGiftRow(p.new));
+  ch.on('postgres_changes', { event: 'DELETE', schema: 'public', table: 'gifts' }, p => { if (p.old && p.old.id) removeGiftRow(p.old.id); });
+}
+// a free spot under the branches; when the floor fills up, gifts stack
+function giftSpot(shape) {
+  const [sx, , sz] = GIFT_SHAPES[shape].s, foot = Math.max(sx, sz) * 0.5, free = [];
+  for (const r of [1.5, 2.05, 2.5]) { const n = Math.floor(Math.PI * 2 * r / 1.0); for (let i = 0; i < n; i++) { const a = (i + (r === 2.05 ? 0.5 : 0)) / n * Math.PI * 2, x = Math.cos(a) * r, z = Math.sin(a) * r;
+    if ([...gifts.values()].every(e => Math.hypot(e.obj.position.x - x, e.obj.position.z - z) > foot + 0.42)) free.push([x, 0, z, -a + Math.PI / 2 + (Math.random() - 0.5) * 0.5]); } }
+  if (free.length) return free[Math.random() * free.length | 0].map(v => Math.round(v * 100) / 100);
+  const base = [...gifts.values()][Math.random() * gifts.size | 0];
+  return [base.obj.position.x, Math.round((base.obj.position.y + base.obj.userData.h) * 100) / 100, base.obj.position.z, Math.random() * 6.28].map(v => Math.round(v * 100) / 100);
+}
+const localContents = new Map();
+async function saveGift(f) {
+  const wrap = cleanWrap(f.wrap), row = { room: ROOM, season: SEASON, to_user: f.to, gift_type: f.type, wrap, hint: f.hint || null, status: f.type === 'real' ? f.status : null, pos: giftSpot(wrap.shape) };
+  const contents = { message: f.message || null, link: f.link || null, code: f.code || null };
+  if (!sb || !myId) { const id = 'local-' + Math.random().toString(36).slice(2); localContents.set(id, contents); addGiftRow(Object.assign({ id, from_user: 'me', opened_at: null, created_at: new Date().toISOString() }, row)); return id; }
+  const { data, error } = await sb.from('gifts').insert(row).select('*').single();
+  if (error) { console.warn(error); throw error; }
+  const r2 = await sb.from('gift_contents').insert(Object.assign({ gift_id: data.id }, contents));
+  if (r2.error) { console.warn(r2.error); await sb.from('gifts').delete().eq('id', data.id); throw r2.error; }
+  addGiftRow(data); return data.id;
+}
+async function giftContents(id) {
+  if (localContents.has(id)) return localContents.get(id);
+  if (!sb) return null;
+  const { data } = await sb.from('gift_contents').select('message, link, code').eq('gift_id', id).maybeSingle(); return data;
+}
+// nearest gift you can reach while crouching by the tree
+function nearGift(p) {
+  if (!P.crouch) return null; let best = null, bd = 2.0;
+  for (const e of gifts.values()) { const w = e.obj.getWorldPosition(_gv), d = Math.hypot(w.x - p.x, w.z - p.z); if (d < bd) { best = e; bd = d; } }
+  return best;
+}
+const _gv = new T.Vector3();
+function animateGifts(dt) {
+  for (const e of gifts.values()) {
+    const u = e.obj.userData;
+    if (u.shakeT != null) { u.shakeT += dt; const k = Math.max(0, 1 - u.shakeT / 0.9); e.obj.rotation.z = Math.sin(u.shakeT * 38) * 0.12 * k; e.obj.position.y = ((e.row.pos && e.row.pos[1]) || 0) + 0.06 + Math.abs(Math.sin(u.shakeT * 19)) * 0.12 * k; if (k === 0) { u.shakeT = null; e.obj.rotation.z = 0; } }
+    if (u.openT != null) { u.openT += dt; const lid = u.lid, k = Math.min(1, u.openT / 0.9);
+      lid.position.set(k * u.h * 0.9, u.h * 0.84 + Math.sin(k * Math.PI) * 1.4 - k * u.h * 0.8, k * 0.1); lid.rotation.set(k * 0.25, k * 6.9, -k * 1.25);
+      if (k === 1) { u.openT = null; u.restLid(); } }
+    // name tags show when you crouch close to the tree
+    const near = P.crouch && e.obj.getWorldPosition(_gv).distanceTo(P.pos) < 3.4;
+    if (near && !e.tag) { e.tag = labelSprite('To ' + giftName(e.row.to_user), { size: 26, scale: 0.0045, bg: 'rgba(13,34,25,.55)', fg: 'rgba(246,241,231,.95)' }); e.tag.position.y = u.h + 0.35; e.obj.add(e.tag); }
+    if (e.tag) e.tag.visible = near;
+  }
+  for (let i = giftFx.length - 1; i >= 0; i--) {
+    const f = giftFx[i]; f.life += dt; if (f.life > f.max) { scene.remove(f.s); f.s.material.dispose(); giftFx.splice(i, 1); continue; }
+    f.v.y -= 4 * dt; f.s.position.addScaledVector(f.v, dt); const k = 1 - f.life / f.max; f.s.material.opacity = k; const sc = f.size * (0.4 + k); f.s.scale.set(sc, sc, 1);
+  }
+}
+
+/* gift panels */
+let giftView = null, wrapForm = null;
+function giftCountdown() {
+  const u = unlockInfo(); if (giftUnlocked()) return 'Gift night is here. Open yours!';
+  const ms = u.ms || 0, d = Math.floor(ms / 864e5), h = Math.floor(ms / 36e5) % 24, m = Math.floor(ms / 6e4) % 60;
+  return `Gifts open Dec 23 at 7:00 PM ET · ${d ? d + 'd ' : ''}${h}h ${m}m to go`;
+}
+function giftSwatch(w) { w = cleanWrap(w); return `<span class="gsw" style="background:${GIFT_PAPERS[w.paper]}"><i style="background:${GIFT_RIBBONS[w.ribbon]}"></i><b style="background:${GIFT_RIBBONS[w.ribbon]}"></b></span>`; }
+function openGifts(view) {
+  giftsOpen = true; giftView = view || { tab: 'list' };
+  if (document.pointerLockElement) document.exitPointerLock();
+  for (const k in keys) keys[k] = false;
+  $('gifts').hidden = false; renderGifts(); loadGiftProfiles().then(renderGifts);
+}
+function closeGifts() { giftsOpen = false; $('gifts').hidden = true; wrapForm = null; canvas.focus(); }
+function refreshGiftUI() { if (giftsOpen) renderGifts(); }
+function renderGifts() {
+  const el = $('gifts'); if (!el || el.hidden) return;
+  const me = myGiftId(), mine = [...gifts.values()].filter(e => e.row.to_user === me), sent = [...gifts.values()].filter(e => e.row.from_user === me);
+  let h = `<div class="gh"><h2>${giftView.tab === 'wrap' ? 'Wrap a gift' : giftView.tab === 'card' ? 'A gift' : 'Gifts'}</h2><button class="gx" data-g="close" aria-label="Close">${icon('close', 20)}</button></div>`;
+  if (giftView.tab === 'list') {
+    h += `<p class="gcd">${giftCountdown()}</p><button class="gbig" data-g="wrap">${icon('gift', 20)}Wrap a gift for someone</button>`;
+    h += `<div class="glbl">For you (${mine.length})</div>` + (mine.length ? mine.map(e => giftRowHTML(e, 'From ' + esc(giftName(e.row.from_user)))).join('') : '<p class="gdim">Nothing yet. Gifts for you will show up here.</p>');
+    h += `<div class="glbl">From you (${sent.length})</div>` + (sent.length ? sent.map(e => giftRowHTML(e, 'To ' + esc(giftName(e.row.to_user)))).join('') : '<p class="gdim">You haven\'t wrapped anything yet.</p>');
+    h += `<p class="gdim">${gifts.size} gift${gifts.size === 1 ? '' : 's'} under the tree. Crouch (${isTouch ? 'crouch button' : 'hold C'}) by the tree to see who they're for and give them a shake.</p>`;
+  } else if (giftView.tab === 'card') h += giftCardHTML(gifts.get(giftView.id));
+  else h += wrapFormHTML();
+  el.innerHTML = h;
+  if (giftView.tab === 'wrap') drawWrapPreview();
+}
+function giftRowHTML(e, who) {
+  const st = e.row.opened_at ? 'Opened' : e.row.gift_type === 'real' ? 'Real gift' : 'Wrapped';
+  return `<button class="grow" data-g="card" data-id="${esc(e.row.id)}">${giftSwatch(e.row.wrap)}<span><b>${who}</b><small>${st}</small></span>${icon('chev', 18)}</button>`;
+}
+function giftCardHTML(e) {
+  if (!e) return '<p class="gdim">This gift isn\'t under the tree anymore.</p><button class="gbtn" data-g="back">Back</button>';
+  const r = e.row, me = myGiftId(), forMe = r.to_user === me, fromMe = r.from_user === me;
+  let h = `<div class="gtag">${giftSwatch(r.wrap)}<div><div>To <b>${esc(giftName(r.to_user))}</b></div><div>From <b>${esc(giftName(r.from_user))}</b></div></div></div>`;
+  if (r.gift_type === 'real') h += `<p class="gnote">${icon('truck', 18)}A real-life gift${r.status ? ' · ' + esc(GIFT_STATUS[r.status] || '') : ''}</p>`;
+  h += `<div class="gacts"><button class="gbtn" data-g="shake" data-id="${esc(r.id)}">${icon('shake', 18)}Shake it</button>`;
+  if (forMe && !r.opened_at) h += giftUnlocked() ? `<button class="gbtn gold" data-g="open" data-id="${esc(r.id)}">${icon('gift', 18)}Open it</button>` : `<button class="gbtn" disabled>${icon('lock', 18)}Opens Dec 23, 7 PM ET</button>`;
+  h += '</div>';
+  if (giftView.hint) h += `<p class="ghint">${giftView.hint}</p>`;
+  if ((forMe && r.opened_at) || fromMe) h += `<div class="gin" id="gIn">${giftView.contents ? contentsHTML(giftView.contents, fromMe && !forMe) : '<p class="gdim">Unwrapping…</p>'}</div>`;
+  if ((fromMe && !r.opened_at) || isAdmin) h += `<button class="gbtn ghost" data-g="del" data-id="${esc(r.id)}">${fromMe ? 'Take it back' : 'Remove (admin)'}</button>`;
+  h += `<button class="gbtn ghost" data-g="back">Back to gifts</button>`;
+  return h;
+}
+function contentsHTML(c, preview) {
+  let h = preview ? '<div class="glbl">What you put inside (only they see this, on gift night)</div>' : '<div class="glbl">Inside</div>';
+  if (c.message) h += `<p class="gmsg">${esc(c.message)}</p>`;
+  if (c.link && /^https?:\/\//i.test(c.link)) { let host = ''; try { host = new URL(c.link).host; } catch (er) {} h += `<a class="gbtn" href="${esc(c.link)}" target="_blank" rel="noopener noreferrer">${icon('link', 18)}Open link · ${esc(host)}</a>`; }
+  if (c.code) h += `<div class="gcode"><code>${esc(c.code)}</code><button class="gbtn" data-g="copy" data-code="${esc(c.code)}">Copy</button></div>`;
+  if (!c.message && !c.link && !c.code) h += '<p class="gdim">Just the gift itself.</p>';
+  return h;
+}
+function wrapFormHTML() {
+  const f = wrapForm, others = (giftProfiles || []).filter(p => p.id !== myGiftId()).sort((a, b) => a.name.localeCompare(b.name));
+  if (!others.length) return '<p class="gdim">Nobody else has joined the room yet. Once your friends sign in, you can wrap gifts for them.</p><button class="gbtn" data-g="back">Back</button>';
+  const chips = (key, list, cur) => list.map((n, i) => `<button class="ch" data-w="${key}" data-v="${i}" aria-pressed="${cur === i}">${n}</button>`).join('');
+  const sws = (key, list, cur) => list.map((c, i) => `<button class="sw" data-w="${key}" data-v="${i}" aria-pressed="${cur === i}" style="background:${c}" aria-label="Color ${i + 1}"></button>`).join('');
+  return `<div class="gform">
+    <label class="glbl" for="gTo">Who is it for?</label>
+    <select id="gTo"><option value="">Pick someone…</option>${others.map(p => `<option value="${esc(p.id)}"${f.to === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+    <div class="glbl">What kind of gift?</div>
+    <div class="row"><button class="ch" data-w="type" data-v="digital" aria-pressed="${f.type === 'digital'}">Something inside</button><button class="ch" data-w="type" data-v="real" aria-pressed="${f.type === 'real'}">A real-life gift</button></div>
+    ${f.type === 'real' ? `<p class="gdim">For something you shipped or gave in person. They'll get your note on gift night.</p><div class="row">${Object.entries(GIFT_STATUS).map(([k, v]) => `<button class="ch" data-w="status" data-v="${k}" aria-pressed="${f.status === k}">${v}</button>`).join('')}</div>` : ''}
+    <label class="glbl" for="gMsg">Your message <span>only they can read it, on gift night</span></label>
+    <textarea id="gMsg" maxlength="2000" rows="4" placeholder="Merry Christmas! …">${esc(f.message)}</textarea>
+    ${f.type === 'digital' ? `<label class="glbl" for="gLink">Link <span>optional: a gift card, Steam gift, playlist…</span></label><input id="gLink" maxlength="500" placeholder="https://" value="${esc(f.link)}">
+    <label class="glbl" for="gCode">Code <span>optional: a gift card or redeem code</span></label><input id="gCode" maxlength="200" value="${esc(f.code)}">` : ''}
+    <label class="glbl" for="gHint">Shake hint <span>optional: anyone who shakes it sees this</span></label><input id="gHint" maxlength="140" placeholder="Something soft…" value="${esc(f.hint)}">
+    <div class="glbl">Wrapping</div>
+    <div class="gwrap"><svg id="gPrev" viewBox="0 0 120 110" width="120" height="110" aria-hidden="true"></svg>
+      <div><div class="row">${chips('shape', GIFT_SHAPES.map(s => s.name), f.wrap.shape)}</div><div class="row">${sws('paper', GIFT_PAPERS, f.wrap.paper)}</div>
+      <div class="row">${chips('pattern', GIFT_PATTERNS, f.wrap.pattern)}</div><div class="row">${sws('ribbon', GIFT_RIBBONS, f.wrap.ribbon)}</div></div></div>
+    <button class="gbig" data-g="save">${icon('gift', 20)}Put it under the tree</button>
+    <button class="gbtn ghost" data-g="back">Cancel</button></div>`;
+}
+function drawWrapPreview() {
+  const svg = $('gPrev'); if (!svg || !wrapForm) return; const w = wrapForm.wrap, [sx, sy] = GIFT_SHAPES[w.shape].s;
+  const W = 80 * sx / 1.0, H = 80 * sy / 0.9, x = 60 - W / 2, y = 102 - H, pc = GIFT_PAPERS[w.paper], rc = GIFT_RIBBONS[w.ribbon], lt = w.paper === 4 ? 'rgba(200,50,60,.55)' : 'rgba(255,255,255,.3)';
+  const pat = w.pattern === 1 ? `<pattern id="pp" width="12" height="12" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="12" height="12" fill="${pc}"/><rect width="5" height="12" fill="${lt}"/></pattern>`
+    : w.pattern === 2 ? `<pattern id="pp" width="12" height="12" patternUnits="userSpaceOnUse"><rect width="12" height="12" fill="${pc}"/><circle cx="6" cy="6" r="2.2" fill="${lt}"/></pattern>`
+    : w.pattern === 3 ? `<pattern id="pp" width="22" height="22" patternUnits="userSpaceOnUse"><rect width="22" height="22" fill="${pc}"/><path d="M11 5v12M5.8 8l10.4 6M5.8 14l10.4-6" stroke="${lt}" stroke-width="1.6" stroke-linecap="round"/></pattern>` : `<pattern id="pp" width="4" height="4" patternUnits="userSpaceOnUse"><rect width="4" height="4" fill="${pc}"/></pattern>`;
+  svg.innerHTML = `<defs>${pat}</defs><rect x="${x}" y="${y + 8}" width="${W}" height="${H - 8}" rx="3" fill="url(#pp)"/><rect x="${x - 3}" y="${y}" width="${W + 6}" height="12" rx="3" fill="url(#pp)"/>
+    <rect x="${60 - 4}" y="${y}" width="8" height="${H}" fill="${rc}"/><rect x="${x}" y="${y + 8 + (H - 8) / 2 - 4}" width="${W}" height="8" fill="${rc}"/>
+    <ellipse cx="${60 - 11}" cy="${y - 5}" rx="11" ry="7" fill="none" stroke="${rc}" stroke-width="5" transform="rotate(-18 ${60 - 11} ${y - 5})"/><ellipse cx="${60 + 11}" cy="${y - 5}" rx="11" ry="7" fill="none" stroke="${rc}" stroke-width="5" transform="rotate(18 ${60 + 11} ${y - 5})"/><circle cx="60" cy="${y - 2}" r="5" fill="${rc}"/>`;
+}
+function readWrapInputs() { if (!wrapForm) return; for (const [id, k] of [['gTo', 'to'], ['gMsg', 'message'], ['gLink', 'link'], ['gCode', 'code'], ['gHint', 'hint']]) { const el = $(id); if (el) wrapForm[k] = el.value; } }
+async function giftAction(b) {
+  const g = b.dataset.g, id = b.dataset.id;
+  if (g === 'close') return closeGifts();
+  if (g === 'back') { wrapForm = null; giftView = { tab: 'list' }; return renderGifts(); }
+  if (g === 'wrap') { wrapForm = { to: '', type: 'digital', status: 'on_the_way', message: '', link: '', code: '', hint: '', wrap: { shape: Math.random() * 3 | 0, paper: Math.random() * 6 | 0, pattern: Math.random() * 4 | 0, ribbon: Math.random() * 5 | 0 } }; giftView = { tab: 'wrap' }; return renderGifts(); }
+  if (g === 'card') { giftView = { tab: 'card', id }; renderGifts(); return loadCardContents(id); }
+  if (g === 'shake') { const e = gifts.get(id); if (!e) return; e.obj.userData.shakeT = 0; sfx('bonk'); giftView.hint = e.row.hint ? 'It rattles… <b>' + esc(e.row.hint) + '</b>' : ['A soft thud. Mysterious.', 'Nothing rattles. Hmm.', 'It feels… gift-shaped.'][Math.random() * 3 | 0]; return renderGifts(); }
+  if (g === 'open') return openGift(id);
+  if (g === 'copy') { try { await navigator.clipboard.writeText(b.dataset.code); toast('Code copied'); } catch (er) { toast('Select the code and copy it'); } return; }
+  if (g === 'del') {
+    const e = gifts.get(id); if (!e) return;
+    if (!confirmGiftDelete(b)) return;
+    if (sb && myId && !String(id).startsWith('local')) { const { error } = await sb.from('gifts').delete().eq('id', id); if (error) { toast("Couldn't remove it"); return; } }
+    removeGiftRow(id); giftView = { tab: 'list' }; renderGifts(); toast('Gift taken back'); return;
+  }
+  if (g === 'save') {
+    readWrapInputs(); const f = wrapForm;
+    if (!f.to) { toast('Pick who it\'s for'); return; }
+    if (f.link && !/^https?:\/\//i.test(f.link.trim())) { toast('Links need to start with https://'); return; }
+    if (!f.message.trim() && !f.link.trim() && !f.code.trim()) { toast('Add a message (or a link or code)'); return; }
+    b.disabled = true; b.textContent = 'Wrapping…';
+    try { await saveGift({ to: f.to, type: f.type, status: f.status, message: f.message.trim().slice(0, 2000), link: f.type === 'digital' ? f.link.trim() : '', code: f.type === 'digital' ? f.code.trim() : '', hint: f.hint.trim().slice(0, 140), wrap: f.wrap });
+      sfx('bells'); toast('Your gift is under the tree'); wrapForm = null; giftView = { tab: 'list' }; renderGifts();
+    } catch (er) { toast("Couldn't save the gift. Try again."); b.disabled = false; b.textContent = 'Put it under the tree'; }
+  }
+}
+// "Take it back" asks once: the first tap turns the button into a confirm
+function confirmGiftDelete(b) { if (b.dataset.sure) return true; b.dataset.sure = '1'; b.textContent = 'Tap again to take it back'; return false; }
+async function loadCardContents(id) {
+  const e = gifts.get(id); if (!e) return; const me = myGiftId();
+  if (!((e.row.to_user === me && e.row.opened_at) || e.row.from_user === me)) return;
+  const c = await giftContents(id); if (giftView.tab === 'card' && giftView.id === id) { giftView.contents = c || {}; renderGifts(); }
+}
+async function openGift(id) {
+  const e = gifts.get(id); if (!e || !giftUnlocked()) return;
+  if (sb && myId && !String(id).startsWith('local')) { const { error } = await sb.rpc('open_gift', { gid: id }); if (error) { toast("Couldn't open it yet"); return; } }
+  e.row.opened_at = new Date().toISOString(); showOpened(e, true); sfx('bells');
+  giftView = { tab: 'card', id }; renderGifts(); loadCardContents(id);
+}
+$('gifts').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { if (b.tagName === 'A') return; giftAction(b); return; }
+  const w = e.target.closest('[data-w]'); if (w && wrapForm) { readWrapInputs(); const k = w.dataset.w, v = w.dataset.v; if (k === 'type' || k === 'status') wrapForm[k] = v; else wrapForm.wrap[k] = +v; renderGifts(); } });
+$('gifts').addEventListener('change', e => { if (e.target.id === 'gTo' && wrapForm) wrapForm.to = e.target.value; });
+$('gifts').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeGifts(); });
+$('giftBtn').addEventListener('click', () => giftsOpen ? closeGifts() : openGifts());
+setInterval(() => { if (giftsOpen && giftView && giftView.tab === 'list') { const c = document.querySelector('#gifts .gcd'); if (c) c.textContent = giftCountdown(); } }, 30000);
+// crouch by the tree to look at a gift
+spots.unshift({ id: 'gift', test: p => !!nearGift(p), label: 'Look', pc: () => { const e = nearGift(P.pos); return e ? 'Press E to look at the gift for ' + giftName(e.row.to_user) : ''; }, act: () => { const e = nearGift(P.pos); if (e) { openGifts({ tab: 'card', id: e.row.id }); loadCardContents(e.row.id); } } });
+
 async function nameOf(id) {
   if (id === myId || id === 'me') return 'you';
   const r = remotes.get(id); if (r) return r.name;
@@ -2164,12 +2497,12 @@ function enterDecorate() {
   deco.ang = Math.atan2(P.pos.x - tree.position.x, P.pos.z - tree.position.z); deco.h = 3.5; deco.r = 9.5;
   if (document.pointerLockElement) document.exitPointerLock();
   P.emote = null; for (const k in keys) keys[k] = false;
-  for (const id of ['music', 'emotes', 'touch', 'help', 'chatBox']) $(id).hidden = true;
+  for (const id of ['music', 'emotes', 'touch', 'help', 'chatBox', 'giftBtn']) $(id).hidden = true; if (giftsOpen) closeGifts();
   $('prompt').classList.add('off'); $('deco').hidden = false; tallyTopper(); renderDecoUI();
 }
 function exitDecorate() {
   deco.on = false; deco.path = []; updatePathPreview(); ghost.visible = false; ghostThread.visible = false;
-  $('deco').hidden = true; $('votes').hidden = true; $('music').hidden = false;
+  $('deco').hidden = true; $('votes').hidden = true; $('music').hidden = false; $('giftBtn').hidden = false;
   if (isTouch) $('touch').hidden = false; else $('emotes').hidden = !emotesShown;
   near = null; canvas.focus();
 }
@@ -2231,7 +2564,7 @@ function step() {
   const now = performance.now();
   // ---- my movement
   let mx = 0, mz = 0;
-  if (entered && !typing() && !deco.on) {
+  if (entered && !typing() && !deco.on && !giftsOpen) {
     if (keys.w || keys.arrowup) mz -= 1; if (keys.s || keys.arrowdown) mz += 1;
     if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
     if (joy.id !== null) { mx += joy.x; mz += joy.y; }
@@ -2331,7 +2664,7 @@ function step() {
     f.s.position.y = 3.55 + k * f.rise; f.s.material.opacity = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
   }
   // ---- camera
-  animateTopper(dt); swayOrnaments(); animateLights(dt, now);
+  animateTopper(dt); swayOrnaments(); animateLights(dt, now); animateGifts(dt);
   makerLight.intensity = making ? 1.2 : 0; if (making) makerLight.position.copy(camera.position);
   if (deco.on) { decoCamera(dt); camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z)); player.visible = false; }
   else if (making) {
@@ -2463,7 +2796,7 @@ function enterRoom() {
   entered = true; making = false;
   $('enter').classList.add('gone'); $('maker').hidden = true;
   clearInterval(cdTick);
-  $('brand').hidden = false; $('music').hidden = false; $('helpBtn').hidden = false; $('who').hidden = false; $('emotes').hidden = !emotesShown;
+  $('brand').hidden = false; $('music').hidden = false; $('helpBtn').hidden = false; $('giftBtn').hidden = false; $('who').hidden = false; $('emotes').hidden = !emotesShown;
   if (isTouch) $('touch').hidden = false;
   if (!makerFromGame) {
     playAudio();
@@ -2472,7 +2805,7 @@ function enterRoom() {
   }
   makerFromGame = false; playFire();
   joinRoom(); updateWho();
-  if (!decoLoaded) { decoLoaded = true; tallyTopper(); loadDecorations(); }
+  if (!decoLoaded) { decoLoaded = true; tallyTopper(); loadDecorations(); loadGifts(); }
   loadSfx().then(startAmbience);
   canvas.focus();
 }
@@ -2483,7 +2816,7 @@ fontsReady.then(async () => {
   go.textContent = 'Loading characters…';
   try { await loadCharacters(); } catch (e) { console.error(e); go.textContent = 'Could not load the characters'; $('sub').textContent = 'Reload the page to try again.'; return; }
   rebuildPlayer(); requestAnimationFrame(step);
-  if (location.hash === '#preview') { window.__dbg = { hangSpot, TREE_ANCHORS, surfR, setTopper, scene, camera, P, T, doEmote, interact, deco, enterDecorate, decoClick, ornaments, canvas, TREE_PROF }; myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
+  if (location.hash === '#preview') { window.__dbg = { gifts, openGifts, addGiftRow, unlockGifts: () => { giftForceUnlock = true; refreshGiftUI(); }, hangSpot, TREE_ANCHORS, surfR, setTopper, scene, camera, P, T, doEmote, interact, deco, enterDecorate, decoClick, ornaments, canvas, TREE_PROF }; myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
   if (!sb) { go.textContent = 'Could not reach the server'; $('sub').textContent = 'Check your connection and reload the page.'; return; }
   const { data } = await sb.auth.getSession();
   if (data && data.session) await loadMe(data.session.user); else showSignIn();
