@@ -38,10 +38,10 @@ Fire 0.003 + 0.007·closeness, footsteps 0.015 (others 0.012·v), train whistle 
 
 ## Decorations, in code terms
 - Decorate Mode is a free camera around the tree (A/D to orbit, W/S for height, scroll or pinch to zoom). Items: bauble, bell, star, candy cane, snowflake, gingerbread, quote tag (60 characters), ribbon and light strands (click points, Enter to finish). Right-click or 🗑️ removes your own; admins can remove anyone's.
-- `TREE_PROF` is the tree's measured outline every 0.2 units of height. `branchR()` uses it to keep ornaments and strands outside the branches. **If the tree model changes, measure it again.**
+- The tree is built in code by `buildTree()`: 9 drooping, jagged low-poly tiers, deep forest green, lighter tips, light dusting of snow (owner's picks), top at `treeTop` 10.4. It uses a fixed random seed so everyone sees the same tree.
+- `TREE_PROF` is the tree's outline every 0.2 units of height. `buildTree()` measures it from the geometry when the page loads, so it stays right if the tree changes. `branchR()` uses it to keep ornaments and strands outside the branches.
 - Toppers get a glow halo, a point light and twinkling sparkles (`addMagic`, `animateTopper`).
 
 ## Next up
-1. **New tree (agreed approach):** build it in code from 8–10 drooping, jagged low-poly branch tiers in a few greens, with lighter tips and a light dusting of snow. Keep it the same height and spot (top at `treeTop` 10.4), re-measure `TREE_PROF`, and keep the topper on the tip. Ask the owner about snow, how chunky it should be, and the shade of green before finishing.
-2. **Gifts:** digital gifts plus "real gift" cards, shake for a hint, opening on unlock night, recipient only.
-3. Photo and video ornaments (needs a Supabase Storage bucket), stockings with notes, extras like the yard, cocoa and photo mode, a credits screen, and later multi-server support with payments.
+1. **Gifts:** digital gifts plus "real gift" cards, shake for a hint, opening on unlock night, recipient only.
+2. Photo and video ornaments (needs a Supabase Storage bucket), stockings with notes, extras like the yard, cocoa and photo mode, a credits screen, and later multi-server support with payments.
