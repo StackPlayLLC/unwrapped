@@ -638,18 +638,18 @@ function hangSpot(p, half, depth, wide, saved, taken) {
   let best = null;
   for (let i = 0; i < Math.min(40, cand.length); i++) {
     const [, a, dy, ai] = cand[i], rA = Math.hypot(a.x, a.z), ang = Math.atan2(a.z, a.x);
-    const L = Math.max(0.08, Math.min(0.32, dy)), bot = a.y - L - half * 2;
+    const L = Math.max(0.08, Math.min(0.45, dy)), bot = a.y - L - half * 2;
     if (bot < 0.4) continue;
     if (surfR(ang, a.y - L * 0.6, a.y - 0.1, 0.02) > rA - 0.03) continue;                   // the thread leaves the branch through open air
     // if the branches below are in the way, the ornament rests out in front of them and the thread tilts a little
     const out = Math.max(0, surfR(ang, bot, a.y - L, (wide + 0.04) / rA) + depth * 0.7 - rA);
-    if (out > Math.max(0.1, L * 0.8)) continue;
+    if (out > Math.max(0.12, L * 0.9)) continue;
     const cx = a.x * (rA + out) / rA, cz = a.z * (rA + out) / rA;
     if (taken && taken.some(c => Math.hypot(c.x - cx, c.z - cz, c.y - (a.y - L - half)) < 0.5)) continue; // too close to another ornament
     if (cand[i][0] === -1 || out < 0.02) return { a, L, ai, out };
     if (!best || out < best.out) best = { a, L, ai, out };
   }
-  return best;
+  return best || (taken ? hangSpot(p, half, depth, wide, saved, null) : null);
 }
 function branchR(y0, y1) { let r = 0; for (let k = Math.max(0, Math.floor(y0 / 0.2)); k <= Math.min(TREE_PROF.length - 1, Math.floor(y1 / 0.2)); k++) r = Math.max(r, TREE_PROF[k]); return r; }
 // A low-poly fir built in code: 9 drooping, jagged branch tiers, deep forest green, lighter tips, a light dusting of snow.
