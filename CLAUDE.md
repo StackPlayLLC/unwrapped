@@ -66,5 +66,8 @@ Fire 0.003 + 0.007·closeness, footsteps 0.015 (others 0.012·v), train whistle 
 ## Stockings (built)
 - `buildStockings()` hangs one Kenney stocking per profile (plus you) on the mantel with a canvas name tag, spaced to fit. E at the fireplace opens the stockings view in the `#gifts` panel: write a note (300 chars, optional sticker icon) into anyone's stocking, read yours. Rows in `stocking_notes`; RLS lets only sender and recipient read. Unread notes (vs `localStorage ctr-notes-seen`) make your stocking glow and show a toast.
 
+## Photo ornaments (built)
+- Decorate item `photo`: picture is square-cropped to a 512px JPEG in the browser, uploaded to the public Storage bucket `ornament-photos` at `<user id>/<uuid>.jpg`, and hung in a colored frame (Small/Big). `supabase/photos.sql` creates the bucket (1 MB, images only) and upload/delete policies — the owner must run it once. Removing the ornament deletes the file.
+
 ## Next up
 1. Photo and video ornaments (needs a Supabase Storage bucket), stockings with notes, extras like the yard, cocoa and photo mode, a credits screen, and later multi-server support with payments.
