@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: moves 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: moves 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -1171,9 +1171,14 @@ function animateChar(u, s, dt, t) {
   else if (e === 'salute') { u.armR.rotation.set(-2.35, 0, -0.25); }
   else if (e === 'sleep') { u.root.rotation.x = -Math.PI / 2; u.root.position.y += 0.32; u.root.position.z += 0.3; u.head.rotation.y = 0.35; } // lie flat on your back
   if (s.crouch && !s.air && !e) { // squat low; little shuffling steps when moving
-    const sw = moving ? Math.sin(t * 10) * 0.3 : 0;
-    u.root.position.y -= 0.5; u.legL.rotation.x = -1.1 + sw; u.legR.rotation.x = -1.1 - sw;
-    u.torso.rotation.x = 0.28; u.head.rotation.x = -0.2; u.armL.rotation.x = -0.55 - sw * 0.5; u.armR.rotation.x = -0.55 + sw * 0.5;
+    if (moving) { // hunched sneak with short steps
+      const sw = Math.sin(t * 11) * 0.55;
+      u.root.position.y -= 0.32; u.legL.rotation.x = -0.45 + sw; u.legR.rotation.x = -0.45 - sw;
+      u.torso.rotation.x = 0.35; u.head.rotation.x = -0.25; u.armL.rotation.x = -0.6 - sw * 0.4; u.armR.rotation.x = -0.6 + sw * 0.4;
+    } else { // down on one knee
+      u.root.position.y -= 0.45; u.legL.rotation.x = -1.35; u.legR.rotation.x = 0.95;
+      u.torso.rotation.x = 0.18; u.head.rotation.x = -0.12; u.armL.rotation.x = -0.5; u.armR.rotation.x = -0.25;
+    }
   }
   if (s.air) { u.armL.rotation.z = -0.6; u.armR.rotation.z = 0.6; u.legL.rotation.x = -0.3; u.legR.rotation.x = 0.2; }
   if (s.stumble > 0) { u.root.rotation.x = -Math.sin(s.stumble * 9) * 0.35 * s.stumble; u.armL.rotation.z = -1.2 * s.stumble; u.armR.rotation.z = 1.2 * s.stumble; }
