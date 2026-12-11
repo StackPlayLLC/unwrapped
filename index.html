@@ -68,7 +68,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 #toast.off{opacity:0;transform:translate(-50%,-8px);pointer-events:none}
 </style>
 <div id="music" class="chip" hidden>
-  <div class="art" aria-hidden="true">♪</div>
+  <div class="art" aria-hidden="true"></div>
   <div class="meta">
     <div class="t" id="songT">—</div>
     <div class="a" id="songA">—</div>
@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: moves 2</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: icons 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -97,7 +97,8 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 #emotes{right:12px;bottom:12px;padding:6px;display:flex;flex-direction:column;gap:1px;z-index:15;background:rgba(13,34,25,.42);border-color:rgba(242,193,78,.18)}
 #emotes button{display:flex;align-items:center;gap:8px;border:0;background:transparent;border-radius:9px;padding:3px 12px 3px 5px;min-height:32px;font-size:13px;text-align:left;color:rgba(246,241,231,.92)}
 #emotes button:hover{background:rgba(246,241,231,.14)}
-#emotes button span{font-size:17px;width:22px;text-align:center;line-height:1}
+#emotes button span{font-size:17px;width:22px;text-align:center;line-height:1;display:grid;place-items:center;opacity:.9}
+.ic{display:block}
 #emotes kbd{min-width:22px;text-align:center}
 #emotes .hint{font-size:11px;opacity:.6;padding:2px 6px 0;text-align:center}
 body.touch #emotes{right:auto;left:50%;bottom:auto;top:62px;transform:translateX(-50%);flex-direction:row;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
@@ -162,10 +163,10 @@ body.touch #chatBox{bottom:auto;top:12px}
   <div id="joy" aria-label="Movement joystick"><div id="knob"></div></div>
   <button id="actBtn" class="tb" disabled>Look around</button>
   <button id="jumpBtn" class="tb">Jump</button>
-  <button id="pushBtn" class="tb sb" aria-label="Push">🫸</button>
-  <button id="crouchBtn" class="tb sb" aria-label="Crouch" aria-pressed="false">🧎</button>
-  <button id="emoBtn" class="tb sb" aria-label="Emotes">😀</button>
-  <button id="chatBtn" class="tb sb" aria-label="Chat">💬</button>
+  <button id="pushBtn" class="tb sb" aria-label="Push"></button>
+  <button id="crouchBtn" class="tb sb" aria-label="Crouch" aria-pressed="false"></button>
+  <button id="emoBtn" class="tb sb" aria-label="Emotes"></button>
+  <button id="chatBtn" class="tb sb" aria-label="Chat"></button>
 </div>
 
 <style>
@@ -448,11 +449,46 @@ function sfx(kind) {
   } catch (e) {}
 }
 
+/* ---------- icons: simple line drawings instead of emoji ---------- */
+const ICON_PATHS = {
+  wave: 'M8 13V6.5a1.5 1.5 0 0 1 3 0V12|M11 11V5a1.5 1.5 0 0 1 3 0v6|M14 11.5V7a1.5 1.5 0 0 1 3 0v7a7 7 0 0 1-7 7 6 6 0 0 1-5.2-3L3 14.5a1.6 1.6 0 0 1 2.7-1.7L8 15|M19 3.5c.9.7 1.5 1.6 1.8 2.7',
+  dance: 'M9 18V5l11-2v13|c6,18,3|c17,16,3',
+  cheer: 'c12,5,2|M12 8v7|M12 15l-3 6|M12 15l3 6|M5 3.5l7 7 7-7',
+  hug: 'M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z',
+  sit: 'M6 3v18|M6 13h12|M18 13v8|M6 9h9',
+  sleep: 'M4 6h6l-6 8h6|M14 12h6l-6 7h6',
+  hoho: 'M4 16h16v3.5H4z|M6 16L13.5 5.5 18 16|c13.5,4,1.6',
+  salute: 'M5 21V4|M5 4h12l-2.5 4 2.5 4H5',
+  snowball: 'c12,12,8|M8 9h.01|M14 8h.01|M15.5 13.5h.01|M9.5 15h.01|M12 12h.01',
+  bauble: 'c12,14,6.5|M10 5.5h4v2h-4z|M12 5.5V3',
+  bell: 'M6 17h12l-1.5-2.2V11a4.5 4.5 0 0 0-9 0v3.8z|M10.3 19.5a1.8 1.8 0 0 0 3.4 0|M12 4.5v2',
+  star: 'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z',
+  cane: 'M9 21V9a4 4 0 0 1 8 0v1|M9 13.5l2.5-1.2|M9 17.5l2.5-1.2|M13 6l1.4 2.2',
+  flake: 'M12 3v18|M4.2 7.5l15.6 9|M4.2 16.5l15.6-9|M10 4.5l2 1.5 2-1.5|M10 19.5l2-1.5 2 1.5',
+  ginger: 'c12,6,2.5|M8.5 10h7l3 2.5|M8.5 10l-3 2.5|M9.5 10l-1.5 10h3l1-4.5 1 4.5h3l-1.5-10',
+  quote: 'M3 12V4h8l10 10-8 8z|c7.5,8,1.2',
+  ribbon: 'M12 11c-3-4-8-5-8-1s5 3 8 1z|M12 11c3-4 8-5 8-1s-5 3-8 1z|M12 11l-3 9|M12 11l3 9',
+  lights: 'M9.5 17h5|M10.5 20h3|M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z',
+  remove: 'M4 7h16|M9 7V4h6v3|M6 7l1 13h10l1-13|M10 11v6|M14 11v6',
+  crown: 'M3 19h18|M4 16L3 7l5 4 4-6 4 6 5-4-1 9z',
+  push: 'M3 12h11|M10 7l5 5-5 5|M19 5v14',
+  crouch: 'M12 4v10|M7.5 9.5L12 14l4.5-4.5|M5 20h14',
+  emote: 'c12,12,9|M9 10h.01|M15 10h.01|M8.5 14.5a4.5 4.5 0 0 0 7 0',
+  chat: 'M4 5h16v11H9.5L5 20v-4H4z',
+  note: 'M9 18V5l10-2v12|c6.5,18,2.5|c16.5,15,2.5',
+};
+function icon(name, size = 20) {
+  const parts = (ICON_PATHS[name] || '').split('|').map(d => d[0] === 'c' ? (([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`)(d.slice(1).split(',')) : `<path d="${d}"/>`).join('');
+  return `<svg class="ic" viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${parts}</svg>`;
+}
+
 /* ---------- help ---------- */
 const helpRows = isTouch
-  ? [['Left stick', 'Walk'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], ['🫸', 'Push whoever is in front of you'], ['🧎', 'Crouch (tap again to stand)'], ['😀', 'Emotes'], ['💬', 'Chat'], ['Red button', 'Interact with what is nearby']]
+  ? [['Left stick', 'Walk'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], [icon('push', 18), 'Push whoever is in front of you'], [icon('crouch', 18), 'Crouch (tap again to stand)'], [icon('emote', 18), 'Emotes'], [icon('chat', 18), 'Chat'], ['Red button', 'Interact with what is nearby']]
   : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['C (hold)', 'Crouch'], ['1-9', 'Emotes (bottom right). Hug holds your arms open until someone presses E to hug you'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
-const KEYS = /^(WASD|Space|E|F|G|H|M|T|Enter|Esc|Shift)$/;
+const KEYS = /^(WASD|Space|E|F|G|H|M|T|C|Enter|Esc|Shift)$/;
+for (const [id, n] of [['pushBtn', 'push'], ['crouchBtn', 'crouch'], ['emoBtn', 'emote'], ['chatBtn', 'chat']]) $(id).innerHTML = icon(n, 24);
+document.querySelector('#music .art').innerHTML = icon('note', 20);
 $('helpTbl').innerHTML = helpRows.map(r => `<tr><td>${isTouch ? r[0] : r[0].split(' ').map(k => KEYS.test(k) ? `<kbd>${k}</kbd>` : k).join(' ')}</td><td>${r[1]}</td></tr>`).join('');
 $('helpBtn').onclick = () => { $('help').hidden = !$('help').hidden; };
 
@@ -1111,15 +1147,15 @@ function disposeChar(g) {
 
 /* ---------- emotes ---------- */
 const EMOTES = [
-  { id: 'wave', name: 'Wave', icon: '👋', dur: 2.4 },
-  { id: 'dance', name: 'Dance', icon: '💃', dur: 0 },
-  { id: 'cheer', name: 'Cheer', icon: '🙌', dur: 2.4 },
-  { id: 'hug', name: 'Hug', icon: '🤗', dur: 0 },
-  { id: 'sit', name: 'Sit', icon: '🪑', dur: 0 },
-  { id: 'sleep', name: 'Sleep', icon: '😴', dur: 0 },
-  { id: 'hoho', name: 'Ho-ho-ho', icon: '🎅', dur: 2.6 },
-  { id: 'salute', name: 'Salute', icon: '🫡', dur: 2.2 },
-  { id: 'snowball', name: 'Snowball', icon: '⛄', dur: 0.7 },
+  { id: 'wave', name: 'Wave', icon: 'wave', dur: 2.4 },
+  { id: 'dance', name: 'Dance', icon: 'dance', dur: 0 },
+  { id: 'cheer', name: 'Cheer', icon: 'cheer', dur: 2.4 },
+  { id: 'hug', name: 'Hug', icon: 'hug', dur: 0 },
+  { id: 'sit', name: 'Sit', icon: 'sit', dur: 0 },
+  { id: 'sleep', name: 'Sleep', icon: 'sleep', dur: 0 },
+  { id: 'hoho', name: 'Ho-ho-ho', icon: 'hoho', dur: 2.6 },
+  { id: 'salute', name: 'Salute', icon: 'salute', dur: 2.2 },
+  { id: 'snowball', name: 'Snowball', icon: 'snowball', dur: 0.7 },
 ];
 const EMO = Object.fromEntries(EMOTES.map(e => [e.id, e]));
 EMO.push = { id: 'push', name: 'Push', icon: '', dur: 0.55 };
@@ -1376,7 +1412,7 @@ if (isTouch) {
 }
 
 /* ---------- emote wheel & chat UI ---------- */
-$('emotes').insertAdjacentHTML('beforeend', EMOTES.map((e, i) => `<button data-e="${e.id}">${isTouch ? '' : `<kbd>${i + 1}</kbd>`}<span>${e.icon}</span>${e.name}</button>`).join('') + (isTouch ? '' : '<div class="hint">G hides this</div>'));
+$('emotes').insertAdjacentHTML('beforeend', EMOTES.map((e, i) => `<button data-e="${e.id}">${isTouch ? '' : `<kbd>${i + 1}</kbd>`}<span>${icon(e.icon, 18)}</span>${e.name}</button>`).join('') + (isTouch ? '' : '<div class="hint">G hides this</div>'));
 $('emotes').addEventListener('click', e => { const b = e.target.closest('button[data-e]'); if (b) { doEmote(b.dataset.e); if (isTouch) $('emotes').hidden = true; b.blur(); canvas.focus(); } });
 let emotesShown = !isTouch; // the list stays up on computers, pops up on phones
 try { if (!isTouch && localStorage.getItem('ctr-emotes') === '0') emotesShown = false; } catch (e) {}
@@ -1607,15 +1643,15 @@ const LIGHT_SETS = ['Multicolor', 'Warm white', 'Red', 'Green', 'Blue', 'Gold'];
 const LIGHT_COLS = [null, 0xffd27a, 0xff1a1a, 0x18e04a, 0x1f6bff, 0xffb300];
 const MULTI = [0xff1a1a, 0xffc400, 0x1f6bff, 0x18e04a, 0xff2fb0, 0xff7a00];
 const DECO_ITEMS = [
-  { id: 'bauble', name: 'Bauble', icon: '🔴', colors: true },
-  { id: 'bell', name: 'Bell', icon: '🔔', colors: true },
-  { id: 'star', name: 'Star', icon: '⭐', colors: true },
-  { id: 'cane', name: 'Candy cane', icon: '🍭', variants: ['Red', 'Green'] },
-  { id: 'flake', name: 'Snowflake', icon: '❄️', variants: ['Style 1', 'Style 2', 'Style 3'] },
-  { id: 'ginger', name: 'Gingerbread', icon: '🍪', variants: ['Man', 'Woman'] },
-  { id: 'quote', name: 'Quote tag', icon: '🏷️', text: true },
-  { id: 'ribbon', name: 'Ribbon', icon: '🎀', colors: true, path: true },
-  { id: 'lights', name: 'Lights', icon: '💡', lights: true, path: true },
+  { id: 'bauble', name: 'Bauble', icon: 'bauble', colors: true },
+  { id: 'bell', name: 'Bell', icon: 'bell', colors: true },
+  { id: 'star', name: 'Star', icon: 'star', colors: true },
+  { id: 'cane', name: 'Candy cane', icon: 'cane', variants: ['Red', 'Green'] },
+  { id: 'flake', name: 'Snowflake', icon: 'flake', variants: ['Style 1', 'Style 2', 'Style 3'] },
+  { id: 'ginger', name: 'Gingerbread', icon: 'ginger', variants: ['Man', 'Woman'] },
+  { id: 'quote', name: 'Quote tag', icon: 'quote', text: true },
+  { id: 'ribbon', name: 'Ribbon', icon: 'ribbon', colors: true, path: true },
+  { id: 'lights', name: 'Lights', icon: 'lights', lights: true, path: true },
 ];
 const ORN_HALF = { bauble: 0.25, bell: 0.25, star: 0.3, cane: 0.35, flake: 0.3, ginger: 0.33, quote: 0.38 };
 const ORN_DEPTH = { bauble: 0.2, bell: 0.2, star: 0.08, cane: 0.12, flake: 0.08, ginger: 0.1, quote: 0.06 };
@@ -2019,8 +2055,8 @@ $('votes').addEventListener('click', e => { const b = e.target.closest('button[d
 
 /* decorate UI */
 function renderDecoUI() {
-  $('decoItems').innerHTML = DECO_ITEMS.map(d => `<button data-i="${d.id}" aria-pressed="${deco.item === d.id && !deco.removing}"><span>${d.icon}</span>${d.name}</button>`).join('') +
-    `<button data-i="remove" aria-pressed="${deco.removing}"><span>🗑️</span>Remove</button><button data-i="vote" aria-pressed="${!$('votes').hidden}"><span>👑</span>Topper vote</button>`;
+  $('decoItems').innerHTML = DECO_ITEMS.map(d => `<button data-i="${d.id}" aria-pressed="${deco.item === d.id && !deco.removing}"><span>${icon(d.icon, 22)}</span>${d.name}</button>`).join('') +
+    `<button data-i="remove" aria-pressed="${deco.removing}"><span>${icon('remove', 22)}</span>Remove</button><button data-i="vote" aria-pressed="${!$('votes').hidden}"><span>${icon('crown', 22)}</span>Topper vote</button>`;
   const it = DECO_BY[deco.item]; let o = '';
   if (deco.removing) o = '<span class="dim">Click one of your decorations to take it down.</span>';
   else if (!it) o = '<span class="dim">Pick something to hang. Click any decoration to see who hung it.</span>';
