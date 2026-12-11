@@ -134,11 +134,13 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 <div id="help" class="chip" hidden>
   <h3>Controls</h3>
   <table id="helpTbl"></table>
+  <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: photos 2</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: snow 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
+<div id="xhair" hidden aria-hidden="true"></div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
 <div id="toast" class="chip off" role="status"></div>
 
@@ -202,6 +204,10 @@ body.touch #emotes button span{font-size:22px;width:auto}
 #joy{transition:opacity .15s}#joy.float{transition:none}
 .sb{width:52px;height:52px;font-size:20px}
 #pushBtn{right:max(30px,env(safe-area-inset-right));bottom:max(116px,calc(env(safe-area-inset-bottom) + 100px))}
+#xhair{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;z-index:5;opacity:.7}
+#xhair::before,#xhair::after{content:'';position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);border-radius:2px}
+#xhair::before{left:12px;top:2px;width:2px;height:22px}#xhair::after{top:12px;left:2px;height:2px;width:22px}
+#throwBtn{right:max(206px,calc(env(safe-area-inset-right) + 190px));bottom:max(48px,calc(env(safe-area-inset-bottom) + 32px));width:70px;height:70px;background:rgba(220,235,255,.35)}
 #crouchBtn{right:max(30px,env(safe-area-inset-right));bottom:max(182px,calc(env(safe-area-inset-bottom) + 166px))}
 #crouchBtn[aria-pressed=true]{background:rgba(242,193,78,.55)}
 #emoBtn{right:max(96px,calc(env(safe-area-inset-right) + 80px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px))}
@@ -219,6 +225,7 @@ body.touch #chatBox{bottom:auto;top:12px}
   <button id="actBtn" class="tb" disabled></button>
   <button id="jumpBtn" class="tb">Jump</button>
   <button id="pushBtn" class="tb sb" aria-label="Push"></button>
+  <button id="throwBtn" class="tb" aria-label="Throw snowball" hidden></button>
   <button id="crouchBtn" class="tb sb" aria-label="Crouch" aria-pressed="false"></button>
   <button id="emoBtn" class="tb sb" aria-label="Emotes"></button>
   <button id="chatBtn" class="tb sb" aria-label="Chat"></button>
@@ -548,10 +555,10 @@ function icon(name, size = 20) {
 
 /* ---------- help ---------- */
 const helpRows = isTouch
-  ? [['Left thumb', 'Walk (touch anywhere on the left side; push to the edge to run)'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], [icon('push', 18), 'Push whoever is in front of you'], [icon('crouch', 18), 'Crouch (tap again to stand)'], [icon('emote', 18), 'Emotes'], [icon('chat', 18), 'Chat'], ['Red button', 'Interact with what is nearby']]
-  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['C', 'Crouch (toggle or hold, set below)'], ['1-9', 'Emotes (bottom right). Hug holds your arms open until someone presses E to hug you'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
-const KEYS = /^(WASD|Space|E|F|G|H|M|T|C|Enter|Esc|Shift)$/;
-for (const [id, n] of [['pushBtn', 'push'], ['crouchBtn', 'crouch'], ['emoBtn', 'emote'], ['chatBtn', 'chat']]) $(id).innerHTML = icon(n, 24);
+  ? [['Left thumb', 'Walk (touch anywhere on the left side; push to the edge to run)'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], [icon('push', 18), 'Push whoever is in front of you'], [icon('snowball', 18), 'Snowball emote holds one; tap Throw to throw it'], [icon('crouch', 18), 'Crouch (tap again to stand)'], [icon('emote', 18), 'Emotes'], [icon('chat', 18), 'Chat'], ['Red button', 'Interact with what is nearby']]
+  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['C', 'Crouch (toggle or hold, set below)'], ['V', 'First or third person view'], ['9', 'Hold a snowball; click to throw where the crosshair points'], ['1-9', 'Emotes (bottom right). Hug holds your arms open until someone presses E to hug you'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
+const KEYS = /^(WASD|Space|E|F|G|H|M|T|C|V|9|Enter|Esc|Shift)$/;
+for (const [id, n] of [['pushBtn', 'push'], ['crouchBtn', 'crouch'], ['emoBtn', 'emote'], ['chatBtn', 'chat'], ['throwBtn', 'snowball']]) $(id).innerHTML = icon(n, 26);
 document.querySelector('#music .art').innerHTML = icon('note', 20);
 $('giftBtn').innerHTML = icon('gift', 22);
 $('helpTbl').innerHTML = helpRows.map(r => `<tr><td>${isTouch ? r[0] : r[0].split(' ').map(k => KEYS.test(k) ? `<kbd>${k}</kbd>` : k).join(' ')}</td><td>${r[1]}</td></tr>`).join('');
@@ -1385,12 +1392,16 @@ function spawnBall(from, ox, oy, oz, dx, dy, dz) {
 /* ---------- input ---------- */
 const keys = {};
 let yaw = 0, pitch = 0.16, dist = 7.5, camDist = 7.5;
+let viewFirst = false; try { viewFirst = localStorage.getItem('ctr-view') === 'first'; } catch (e) {}
+function setView(first) { viewFirst = !!first; try { localStorage.setItem('ctr-view', viewFirst ? 'first' : 'third'); } catch (e) {} pitch = Math.max(-0.4, Math.min(1.25, pitch)); for (const b of document.querySelectorAll('#viewSet [data-vm]')) b.setAttribute('aria-pressed', (b.dataset.vm === 'first') === viewFirst); }
 let entered = false, making = false, jumpQueued = false, crouchToggle = false;
 // crouch on C: toggle by default, or hold — chosen in the ? panel and remembered
 let crouchMode = 'toggle'; try { if (localStorage.getItem('ctr-crouch') === 'hold') crouchMode = 'hold'; } catch (e) {}
 function setCrouchMode(m) { crouchMode = m; crouchToggle = false; try { localStorage.setItem('ctr-crouch', m); } catch (e) {} for (const b of document.querySelectorAll('#crouchSet [data-cm]')) b.setAttribute('aria-pressed', b.dataset.cm === m); }
 function flipCrouch() { crouchToggle = !crouchToggle; const b = $('crouchBtn'); if (b) b.setAttribute('aria-pressed', crouchToggle); }
 $('crouchSet').addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if (b) setCrouchMode(b.dataset.cm); });
+$('viewSet').addEventListener('click', e => { const b = e.target.closest('[data-vm]'); if (b) setView(b.dataset.vm === 'first'); });
+setView(viewFirst);
 setCrouchMode(crouchMode);
 const typing = () => document.activeElement === $('chatIn') || document.activeElement === $('nameIn');
 addEventListener('keydown', e => {
@@ -1405,6 +1416,7 @@ addEventListener('keydown', e => {
   else if (k === 'h') $('help').hidden = !$('help').hidden;
   else if (k === 'm') { if (audio.paused) { playAudio(); toast('Music on'); } else { pauseAudio(); toast('Music paused · press M to resume'); } }
   else if (k === 'c' && crouchMode === 'toggle' && !e.repeat) flipCrouch();
+  else if (k === 'v') { setView(!viewFirst); toast(viewFirst ? 'First person · V to switch back' : 'Third person'); }
   else if (k === 'f') doPush();
   else if (k === 'g') toggleEmotes();
   else if (k === 't' || k === 'enter') { e.preventDefault(); openChat(); }
@@ -1412,7 +1424,7 @@ addEventListener('keydown', e => {
 });
 addEventListener('keyup', e => { keys[e.key.toLowerCase()] = false; });
 addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
-const look = (dx, dy, s) => { if (making) { makerYaw -= dx * s * 1.5; return; } yaw -= dx * s; pitch = Math.max(-0.4, Math.min(1.25, pitch + dy * s)); };
+const look = (dx, dy, s) => { if (making) { makerYaw -= dx * s * 1.5; return; } yaw -= dx * s; pitch = Math.max(viewFirst ? -1.3 : -0.4, Math.min(viewFirst ? 1.4 : 1.25, pitch + dy * s)); };
 let dragging = false, lx = 0, ly = 0;
 function lockPointer() { try { const r = canvas.requestPointerLock(); if (r && r.catch) r.catch(() => {}); } catch (er) {} }
 canvas.addEventListener('mousedown', e => {
@@ -1422,6 +1434,7 @@ canvas.addEventListener('mousedown', e => {
   if (giftPlace) { if (e.button === 0) { placeHover(e.clientX, e.clientY); confirmGiftPlace(); } return; }
   if (deco.on) { if (e.button === 0) deco.down = { x: e.clientX, y: e.clientY, moved: false }; return; }
   if (document.pointerLockElement !== canvas) lockPointer();
+  else if (snowOn && e.button === 0) { throwBall(); return; }
   dragging = true; lx = e.clientX; ly = e.clientY;
 });
 canvas.addEventListener('contextmenu', e => { if (deco.on) { e.preventDefault(); const id = ornHit(e.clientX, e.clientY); if (id != null) deleteOrn(id); } });
@@ -1497,6 +1510,7 @@ if (isTouch) {
   tap('jumpBtn', () => { jumpQueued = true; });
   tap('actBtn', () => interact());
   tap('pushBtn', () => doPush());
+  tap('throwBtn', () => throwBall());
   tap('crouchBtn', () => flipCrouch());
   tap('emoBtn', () => toggleEmotes());
   tap('chatBtn', () => openChat());
@@ -1527,19 +1541,54 @@ $('chatSend').onclick = sendChat;
 $('chatIn').addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); sendChat(); } else if (e.key === 'Escape') closeChat(); e.stopPropagation(); });
 
 function doEmote(id) {
+  if (id === 'snowball') { toggleSnow(); return; }
   const e = EMO[id]; if (!e) return;
   P.emote = id; P.et = clock.elapsedTime;
   if (id === 'hoho') playBuf('hoho', 0.5);
-  if (id === 'snowball') setTimeout(throwBall, 250);
   netDirty = true;
 }
-function throwBall() {
-  const f = P.face, dx = Math.sin(f), dz = Math.cos(f);
-  const aim = Math.max(-0.2, Math.min(0.6, 0.35 - pitch * 0.4));
-  const v = [dx * 13, 4 + aim * 6, dz * 13], o = [P.pos.x + dx * 0.6, P.pos.y + 2.1, P.pos.z + dz * 0.6];
-  spawnBall(myId, ...o, ...v);
-  net.send('ball', { id: myId, o, v });
+// Snowballs: 9 (or the Snowball emote) puts one in your hand and shows a crosshair; click / Throw sends it
+// where the crosshair points, arcing so it lands there. Getting hit knocks you back.
+let snowOn = false, lastThrow = 0;
+function toggleSnow(force) {
+  snowOn = force != null ? force : !snowOn;
+  for (const b of document.querySelectorAll('#emotes [data-e="snowball"]')) b.setAttribute('aria-pressed', snowOn);
+  if (snowOn) toast(isTouch ? 'Snowball ready · tap Throw' : 'Snowball ready · click to throw · 9 to put it away');
+  netDirty = true;
 }
+const _aimDir = new T.Vector3(), _aimO = new T.Vector3(), _aimT = new T.Vector3(), _ndc0 = new T.Vector2(0, 0);
+function aimPoint() {
+  ray.setFromCamera(_ndc0, camera); _aimDir.copy(ray.ray.direction);
+  const skip = viewFirst ? 0.3 : camDist + 0.6; let best = 40;
+  // other players (as upright cylinders), then the room
+  for (const [, r] of remotes) { const tc = ray.ray.origin.clone().sub(r.cur); for (let s = skip; s < Math.min(best, 30); s += 0.25) { const x = tc.x + _aimDir.x * s, y = tc.y + _aimDir.y * s, z = tc.z + _aimDir.z * s; if (Math.hypot(x, z) < 0.5 && y > 0 && y < BODY_H) { best = s; break; } } }
+  ray.far = best; const hits = ray.intersectObjects(scene.children, true); ray.far = Infinity;
+  for (const h of hits) { if (h.distance < skip || h.object.isSprite || h.object.isPoints || (player && isUnder(h.object, player))) continue; best = Math.min(best, h.distance); break; }
+  return _aimT.copy(ray.ray.origin).addScaledVector(_aimDir, best);
+}
+function isUnder(o, root) { for (; o; o = o.parent) if (o === root) return true; return false; }
+function throwBall() {
+  if (!snowOn || performance.now() - lastThrow < 450) return; lastThrow = performance.now();
+  const T0 = aimPoint(), fwd = Math.atan2(_aimDir.x, _aimDir.z);
+  P.face = fwd; P.emote = 'snowball'; P.et = clock.elapsedTime; netDirty = true;
+  const rx = Math.cos(fwd), rz = -Math.sin(fwd);
+  if (viewFirst) _aimO.copy(camera.position).addScaledVector(_aimDir, 0.6).add({ x: rx * 0.25, y: -0.25, z: rz * 0.25 });
+  else _aimO.set(P.pos.x + Math.sin(fwd) * 0.55 - rx * 0.35, P.pos.y + 2.0, P.pos.z + Math.cos(fwd) * 0.55 - rz * 0.35);
+  // fly at about 18 units/s and arc up just enough to land on the crosshair
+  const d = T0.clone().sub(_aimO), tt = Math.max(0.06, d.length() / 18);
+  const v = [d.x / tt, d.y / tt + 0.5 * 14 * tt, d.z / tt], o = [_aimO.x, _aimO.y, _aimO.z].map(n => +n.toFixed(2));
+  setTimeout(() => { spawnBall(myId, ...o, ...v); net.send('ball', { id: myId, o, v: v.map(n => +n.toFixed(2)) }); }, 120);
+}
+// a little burst of snow where a ball lands
+const splats = [];
+function splat(p) {
+  ensureSteamTex();
+  for (let i = 0; i < 7; i++) {
+    const s = new T.Sprite(new T.SpriteMaterial({ map: steamTex, color: 0xffffff, transparent: true, depthWrite: false })); s.position.copy(p); scene.add(s);
+    splats.push({ s, v: new T.Vector3((Math.random() - 0.5) * 3, Math.random() * 2.5, (Math.random() - 0.5) * 3), life: 0, max: 0.45 + Math.random() * 0.25 });
+  }
+}
+function animateSplats(dt) { for (let i = splats.length - 1; i >= 0; i--) { const f = splats[i]; f.life += dt; if (f.life > f.max) { scene.remove(f.s); f.s.material.dispose(); splats.splice(i, 1); continue; } f.v.y -= 9 * dt; f.s.position.addScaledVector(f.v, dt); const k = 1 - f.life / f.max; f.s.material.opacity = k; f.s.scale.setScalar(0.18 + (1 - k) * 0.25); } }
 function hugTarget(p) {
   if (P.emote === 'hugging' || P.emote === 'hug') return null;
   let best = null, bd = 2.4;
@@ -2756,9 +2805,10 @@ function dressCar(c) {
 const WHISTLE_SEGS = { whistle: [[0.1, 0.35], [0.4, 0.9]], 'whistle-long': [[0.1, 0.35], [0.45, 0.8], [0.95, 1.7]] };
 let steamTex = null, steamBurst = null, steamChuffAt = 0;
 const steamPool = [];
+function ensureSteamTex() { if (!steamTex) steamTex = canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); }); return steamTex; }
 function puff(big) {
   const loco = trainCars.find(c => c.n === 'train-locomotive'); if (!loco) return;
-  if (!steamTex) steamTex = canvasTex(64, 64, (g, w) => { const gr = g.createRadialGradient(32, 32, 2, 32, 32, 31); gr.addColorStop(0, 'rgba(255,255,255,.95)'); gr.addColorStop(0.5, 'rgba(255,255,255,.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = gr; g.fillRect(0, 0, w, w); });
+  ensureSteamTex();
   let p = steamPool.find(q => !q.alive);
   if (!p) { if (steamPool.length > 90) return; p = { s: new T.Sprite(new T.SpriteMaterial({ map: steamTex, color: 0xf2ede6, transparent: true, depthWrite: false })), v: new T.Vector3() }; scene.add(p.s); steamPool.push(p); }
   loco.g.localToWorld(p.s.position.copy(LOCO_CHIMNEY));
@@ -2956,10 +3006,11 @@ function step() {
     let hit = p.y < 0.1 || Math.abs(p.x) > RX - 0.1 || Math.abs(p.z) > RZ - 0.1 || b.life <= 0;
     if (!hit && Math.hypot(p.x - TREE.x, p.z - TREE.z) < coneRadiusAt(p.y) + 0.1) hit = true;
     if (!hit && b.from !== myId && Math.hypot(p.x - P.pos.x, p.z - P.pos.z) < 0.55 && p.y > P.pos.y && p.y < P.pos.y + BODY_H) {
-      hit = true; P.stumble = 1; P.kx += b.v.x * 0.25; P.kz += b.v.z * 0.25; sfx('bonk'); netDirty = true;
+      const hv = Math.hypot(b.v.x, b.v.z) || 1; hit = true; P.stumble = 1; P.kx = b.v.x / hv * 8; P.kz = b.v.z / hv * 8; P.vy = Math.max(P.vy, 3.2); P.ground = false;
+      if (P.seated) { const vy = P.vy; standUp(); P.vy = vy; } P.emote = null; sfx('bonk'); netDirty = true;
     }
     if (!hit && b.from === myId) for (const [, r] of remotes) if (Math.hypot(p.x - r.cur.x, p.z - r.cur.z) < 0.55 && p.y > r.cur.y && p.y < r.cur.y + BODY_H) { hit = true; sfx('bonk'); break; }
-    if (hit) { scene.remove(b.m); balls.splice(i, 1); }
+    if (hit) { splat(p); scene.remove(b.m); balls.splice(i, 1); }
   }
   // ---- floaters
   for (let i = floaters.length - 1; i >= 0; i--) {
@@ -2968,7 +3019,8 @@ function step() {
     f.s.position.y = 3.55 + k * f.rise; f.s.material.opacity = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
   }
   // ---- camera
-  animateTopper(dt); swayOrnaments(); animateLights(dt, now); animateGifts(dt); animateSteam(dt, now); animateStockings(t);
+  animateTopper(dt); swayOrnaments(); animateLights(dt, now); animateGifts(dt); animateSteam(dt, now); animateStockings(t); animateSplats(dt);
+  { const show = snowOn && entered && !deco.on && !giftsOpen && !giftPlace && !making; $('xhair').hidden = !show; if (isTouch) $('throwBtn').hidden = !show; }
   makerLight.intensity = making ? 1.2 : 0; if (making) makerLight.position.copy(camera.position);
   if (giftPlace) { placeCamera(dt); }
   else if (deco.on) { decoCamera(dt); camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z)); player.visible = false; }
@@ -2979,6 +3031,13 @@ function step() {
     camera.lookAt(tgt);
     if (side) { camera.translateX(1.6); }
     player.visible = true;
+  } else if (viewFirst) { // through your own eyes
+    want.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
+    camera.position.set(P.pos.x, P.pos.y + (P.crouch ? 1.55 : 2.1) - (P.emote === 'sit' ? 0.6 : 0), P.pos.z);
+    camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z));
+    probe.copy(camera.position).sub(want); camera.lookAt(probe);
+    player.visible = false; camDist = 0;
+    if (!P.seated && P.emote !== 'sleep') { const f = Math.atan2(-want.x, -want.z); if (Math.abs(Math.atan2(Math.sin(f - P.face), Math.cos(f - P.face))) > 0.01) { P.face = f; netDirty = true; } }
   } else {
     tgt.set(P.pos.x, P.pos.y + 1.7, P.pos.z);
     want.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
