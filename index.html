@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 3</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: fire 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -744,13 +744,20 @@ const brick = std({ map: brickTex, roughness: 0.9 });
 { const hole = new T.Mesh(new T.BoxGeometry(2.6, 1.8, 0.4), std({ color: 0x120805, roughness: 1 })); hole.position.set(0, 0.9, 1.05); fp.add(hole); }
 { const mantel = new T.Mesh(new T.BoxGeometry(6, 0.3, 1.6), wainMat); mantel.position.set(0, 3.3, 0.75); mantel.castShadow = true; fp.add(mantel); }
 { const chimney = new T.Mesh(new T.BoxGeometry(3.6, RH - 3.45, 0.9), brick); chimney.position.set(0, 3.45 + (RH - 3.45) / 2, 0.45); fp.add(chimney); }
-const flames = [];
-const flameCols = [0xff5a1f, 0xff8a2a, 0xffc14d];
-for (let i = 0; i < 7; i++) {
-  const f = new T.Mesh(new T.ConeGeometry(0.22 + Math.random() * 0.15, 0.8 + Math.random() * 0.5, 6), new T.MeshBasicMaterial({ color: flameCols[i % 3], transparent: true, opacity: 0.9 }));
-  f.position.set(-0.8 + i * 0.27, 0.55, 1.1); fp.add(f); flames.push(f);
+// The fire is a looping video of real burning logs; its brightness drives the fire light's flicker
+const fireVid = document.createElement('video');
+fireVid.src = 'video/fireplace.mp4'; fireVid.muted = true; fireVid.loop = true; fireVid.playsInline = true; fireVid.setAttribute('playsinline', ''); fireVid.preload = 'auto';
+const fireTex = new T.VideoTexture(fireVid); fireTex.encoding = T.sRGBEncoding; fireTex.minFilter = T.LinearFilter;
+{ const scr = new T.Mesh(new T.PlaneGeometry(2.5, 1.74), new T.MeshBasicMaterial({ map: fireTex, toneMapped: false })); scr.position.set(0, 0.9, 1.26); fp.add(scr); }
+function playFire() { const p = fireVid.play(); if (p && p.catch) p.catch(() => {}); }
+playFire();
+const fireProbe = document.createElement('canvas'); fireProbe.width = fireProbe.height = 12;
+const fireProbeG = fireProbe.getContext('2d', { willReadFrequently: true });
+let fireLum = 0.35, fireAvg = 0.35, fireProbeAt = 0;
+function sampleFire(now) {
+  if (now < fireProbeAt || fireVid.readyState < 2) return; fireProbeAt = now + 70;
+  try { fireProbeG.drawImage(fireVid, 0, 0, 12, 12); const d = fireProbeG.getImageData(0, 0, 12, 12).data; let sum = 0; for (let i = 0; i < d.length; i += 4) sum += d[i] * 0.5 + d[i + 1] * 0.4 + d[i + 2] * 0.1; fireLum = sum / (144 * 255); fireAvg += (fireLum - fireAvg) * 0.02; } catch (e) {}
 }
-{ const logM = std({ color: 0x4a2c18 }); for (let i = 0; i < 2; i++) { const l = new T.Mesh(new T.CylinderGeometry(0.15, 0.15, 1.8, 8), logM); l.rotation.z = Math.PI / 2; l.rotation.y = i ? 0.3 : -0.3; l.position.set(0, 0.2, 1.1); fp.add(l); } }
 const mantelFront = -RZ + 0.15 + 1.55;
 ['sock-red-cane', 'sock-green', 'sock-red', 'sock-green-cane', 'sock-red-cane'].forEach((n, i) => place(HM(n), -2.2 + i * 1.1, 1.75, mantelFront + 0.05, 0, 2.0, { cast: false }));
 place(HM('wreath-decorated'), 0, 4.4, -RZ + 1.1, 0, 2.6);
@@ -2143,8 +2150,12 @@ function step() {
     player.visible = camDist > 1.1;
   }
   // ---- scene life
-  flames.forEach((f, i) => { const s = 0.85 + Math.sin(t * 9 + i * 1.7) * 0.15 + Math.random() * 0.06; f.scale.set(1, s, 1); });
-  fireLight.intensity = 2.1 + Math.sin(t * 11) * 0.12 + Math.random() * 0.15;
+  // stronger flicker that follows the flames in the video
+  sampleFire(now);
+  { const f = Math.max(0.45, Math.min(1.8, fireLum / (fireAvg || 0.35))), k = Math.pow(f, 1.6);
+    const want = 2.3 * (0.35 + 0.65 * k) + (Math.random() - 0.5) * 0.25;
+    fireLight.intensity += (want - fireLight.intensity) * Math.min(1, dt * 14);
+    fireLight.color.setRGB(1, 0.48 + 0.12 * Math.min(1.4, f), 0.2 + 0.06 * f); }
   for (const c of trainCars) { const a = t * TRAIN_W - c.a0; c.g.position.set(Math.cos(a) * TRAIN_R, 0.07, -1 + Math.sin(a) * TRAIN_R); c.g.rotation.y = Math.atan2(-Math.cos(a), -Math.sin(a)); }
   signGrp.position.y = treeTop + 2.6 + Math.sin(t * 1.2) * 0.08;
   tree.visible = treeSeason().up;
@@ -2256,7 +2267,7 @@ function enterRoom() {
     if (!isTouch) { toast('Click the room to look around with your mouse'); lockPointer(); }
     else toast('Left stick to walk · drag to look');
   }
-  makerFromGame = false;
+  makerFromGame = false; playFire();
   joinRoom(); updateWho();
   if (!decoLoaded) { decoLoaded = true; tallyTopper(); loadDecorations(); }
   loadSfx().then(startAmbience);
