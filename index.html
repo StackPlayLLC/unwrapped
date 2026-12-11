@@ -1435,7 +1435,7 @@ function bandGeo(pts, width, wdir, notch) {
 }
 function bowTopper() {
   const g = new T.Group();
-  const satin = new T.MeshStandardMaterial({ color: 0xd8202e, roughness: 0.32, metalness: 0.25, emissive: 0x6a0410, side: T.DoubleSide });
+  const satin = new T.MeshStandardMaterial({ color: 0xc8101e, roughness: 0.3, metalness: 0.3, emissive: 0x3a0006, side: T.DoubleSide });
   const gold = new T.MeshStandardMaterial({ color: 0xffd36a, roughness: 0.25, metalness: 0.8, emissive: 0x8a5a10, side: T.DoubleSide });
   const Z = new T.Vector3(0, 0, 1);
   const add = (geo, mat) => { const m = new T.Mesh(geo, mat); m.userData.ownGeo = true; g.add(m); return m; };
@@ -1447,7 +1447,7 @@ function bowTopper() {
       const cx = Math.cos(tilt) * x - Math.sin(tilt) * y, cy = Math.sin(tilt) * x + Math.cos(tilt) * y;
       pts.push(new T.Vector3(sd * cx, cy, zoff + 0.07 * Math.sin(th)));
     }
-    return bandGeo(pts, wid, (u, tg) => { const nIn = new T.Vector3(-tg.y, tg.x, 0); const s = Math.sin(u * Math.PI) * 0.8; return nIn.multiplyScalar(1 - s).add(Z.clone().multiplyScalar(s)); });
+    return bandGeo(pts, wid, (u, tg) => { const nIn = new T.Vector3(-tg.y, tg.x, 0); const s = Math.sin(u * Math.PI) * 0.5; return nIn.multiplyScalar(1 - s).add(Z.clone().multiplyScalar(s)); });
   };
   [-1, 1].forEach(sd => {
     add(loop(sd, 0.36, 0.36, 0.38, -0.02, 0.26), satin);
@@ -1456,10 +1456,9 @@ function bowTopper() {
     const tp = []; for (let i = 0; i <= 16; i++) { const u = i / 16; tp.push(new T.Vector3(sd * (0.06 + u * 0.42), -0.05 - u * 0.95, 0.04 + 0.06 * Math.sin(u * 5))); }
     add(bandGeo(tp, 0.24, (u, tg) => new T.Vector3(-tg.y, tg.x, 0).applyAxisAngle(tg, sd * 0.5 * u), 0.1), satin);
   });
-  // rounded knot wrapped around the middle, with a thin gold edge
-  const knotPts = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2; knotPts.push(new T.Vector3(0, Math.sin(a) * 0.11, Math.cos(a) * 0.12 + 0.04)); }
-  add(bandGeo(knotPts, 0.2, () => new T.Vector3(1, 0, 0)), satin);
-  [-0.1, 0.1].forEach(x => { const r = new T.Mesh(new T.TorusGeometry(0.118, 0.012, 6, 28), gold); r.userData.ownGeo = true; r.rotation.y = Math.PI / 2; r.scale.set(1, 0.95, 1); r.position.set(x, 0, 0.04); g.add(r); });
+  // plump rounded knot in the middle with a gold bead
+  const knot = add(new T.SphereGeometry(0.15, 20, 14), satin); knot.scale.set(1.05, 0.95, 0.75); knot.position.z = 0.05;
+  const bead = add(new T.SphereGeometry(0.05, 12, 10), gold); bead.position.set(0, 0.02, 0.16);
   g.position.y = 0.55; const w = new T.Group(); w.add(g); return w;
 }
 // sharpened glow + sparkle textures, made once
@@ -1474,7 +1473,7 @@ function topperTextures() {
   x.fillStyle = '#fff'; for (let k = 0; k < 4; k++) { x.rotate(Math.PI / 2); x.beginPath(); x.moveTo(-2.2, 0); x.lineTo(0, 30); x.lineTo(2.2, 0); x.fill(); }
   sparkTex = new T.CanvasTexture(c);
 }
-const TOPPER_GLOW = { star: 0xffc94a, angel: 0xfff1c8, bow: 0xff5a6a, snowflake: 0x9fd8ff, cane: 0xff8a8a };
+const TOPPER_GLOW = { star: 0xffc94a, angel: 0xfff1c8, bow: 0xffb36b, snowflake: 0x9fd8ff, cane: 0xff8a8a };
 function addMagic(g, id) {
   topperTextures();
   const col = new T.Color(TOPPER_GLOW[id] || 0xffd27a);
@@ -1497,6 +1496,7 @@ function addMagic(g, id) {
 function animateTopper(dt) {
   const g = topperObj; if (!g || !g.userData.magic) return;
   const M = g.userData.magic, pulse = 0.5 + 0.5 * Math.sin(t * 1.7);
+  M.halo.position.set(0, 0.6, 0); { const c = g.worldToLocal(camera.position.clone()).sub(M.halo.position).normalize(); M.halo.position.addScaledVector(c, -0.9); }
   M.halo.material.opacity = 0.55 + 0.25 * pulse; const hs = 2.4 + 0.3 * pulse; M.halo.scale.set(hs, hs, 1);
   M.light.intensity = 0.9 + 0.35 * pulse;
   g.traverse(m => { if (m.isMesh && m.material.emissive) m.material.emissiveIntensity = (m.userData.baseEm || 1) * (0.85 + 0.35 * pulse); });
