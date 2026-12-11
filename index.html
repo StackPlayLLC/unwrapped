@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: icons 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: touch 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -144,7 +144,9 @@ body.touch #emotes button span{font-size:22px;width:auto}
 .tb{position:fixed;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(246,241,231,.3);background:rgba(13,34,25,.6);font-weight:600;display:grid;place-items:center;text-align:center;line-height:1.1}
 #jumpBtn{right:max(22px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:76px;height:76px;font-size:14px}
 #actBtn{right:max(108px,calc(env(safe-area-inset-right) + 90px));bottom:max(44px,env(safe-area-inset-bottom));width:86px;height:86px;font-size:13px;padding:6px;background:rgba(200,50,60,.75)}
-#actBtn[disabled]{opacity:.35}
+#actBtn{transition:opacity .18s,transform .18s}
+#actBtn[disabled]{opacity:0;transform:scale(.6);pointer-events:none}
+#joy{transition:opacity .15s}#joy.float{transition:none}
 .sb{width:52px;height:52px;font-size:20px}
 #pushBtn{right:max(30px,env(safe-area-inset-right));bottom:max(116px,calc(env(safe-area-inset-bottom) + 100px))}
 #crouchBtn{right:max(30px,env(safe-area-inset-right));bottom:max(182px,calc(env(safe-area-inset-bottom) + 166px))}
@@ -161,7 +163,7 @@ body.touch #chatBox{bottom:auto;top:12px}
 </style>
 <div id="touch" hidden>
   <div id="joy" aria-label="Movement joystick"><div id="knob"></div></div>
-  <button id="actBtn" class="tb" disabled>Look around</button>
+  <button id="actBtn" class="tb" disabled></button>
   <button id="jumpBtn" class="tb">Jump</button>
   <button id="pushBtn" class="tb sb" aria-label="Push"></button>
   <button id="crouchBtn" class="tb sb" aria-label="Crouch" aria-pressed="false"></button>
@@ -484,7 +486,7 @@ function icon(name, size = 20) {
 
 /* ---------- help ---------- */
 const helpRows = isTouch
-  ? [['Left stick', 'Walk'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], [icon('push', 18), 'Push whoever is in front of you'], [icon('crouch', 18), 'Crouch (tap again to stand)'], [icon('emote', 18), 'Emotes'], [icon('chat', 18), 'Chat'], ['Red button', 'Interact with what is nearby']]
+  ? [['Left thumb', 'Walk (touch anywhere on the left side; push to the edge to run)'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], [icon('push', 18), 'Push whoever is in front of you'], [icon('crouch', 18), 'Crouch (tap again to stand)'], [icon('emote', 18), 'Emotes'], [icon('chat', 18), 'Chat'], ['Red button', 'Interact with what is nearby']]
   : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['C (hold)', 'Crouch'], ['1-9', 'Emotes (bottom right). Hug holds your arms open until someone presses E to hug you'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
 const KEYS = /^(WASD|Space|E|F|G|H|M|T|C|Enter|Esc|Shift)$/;
 for (const [id, n] of [['pushBtn', 'push'], ['crouchBtn', 'crouch'], ['emoBtn', 'emote'], ['chatBtn', 'chat']]) $(id).innerHTML = icon(n, 24);
@@ -1367,32 +1369,44 @@ addEventListener('mousemove', e => {
 });
 canvas.addEventListener('wheel', e => { e.preventDefault(); if (deco.on) { deco.r = Math.max(4.5, Math.min(12, deco.r + Math.sign(e.deltaY) * 0.7)); return; } dist = Math.max(2.8, Math.min(15, dist + Math.sign(e.deltaY) * 0.8)); }, { passive: false });
 
-const joy = { id: null, x: 0, y: 0 };
+const joy = { id: null, x: 0, y: 0, run: false };
 const lookTouches = new Map();
 let pinchD = 0;
 if (isTouch) {
   const J = $('joy'), K = $('knob');
+  // the stick appears wherever your thumb lands on the left side of the screen
   const setJoy = (t) => {
     const r = J.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
     let dx = t.clientX - cx, dy = t.clientY - cy; const m = Math.hypot(dx, dy), max = r.width / 2 - 10;
     if (m > max) { dx *= max / m; dy *= max / m; }
-    joy.x = dx / max; joy.y = dy / max; K.style.transform = `translate(${dx}px,${dy}px)`;
+    let x = dx / max, y = dy / max; const mag = Math.hypot(x, y);
+    if (mag < 0.15) { x = y = 0; } else { const k = (mag - 0.15) / 0.85 / mag; x *= k; y *= k; } // small dead zone so resting your thumb doesn't drift
+    joy.x = x; joy.y = y; joy.run = Math.hypot(x, y) > 0.92; K.style.transform = `translate(${dx}px,${dy}px)`;
   };
-  J.addEventListener('touchstart', e => { e.preventDefault(); const t = e.changedTouches[0]; joy.id = t.identifier; setJoy(t); }, { passive: false });
-  J.addEventListener('touchmove', e => { e.preventDefault(); for (const t of e.changedTouches) if (t.identifier === joy.id) setJoy(t); }, { passive: false });
-  const endJoy = e => { for (const t of e.changedTouches) if (t.identifier === joy.id) { joy.id = null; joy.x = joy.y = 0; K.style.transform = ''; } };
+  const startJoy = (t, float) => {
+    joy.id = t.identifier;
+    if (float) { J.classList.add('float'); J.style.left = (t.clientX - 70) + 'px'; J.style.top = (t.clientY - 70) + 'px'; J.style.bottom = 'auto'; }
+    setJoy(t);
+  };
+  J.addEventListener('touchstart', e => { e.preventDefault(); startJoy(e.changedTouches[0], false); }, { passive: false });
+  const moveJoy = e => { for (const t of e.changedTouches) if (t.identifier === joy.id) setJoy(t); };
+  J.addEventListener('touchmove', e => { e.preventDefault(); moveJoy(e); }, { passive: false });
+  const endJoy = e => { for (const t of e.changedTouches) if (t.identifier === joy.id) { joy.id = null; joy.x = joy.y = 0; joy.run = false; K.style.transform = ''; J.classList.remove('float'); J.style.left = J.style.top = J.style.bottom = ''; } };
   J.addEventListener('touchend', endJoy); J.addEventListener('touchcancel', endJoy);
   canvas.addEventListener('touchstart', e => {
     e.preventDefault();
-    for (const t of e.changedTouches) lookTouches.set(t.identifier, { x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, moved: false });
+    for (const t of e.changedTouches) {
+      if (!deco.on && joy.id === null && t.clientX < innerWidth * 0.42 && t.clientY > innerHeight * 0.3) { startJoy(t, true); continue; }
+      lookTouches.set(t.identifier, { x: t.clientX, y: t.clientY, sx: t.clientX, sy: t.clientY, moved: false });
+    }
     if (lookTouches.size === 2) { const [a, b] = [...lookTouches.values()]; pinchD = Math.hypot(a.x - b.x, a.y - b.y); }
   }, { passive: false });
   canvas.addEventListener('touchmove', e => {
-    e.preventDefault();
+    e.preventDefault(); moveJoy(e);
     for (const t of e.changedTouches) {
       const o = lookTouches.get(t.identifier); if (!o) continue;
       if (Math.abs(t.clientX - o.sx) + Math.abs(t.clientY - o.sy) > 8) o.moved = true;
-      if (lookTouches.size === 1) { if (deco.on) { if (o.moved) { deco.ang -= (t.clientX - o.x) * 0.008; deco.h += (t.clientY - o.y) * 0.025; } } else look(t.clientX - o.x, t.clientY - o.y, 0.006); }
+      if (lookTouches.size === 1) { if (deco.on) { if (o.moved) { deco.ang -= (t.clientX - o.x) * 0.008; deco.h += (t.clientY - o.y) * 0.025; } } else look(t.clientX - o.x, t.clientY - o.y, 0.0075); }
       o.x = t.clientX; o.y = t.clientY;
     }
     if (lookTouches.size === 2) {
@@ -1400,7 +1414,7 @@ if (isTouch) {
       if (pinchD) { if (deco.on) deco.r = Math.max(4.5, Math.min(12, deco.r - (d - pinchD) * 0.03)); else dist = Math.max(2.8, Math.min(15, dist - (d - pinchD) * 0.03)); } pinchD = d;
     }
   }, { passive: false });
-  const endLook = e => { for (const t of e.changedTouches) { const o = lookTouches.get(t.identifier); if (deco.on && o && !o.moved && lookTouches.size === 1 && e.type === 'touchend') decoClick(t.clientX, t.clientY); lookTouches.delete(t.identifier); } pinchD = 0; };
+  const endLook = e => { endJoy(e); for (const t of e.changedTouches) { const o = lookTouches.get(t.identifier); if (deco.on && o && !o.moved && lookTouches.size === 1 && e.type === 'touchend') decoClick(t.clientX, t.clientY); lookTouches.delete(t.identifier); } pinchD = 0; };
   canvas.addEventListener('touchend', endLook); canvas.addEventListener('touchcancel', endLook);
   const tap = (id, fn) => $(id).addEventListener('touchstart', e => { e.preventDefault(); fn(); }, { passive: false });
   tap('jumpBtn', () => { jumpQueued = true; });
@@ -1511,7 +1525,7 @@ function updatePrompt() {
   const n = P.seated ? standSpot : (spots.find(s => s.test(P.pos)) || null);
   if (n === near) return; near = n;
   const pr = $('prompt');
-  if (isTouch) { const b = $('actBtn'); b.disabled = !n; b.textContent = n ? n.label : 'Look around'; pr.classList.add('off'); }
+  if (isTouch) { const b = $('actBtn'); b.disabled = !n; b.textContent = n ? n.label : ''; pr.classList.add('off'); }
   else if (n) { pr.textContent = n.pc; pr.classList.remove('off'); } else pr.classList.add('off');
 }
 
@@ -2225,7 +2239,7 @@ function step() {
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
   const crouch = (keys.c || crouchToggle) && !P.seated && entered && !deco.on;
   if (crouch !== P.crouch) { P.crouch = crouch; netDirty = true; }
-  const run = keys.shift && !crouch ? 1.6 : 1, sp = 5.5 * run * (crouch ? 0.45 : 1);
+  const run = (keys.shift || joy.run) && !crouch ? 1.6 : 1, sp = 5.5 * run * (crouch ? 0.45 : 1);
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const vx = (rx * mx - fx * mz) * sp, vz = (rz * mx - fz * mz) * sp;
   // ride whoever I'm standing on
@@ -2272,7 +2286,7 @@ function step() {
   if (P.ground && mvMag > 0.05) P.walk += dt * 10 * run * mvMag; else P.walk *= 0.85;
   if (Math.abs(P.pos.x - lastSent.x) + Math.abs(P.pos.z - lastSent.z) + Math.abs(P.pos.y - lastSent.y) > 0.05 || Math.abs(P.face - lastSent.f) > 0.05) { netDirty = true; lastSent = { x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.face }; }
   player.position.copy(P.pos); player.rotation.y = P.face;
-  animateChar(player.userData, { move: P.move, run: !!keys.shift && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated, crouch: P.crouch }, dt, t);
+  animateChar(player.userData, { move: P.move, run: !!(keys.shift || joy.run) && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated, crouch: P.crouch }, dt, t);
   player.userData.tag.visible = !making;
   if (entered) sendState(now);
   // footsteps
