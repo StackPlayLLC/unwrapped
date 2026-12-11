@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 8</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: moves 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -146,6 +146,8 @@ body.touch #emotes button span{font-size:22px;width:auto}
 #actBtn[disabled]{opacity:.35}
 .sb{width:52px;height:52px;font-size:20px}
 #pushBtn{right:max(30px,env(safe-area-inset-right));bottom:max(116px,calc(env(safe-area-inset-bottom) + 100px))}
+#crouchBtn{right:max(30px,env(safe-area-inset-right));bottom:max(182px,calc(env(safe-area-inset-bottom) + 166px))}
+#crouchBtn[aria-pressed=true]{background:rgba(242,193,78,.55)}
 #emoBtn{right:max(96px,calc(env(safe-area-inset-right) + 80px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px))}
 #chatBtn{right:max(160px,calc(env(safe-area-inset-right) + 146px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px))}
 body.touch #music{top:12px;bottom:auto;left:auto;right:64px;width:min(300px,calc(100vw - 88px))}
@@ -161,6 +163,7 @@ body.touch #chatBox{bottom:auto;top:12px}
   <button id="actBtn" class="tb" disabled>Look around</button>
   <button id="jumpBtn" class="tb">Jump</button>
   <button id="pushBtn" class="tb sb" aria-label="Push">🫸</button>
+  <button id="crouchBtn" class="tb sb" aria-label="Crouch" aria-pressed="false">🧎</button>
   <button id="emoBtn" class="tb sb" aria-label="Emotes">😀</button>
   <button id="chatBtn" class="tb sb" aria-label="Chat">💬</button>
 </div>
@@ -447,8 +450,8 @@ function sfx(kind) {
 
 /* ---------- help ---------- */
 const helpRows = isTouch
-  ? [['Left stick', 'Walk'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], ['🫸', 'Push whoever is in front of you'], ['😀', 'Emotes'], ['💬', 'Chat'], ['Red button', 'Interact with what is nearby']]
-  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['1-9', 'Emotes (bottom right)'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
+  ? [['Left stick', 'Walk'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], ['🫸', 'Push whoever is in front of you'], ['🧎', 'Crouch (tap again to stand)'], ['😀', 'Emotes'], ['💬', 'Chat'], ['Red button', 'Interact with what is nearby']]
+  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['C (hold)', 'Crouch'], ['1-9', 'Emotes (bottom right). Hug holds your arms open until someone presses E to hug you'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
 const KEYS = /^(WASD|Space|E|F|G|H|M|T|Enter|Esc|Shift)$/;
 $('helpTbl').innerHTML = helpRows.map(r => `<tr><td>${isTouch ? r[0] : r[0].split(' ').map(k => KEYS.test(k) ? `<kbd>${k}</kbd>` : k).join(' ')}</td><td>${r[1]}</td></tr>`).join('');
 $('helpBtn').onclick = () => { $('help').hidden = !$('help').hidden; };
@@ -1111,7 +1114,7 @@ const EMOTES = [
   { id: 'wave', name: 'Wave', icon: '👋', dur: 2.4 },
   { id: 'dance', name: 'Dance', icon: '💃', dur: 0 },
   { id: 'cheer', name: 'Cheer', icon: '🙌', dur: 2.4 },
-  { id: 'hug', name: 'Hug', icon: '🤗', dur: 3 },
+  { id: 'hug', name: 'Hug', icon: '🤗', dur: 0 },
   { id: 'sit', name: 'Sit', icon: '🪑', dur: 0 },
   { id: 'sleep', name: 'Sleep', icon: '😴', dur: 0 },
   { id: 'hoho', name: 'Ho-ho-ho', icon: '🎅', dur: 2.6 },
@@ -1120,6 +1123,7 @@ const EMOTES = [
 ];
 const EMO = Object.fromEntries(EMOTES.map(e => [e.id, e]));
 EMO.push = { id: 'push', name: 'Push', icon: '', dur: 0.55 };
+EMO.hugging = { id: 'hugging', name: 'Hugging', icon: '', dur: 3.4 };
 const EMO_CLIP = { sit: 'sit', hoho: 'emote-yes', snowball: 'attack-melee-right' };
 
 function setAction(u, name) {
@@ -1158,9 +1162,19 @@ function animateChar(u, s, dt, t) {
     u.legL.rotation.x = Math.max(0, Math.sin(d)) * 0.5; u.legR.rotation.x = Math.max(0, -Math.sin(d)) * 0.5;
     u.head.rotation.z = Math.sin(d + 1) * 0.15;
   }
-  else if (e === 'hug') { u.armL.rotation.set(-1.45, 0, 0.35); u.armR.rotation.set(-1.45, 0, -0.35); }
+  else if (e === 'hug') { const w = Math.sin(et * 3) * 0.08; u.armL.rotation.set(-1.15 + w, 0, -0.65); u.armR.rotation.set(-1.15 + w, 0, 0.65); u.head.rotation.z = Math.sin(et * 1.5) * 0.06; } // open arms, waiting
+  else if (e === 'hugging') { // arms wrapped around each other, swaying a little
+    const k = Math.min(1, et / 0.35), sw = Math.sin(et * 2.4) * 0.07;
+    u.armL.rotation.set(-1.5 * k, 0, 0.6 * k); u.armR.rotation.set(-1.5 * k, 0, -0.6 * k);
+    u.torso.rotation.x = 0.12 * k; u.root.rotation.z = sw * k; u.head.rotation.z = 0.18 * k; u.head.rotation.y = 0.25 * k;
+  }
   else if (e === 'salute') { u.armR.rotation.set(-2.35, 0, -0.25); }
   else if (e === 'sleep') { u.root.rotation.x = -Math.PI / 2; u.root.position.y += 0.32; u.root.position.z += 0.3; u.head.rotation.y = 0.35; } // lie flat on your back
+  if (s.crouch && !s.air && !e) { // squat low; little shuffling steps when moving
+    const sw = moving ? Math.sin(t * 10) * 0.3 : 0;
+    u.root.position.y -= 0.5; u.legL.rotation.x = -1.1 + sw; u.legR.rotation.x = -1.1 - sw;
+    u.torso.rotation.x = 0.28; u.head.rotation.x = -0.2; u.armL.rotation.x = -0.55 - sw * 0.5; u.armR.rotation.x = -0.55 + sw * 0.5;
+  }
   if (s.air) { u.armL.rotation.z = -0.6; u.armR.rotation.z = 0.6; u.legL.rotation.x = -0.3; u.legR.rotation.x = 0.2; }
   if (s.stumble > 0) { u.root.rotation.x = -Math.sin(s.stumble * 9) * 0.35 * s.stumble; u.armL.rotation.z = -1.2 * s.stumble; u.armR.rotation.z = 1.2 * s.stumble; }
   if (s.wobble > 0) u.root.rotation.z += Math.sin(t * 14) * 0.12 * s.wobble;
@@ -1266,7 +1280,7 @@ function spawnBall(from, ox, oy, oz, dx, dy, dz) {
 /* ---------- input ---------- */
 const keys = {};
 let yaw = 0, pitch = 0.16, dist = 7.5, camDist = 7.5;
-let entered = false, making = false, jumpQueued = false;
+let entered = false, making = false, jumpQueued = false, crouchToggle = false;
 const typing = () => document.activeElement === $('chatIn') || document.activeElement === $('nameIn');
 addEventListener('keydown', e => {
   if (!entered || typing() || document.activeElement === $('quoteIn')) return;
@@ -1351,6 +1365,7 @@ if (isTouch) {
   tap('jumpBtn', () => { jumpQueued = true; });
   tap('actBtn', () => interact());
   tap('pushBtn', () => doPush());
+  tap('crouchBtn', () => { crouchToggle = !crouchToggle; $('crouchBtn').setAttribute('aria-pressed', crouchToggle); });
   tap('emoBtn', () => toggleEmotes());
   tap('chatBtn', () => openChat());
 }
@@ -1393,6 +1408,19 @@ function throwBall() {
   spawnBall(myId, ...o, ...v);
   net.send('ball', { id: myId, o, v });
 }
+function hugTarget(p) {
+  if (P.emote === 'hugging' || P.emote === 'hug') return null;
+  let best = null, bd = 2.4;
+  for (const [id, r] of remotes) { const d = Math.hypot(r.cur.x - p.x, r.cur.z - p.z); if (r.emote === 'hug' && d < bd && Math.abs(r.cur.y - p.y) < 1) { best = id; bd = d; } }
+  return best;
+}
+function acceptHug() {
+  const id = hugTarget(P.pos), r = id && remotes.get(id); if (!r) return;
+  const f = r.face; // step in front of them, facing them
+  P.pos.set(r.cur.x + Math.sin(f) * 0.85, r.cur.y, r.cur.z + Math.cos(f) * 0.85); P.face = f + Math.PI; P.kx = P.kz = 0;
+  P.emote = 'hugging'; P.et = clock.elapsedTime; netDirty = true;
+  net.send('hug', { to: id, from: myId }); sfx('bells');
+}
 function doPush() {
   let best = null, bd = 1.8;
   const fx = Math.sin(P.face), fz = Math.cos(P.face);
@@ -1401,13 +1429,14 @@ function doPush() {
     if (d < bd && (dx * fx + dz * fz) / (d || 1) > 0.2 && Math.abs(r.cur.y - P.pos.y) < 1.5) { best = id; bd = d; }
   }
   P.emote = 'push'; P.et = clock.elapsedTime; netDirty = true;
-  if (!best) { toast('Nobody in front of you to push'); return; }
+  if (!best) return;
   net.send('push', { to: best, from: myId, dx: fx, dz: fz });
 }
 
 /* ---------- interactions ---------- */
 let near = null;
 const spots = [
+  { id: 'hug', test: p => !!hugTarget(p), label: 'Hug', pc: 'Press E to hug them', act: () => acceptHug() },
   { id: 'seat', test: p => !!nearSeat(p), label: 'Sit', pc: 'Press E to sit down', act: () => { const b = nearSeat(P.pos); if (b) sitOnSeat(b); } },
   { id: 'train', test: p => !!nearCar(p), label: 'Ride', pc: 'Press E to sit on the train', act: () => { const c = nearCar(P.pos); if (c) sitOnTrain(c); } },
   { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: 'Press E to decorate the tree', act: () => enterDecorate() },
@@ -1516,7 +1545,7 @@ function joinRoom() {
     const first = r.last === 0;
     const now = performance.now(), st = +p.t || now;
     const snap = { t: st, x: +p.x || 0, y: +p.y || 0, z: +p.z || 0, f: +p.f || 0 };
-    r.air = !!p.a;
+    r.air = !!p.a; r.crouch = !!p.c;
     // estimate the clock gap between us; tracking the smallest gap filters out network jitter
     const o = now - st;
     r.offset = r.offset === null ? o : Math.min(o, r.offset + 3);
@@ -1537,6 +1566,7 @@ function joinRoom() {
     r.last = performance.now();
   });
   channel.on('broadcast', { event: 'lights' }, ({ payload: p }) => { if (p && +p.t > lightsT) { setLights(p.on, +p.t, false); retrack(); } });
+  channel.on('broadcast', { event: 'hug' }, ({ payload: p }) => { if (p && p.to === myId && P.emote === 'hug') { P.emote = 'hugging'; P.et = clock.elapsedTime; netDirty = true; sfx('bells'); } });
   channel.on('broadcast', { event: 'chat' }, ({ payload: p }) => {
     const r = p && remotes.get(p.id); if (!r) return;
     showBubble(r, String(p.text || '').slice(0, 80)); sfx('pop');
@@ -1561,7 +1591,7 @@ function retrack() { if (channel) channel.track({ name: myName, look: myLook, li
 function sendState(now) {
   if (!channel) return;
   if ((netDirty && now - lastSend > SEND_MS) || now - lastBeat > 4000) {
-    net.send('st', { id: myId, t: Math.round(now), x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), a: !P.ground ? 1 : 0, e: P.emote || '', et: +P.et.toFixed(2) });
+    net.send('st', { id: myId, t: Math.round(now), x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), a: !P.ground ? 1 : 0, c: P.crouch ? 1 : 0, e: P.emote || '', et: +P.et.toFixed(2) });
     lastSend = now; lastBeat = now; netDirty = false;
   }
 }
@@ -2152,7 +2182,9 @@ function step() {
     if (joy.id !== null) { mx += joy.x; mz += joy.y; }
   }
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
-  const run = keys.shift ? 1.6 : 1, sp = 5.5 * run;
+  const crouch = (keys.c || crouchToggle) && !P.seated && entered && !deco.on;
+  if (crouch !== P.crouch) { P.crouch = crouch; netDirty = true; }
+  const run = keys.shift && !crouch ? 1.6 : 1, sp = 5.5 * run * (crouch ? 0.45 : 1);
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const vx = (rx * mx - fx * mz) * sp, vz = (rz * mx - fz * mz) * sp;
   // ride whoever I'm standing on
@@ -2199,7 +2231,7 @@ function step() {
   if (P.ground && mvMag > 0.05) P.walk += dt * 10 * run * mvMag; else P.walk *= 0.85;
   if (Math.abs(P.pos.x - lastSent.x) + Math.abs(P.pos.z - lastSent.z) + Math.abs(P.pos.y - lastSent.y) > 0.05 || Math.abs(P.face - lastSent.f) > 0.05) { netDirty = true; lastSent = { x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.face }; }
   player.position.copy(P.pos); player.rotation.y = P.face;
-  animateChar(player.userData, { move: P.move, run: !!keys.shift && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated }, dt, t);
+  animateChar(player.userData, { move: P.move, run: !!keys.shift && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated, crouch: P.crouch }, dt, t);
   player.userData.tag.visible = !making;
   if (entered) sendState(now);
   // footsteps
@@ -2218,7 +2250,7 @@ function step() {
     if (r.move > 0.05 && !r.air) r.walk += dt * 10 * r.move; else r.walk *= 0.85;
     if (r.emote && EMO[r.emote].dur > 0 && t - r.et > EMO[r.emote].dur) r.emote = null;
     r.g.position.copy(r.cur); r.g.rotation.y = r.face;
-    animateChar(r.g.userData, { move: r.move > 0.15 ? r.move : 0, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0, floorSit: r.cur.y < 0.15 }, dt, t);
+    animateChar(r.g.userData, { move: r.move > 0.15 ? r.move : 0, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0, floorSit: r.cur.y < 0.15, crouch: r.crouch }, dt, t);
     if (r.move > 0.15 && !r.air) { r.stepT = (r.stepT || 0) - dt; if (r.stepT <= 0) { const [v, pan] = spatial(r.cur, 14); stepSound(0.012 * v, pan, spd > 7); r.stepT = spd > 7 ? 0.28 : 0.4; } } else r.stepT = 0.06;
     if (r.bubble && now > r.bubble.until) { disposeSprite(r.bubble.s); r.bubble = null; }
     if (now - r.last > 20000 && r.last) { /* stale: presence will clean up */ }
