@@ -548,10 +548,32 @@ function windowAt(x, y, z, ry) {
 }
 function doorAt(x, z, ry) {
   const grp = new T.Group(); grp.position.set(x, 0, z); grp.rotation.y = ry; scene.add(grp);
-  const slab = new T.Mesh(new T.BoxGeometry(2.0, 2.9, 0.14), doorMat); slab.position.set(0, 1.45, -0.2); slab.castShadow = true; grp.add(slab);
+  // rustic plank door: five boards, a Z brace on this side, black iron strap hinges, a ring pull and a little window
+  const boardC = [0x6b4126, 0x5e3920, 0x734729, 0x623c22, 0x6f4427], iron = std({ color: 0x1c1a19, metalness: 0.7, roughness: 0.45 });
+  const grain = canvasTex(64, 256, (g, w, h) => { g.fillStyle = '#fff'; g.fillRect(0, 0, w, h); for (let i = 0; i < 26; i++) { g.strokeStyle = `rgba(60,35,15,${0.12 + Math.random() * 0.2})`; g.lineWidth = 1 + Math.random() * 2; const x = Math.random() * w; g.beginPath(); g.moveTo(x, 0); for (let y = 0; y <= h; y += 16) g.lineTo(x + Math.sin(y * 0.04 + i) * 2, y); g.stroke(); } });
+  boardC.forEach((c, i) => {
+    const bw = 0.39, bx = -0.8 + i * 0.4;
+    const top = new T.Mesh(new T.BoxGeometry(bw, 0.55, 0.12), std({ map: grain, color: c, roughness: 0.8 })); top.position.set(bx, 2.62, -0.2); grp.add(top);
+    if (i === 0 || i === 4) { const side = new T.Mesh(new T.BoxGeometry(bw, 0.5, 0.12), top.material); side.position.set(bx, 2.1, -0.2); grp.add(side); }
+    const low = new T.Mesh(new T.BoxGeometry(bw, 1.85, 0.12), top.material); low.position.set(bx, 0.925, -0.2); low.castShadow = true; grp.add(low);
+  });
+  // the little window between the boards
+  { const pane = new T.Mesh(new T.PlaneGeometry(1.22, 0.5), viewMat); pane.position.set(0, 2.1, -0.24); grp.add(pane);
+    for (const [w, h, px, py] of [[1.3, 0.07, 0, 2.36], [1.3, 0.07, 0, 1.84], [0.06, 0.5, 0, 2.1], [0.06, 0.5, -0.4, 2.1], [0.06, 0.5, 0.4, 2.1]]) { const b = new T.Mesh(new T.BoxGeometry(w, h, 0.08), iron); b.position.set(px, py, -0.18); grp.add(b); } }
+  // Z brace (two rails and a diagonal) on the inside face
+  const brace = std({ map: grain, color: 0x553219, roughness: 0.8 });
+  for (const y of [0.45, 1.6]) { const r = new T.Mesh(new T.BoxGeometry(1.9, 0.22, 0.07), brace); r.position.set(0, y, -0.11); grp.add(r); }
+  { const d = new T.Mesh(new T.BoxGeometry(0.2, Math.hypot(1.6, 1.15), 0.06), brace); d.position.set(0, 1.025, -0.115); d.rotation.z = Math.atan2(1.6, 1.15); grp.add(d); }
+  // strap hinges with rivets
+  for (const y of [0.45, 1.6]) {
+    const st = new T.Mesh(new T.BoxGeometry(0.95, 0.1, 0.03), iron); st.position.set(-0.55, y, -0.065); grp.add(st);
+    for (const rx of [-0.9, -0.6, -0.3]) { const rv = new T.Mesh(new T.SphereGeometry(0.025, 6, 4), iron); rv.position.set(rx, y, -0.05); grp.add(rv); }
+  }
+  // ring pull on a round back plate
+  { const plate = new T.Mesh(new T.CylinderGeometry(0.1, 0.1, 0.03, 16), iron); plate.rotation.x = Math.PI / 2; plate.position.set(0.68, 1.15, -0.06); grp.add(plate);
+    const ring = new T.Mesh(new T.TorusGeometry(0.11, 0.02, 8, 20), iron); ring.position.set(0.68, 1.04, -0.03); grp.add(ring); }
   for (const [w, h, px, py] of [[2.4, 0.2, 0, 3.0], [0.2, 3.0, -1.1, 1.5], [0.2, 3.0, 1.1, 1.5]]) { const b = new T.Mesh(new T.BoxGeometry(w, h, 0.6), frameMat); b.position.set(px, py, -0.07); grp.add(b); }
-  const knob = new T.Mesh(new T.SphereGeometry(0.09, 12, 8), std({ color: 0xf2c14e, metalness: 0.8, roughness: 0.3 })); knob.position.set(0.7, 1.35, -0.09); grp.add(knob);
-  place(HM('wreath-decorated'), 0, 1.9, -0.08, 0, 1.3, { parent: grp });
+  place(HM('wreath-decorated'), 0, 1.0, -0.02, 0, 1.2, { parent: grp });
 }
 // Round stacked logs, built in code. Each wall's logs sit so their fronts line up with the old wall face,
 // with light chinking in the seams. Walls along x and along z are offset half a log, like a real notched cabin.
@@ -625,7 +647,30 @@ wallRun('z', RX, Math.PI / 2, 7, -RZ, (i, r) => (r === 1 && (i === 1 || i === 5)
   }
 }
 // floor
-{ const fm = []; for (let i = 0; i < 8; i++) for (let j = 0; j < 7; j++) fm.push(mat4(-RX + S / 2 + i * S, -0.24, -RZ + S / 2 + j * S, 0, S)); tiles(HM('floor-wood'), fm); }
+{
+  // wide dark walnut planks, staggered, each a slightly different shade, with knots and nail heads
+  const PX = 85, W2 = RX * 2, D2 = RZ * 2, plankW = 0.55;
+  const ftex = canvasTex(Math.round(W2 * PX), Math.round(D2 * PX), (g, w, h) => {
+    g.fillStyle = '#1e120a'; g.fillRect(0, 0, w, h);
+    const rows = Math.ceil(D2 / plankW); let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+    for (let r = 0; r < rows; r++) {
+      const y = r * plankW * PX, ph = plankW * PX - 3; let x = -rnd() * 3 * PX;
+      while (x < w) {
+        const len = (2.2 + rnd() * 3) * PX, v = rnd();
+        const base = [[92, 58, 34], [84, 52, 30], [100, 64, 38], [78, 48, 28], [96, 60, 35]][Math.floor(v * 5)], k = 0.9 + rnd() * 0.2;
+        g.fillStyle = `rgb(${base[0] * k | 0},${base[1] * k | 0},${base[2] * k | 0})`; g.fillRect(x + 2, y + 1.5, len - 4, ph);
+        for (let i = 0; i < 9; i++) { const gy = y + 3 + rnd() * (ph - 4); g.strokeStyle = `rgba(30,16,6,${0.15 + rnd() * 0.25})`; g.lineWidth = 1 + rnd() * 1.5; g.beginPath(); g.moveTo(x + 2, gy); for (let gx = 0; gx < len - 4; gx += 20) g.lineTo(x + 2 + gx, gy + Math.sin(gx * 0.03 + i) * 1.5); g.stroke(); }
+        if (rnd() < 0.35) { const kx = x + len * (0.2 + rnd() * 0.6), ky = y + ph * (0.3 + rnd() * 0.4); g.fillStyle = 'rgba(35,18,8,.7)'; g.beginPath(); g.ellipse(kx, ky, 6 + rnd() * 6, 3 + rnd() * 2, 0, 0, 7); g.fill(); }
+        g.fillStyle = '#1a1410'; for (const nx of [x + 10, x + len - 12]) for (const ny of [y + ph * 0.28, y + ph * 0.72]) { g.beginPath(); g.arc(nx, ny, 2, 0, 7); g.fill(); }
+        // a soft highlight along the top edge of each board
+        g.fillStyle = 'rgba(255,220,170,.06)'; g.fillRect(x + 2, y + 1.5, len - 4, 3);
+        x += len;
+      }
+    }
+  });
+  const floor = new T.Mesh(new T.PlaneGeometry(W2, D2), std({ map: ftex, roughness: 0.62, metalness: 0.05 }));
+  floor.rotation.x = -Math.PI / 2; floor.position.y = 0; floor.receiveShadow = true; scene.add(floor);
+}
 // ceiling and beams
 const wainMat = std({ color: 0x3b2417, roughness: 0.7 });
 { const ceil = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2), std({ color: 0x4a2c18, roughness: 1 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = RH; scene.add(ceil); }
