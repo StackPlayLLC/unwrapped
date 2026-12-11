@@ -633,12 +633,12 @@ function surfR(a, y0, y1, wa) {
 function hangSpot(p, half, depth, wide, saved, taken) {
   const cand = [];
   if (saved != null && TREE_ANCHORS[saved]) { const a = TREE_ANCHORS[saved]; cand.push([-1, a, a.y - p.y, saved]); }
-  TREE_ANCHORS.forEach((a, ai) => { const dy = a.y - p.y; if (dy < -0.3 || dy > 1.1) return; cand.push([Math.hypot(a.x - p.x, a.z - p.z) + Math.max(0, -dy) * 2 + dy * 0.2, a, dy, ai]); });
+  TREE_ANCHORS.forEach((a, ai) => { const dy = a.y - p.y; if (dy < -0.3 || dy > 1.1) return; cand.push([Math.hypot(a.x - p.x, a.z - p.z) + Math.max(0, -dy) * 2 + dy * 0.6, a, dy, ai]); });
   cand.sort((x, y) => x[0] - y[0]);
   let best = null;
   for (let i = 0; i < Math.min(40, cand.length); i++) {
     const [, a, dy, ai] = cand[i], rA = Math.hypot(a.x, a.z), ang = Math.atan2(a.z, a.x);
-    const L = Math.max(0.08, Math.min(0.55, dy)), bot = a.y - L - half * 2;
+    const L = Math.max(0.08, Math.min(0.32, dy)), bot = a.y - L - half * 2;
     if (bot < 0.4) continue;
     if (surfR(ang, a.y - L * 0.6, a.y - 0.1, 0.02) > rA - 0.03) continue;                   // the thread leaves the branch through open air
     // if the branches below are in the way, the ornament rests out in front of them and the thread tilts a little
