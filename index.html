@@ -121,7 +121,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: gifts 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: gifts 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -2353,9 +2353,10 @@ function openGifts(view) {
   giftsOpen = true; giftView = view || { tab: 'list' };
   if (document.pointerLockElement) document.exitPointerLock();
   for (const k in keys) keys[k] = false;
+  $('emotes').hidden = true; $('touch').hidden = true;
   $('gifts').hidden = false; renderGifts(); loadGiftProfiles().then(renderGifts);
 }
-function closeGifts() { giftsOpen = false; $('gifts').hidden = true; wrapForm = null; canvas.focus(); }
+function closeGifts() { giftsOpen = false; $('gifts').hidden = true; wrapForm = null; if (!deco.on) { if (isTouch) $('touch').hidden = false; else $('emotes').hidden = !emotesShown; } canvas.focus(); }
 function refreshGiftUI() { if (giftsOpen) renderGifts(); }
 function renderGifts() {
   const el = $('gifts'); if (!el || el.hidden) return;
