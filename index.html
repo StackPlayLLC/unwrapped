@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: cozy 2</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -448,9 +448,10 @@ const camera = new T.PerspectiveCamera(60, 1, 0.1, 200);
 const RX = 12, RZ = 10.5, RH = 15;
 
 // Lights
-scene.add(new T.HemisphereLight(0xfff1dc, 0x2a1a10, 0.26));
-scene.add(new T.AmbientLight(0xffd9a8, 0.05));
-const spot = new T.SpotLight(0xffe2b0, 0.38, 40, Math.PI / 3.2, 0.5, 1.2);
+// Only real light sources light the room. The ceiling lanterns (and the soft fill that comes with them) go on and off with the switch by the door.
+const hemi = new T.HemisphereLight(0xfff1dc, 0x2a1a10, 0.2); scene.add(hemi);
+scene.add(new T.AmbientLight(0xffd9a8, 0.025));
+const spot = new T.SpotLight(0xffe2b0, 0.3, 40, Math.PI / 3.2, 0.5, 1.2);
 spot.position.set(0, RH - 0.3, 3); spot.target.position.set(0, 0, -1);
 spot.castShadow = !isTouch; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0008;
 scene.add(spot, spot.target);
@@ -685,6 +686,41 @@ wallRun('z', RX, Math.PI / 2, 7, -RZ, (i, r) => (r === 1 && (i === 1 || i === 5)
 const wainMat = std({ color: 0x3b2417, roughness: 0.7 });
 { const ceil = new T.Mesh(new T.PlaneGeometry(RX * 2, RZ * 2), std({ color: 0x4a2c18, roughness: 1 })); ceil.rotation.x = Math.PI / 2; ceil.position.y = RH; scene.add(ceil); }
 for (let i = -2; i <= 2; i++) { const b = new T.Mesh(new T.BoxGeometry(0.6, 0.6, RZ * 2), wainMat); b.position.set(i * 5, RH - 0.3, 0); scene.add(b); }
+// Hanging iron lanterns
+const lanterns = [];
+{
+  const iron = std({ color: 0x1d1a17, metalness: 0.6, roughness: 0.5 });
+  const glassOn = new T.MeshStandardMaterial({ color: 0xffe0a8, emissive: 0xffb760, emissiveIntensity: 1.1, roughness: 0.3 });
+  const glassOff = new T.MeshStandardMaterial({ color: 0x3a3226, roughness: 0.2, metalness: 0.2 });
+  for (const [x, z] of [[-5, -5], [5, -5], [-5, 5.5], [5, 5.5]]) {
+    const g = new T.Group(); g.position.set(x, 10.8, z); scene.add(g);
+    const chain = new T.Mesh(new T.CylinderGeometry(0.035, 0.035, RH - 0.6 - 11.6, 6), iron); chain.position.y = (RH - 0.6 - 11.6) / 2 + 0.8; g.add(chain);
+    const cap = new T.Mesh(new T.ConeGeometry(0.5, 0.35, 4), iron); cap.rotation.y = Math.PI / 4; cap.position.y = 0.62; g.add(cap);
+    const ringTop = new T.Mesh(new T.TorusGeometry(0.09, 0.025, 6, 12), iron); ringTop.position.y = 0.85; g.add(ringTop);
+    const base = new T.Mesh(new T.BoxGeometry(0.62, 0.08, 0.62), iron); base.position.y = -0.42; g.add(base);
+    const glass = new T.Mesh(new T.BoxGeometry(0.46, 0.8, 0.46), glassOn); g.add(glass);
+    for (const [cx, cz] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) { const post = new T.Mesh(new T.BoxGeometry(0.06, 0.9, 0.06), iron); post.position.set(cx * 0.25, 0, cz * 0.25); g.add(post); }
+    const light = new T.PointLight(0xffd29a, 0.75, 26, 1.3); light.position.y = -0.1; g.add(light);
+    lanterns.push({ glass, light, glassOn, glassOff });
+  }
+}
+// The switch by the door
+const SWITCH = new T.Vector3(-2.35, 1.6, RZ - 0.53);
+const switchLever = new T.Mesh(new T.BoxGeometry(0.06, 0.16, 0.08), std({ color: 0xc9a25a, metalness: 0.8, roughness: 0.3 }));
+{
+  const plate = new T.Mesh(new T.BoxGeometry(0.28, 0.42, 0.04), std({ color: 0x2a2018, metalness: 0.4, roughness: 0.5 }));
+  plate.position.copy(SWITCH); scene.add(plate);
+  switchLever.position.set(SWITCH.x, SWITCH.y, SWITCH.z - 0.05); scene.add(switchLever);
+}
+let lightsOn = true, lightsT = 0;
+function setLights(on, tStamp, share) {
+  lightsOn = !!on; lightsT = tStamp || Date.now();
+  for (const L of lanterns) { L.light.intensity = on ? 0.75 : 0; L.glass.material = on ? L.glassOn : L.glassOff; }
+  spot.intensity = on ? 0.3 : 0; hemi.intensity = on ? 0.2 : 0.05;
+  switchLever.rotation.x = on ? -0.45 : 0.45;
+  if (share) { net.send('lights', { on: lightsOn, t: lightsT }); retrack(); }
+}
+setLights(true, 0);
 // string lights along the top of every wall
 {
   const lm = [], y = RH - 1.4, inset = 0.35;
@@ -1315,7 +1351,8 @@ const spots = [
   { id: 'train', test: p => !!nearCar(p), label: 'Ride', pc: 'Press E to sit on the train', act: () => { const c = nearCar(P.pos); if (c) sitOnTrain(c); } },
   { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: 'Press E to decorate the tree', act: () => enterDecorate() },
   { id: 'fire', test: p => p.z < -RZ + 4 && Math.abs(p.x) < 3.5, label: 'Stockings', pc: 'Press E to check the stockings', msg: 'Stockings get names and notes in the gifts update.' },
-  { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 2, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
+  { id: 'lights', test: p => p.z > RZ - 2.5 && Math.abs(p.x - SWITCH.x) < 1, label: 'Lights', pc: 'Press E to flip the lights', act: () => { setLights(!lightsOn, Date.now(), true); sfx('pop'); } },
+  { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 1.4, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
 ];
 const standSpot = { id: 'stand', label: 'Stand up', pc: 'Press E to stand up', act: () => standUp() };
 function nearSeat(p) { if (P.seated) return null; return seats.find(b => { const [lx, lz] = obbLocal(b, p.x, p.z); return Math.abs(lx) < b.hx + 1.2 && Math.abs(lz) < b.hz + 1.2 && Math.abs(p.y - b.top) < 1.6; }) || null; }
@@ -1408,6 +1445,7 @@ function joinRoom() {
       const metas = st[id], meta = metas[metas.length - 1] || {};
       const r = remotes.get(id) || makeRemote(id, meta);
       r.name = String(meta.name || r.name).slice(0, 20); r.look = cleanLook(meta.look); buildRemote(r);
+      if (meta.lights && +meta.lights.t > lightsT) setLights(meta.lights.on, +meta.lights.t, false);
     }
     for (const id of [...remotes.keys()]) if (!ids.has(id)) dropRemote(id);
     updateWho();
@@ -1438,6 +1476,7 @@ function joinRoom() {
     }
     r.last = performance.now();
   });
+  channel.on('broadcast', { event: 'lights' }, ({ payload: p }) => { if (p && +p.t > lightsT) { setLights(p.on, +p.t, false); retrack(); } });
   channel.on('broadcast', { event: 'chat' }, ({ payload: p }) => {
     const r = p && remotes.get(p.id); if (!r) return;
     showBubble(r, String(p.text || '').slice(0, 80)); sfx('pop');
@@ -1455,10 +1494,10 @@ function joinRoom() {
   });
   hookDecorations(channel);
   channel.subscribe(async status => {
-    if (status === 'SUBSCRIBED') { await channel.track({ name: myName, look: myLook }); netDirty = true; }
+    if (status === 'SUBSCRIBED') { await channel.track({ name: myName, look: myLook, lights: { on: lightsOn, t: lightsT } }); netDirty = true; }
   });
 }
-function retrack() { if (channel) channel.track({ name: myName, look: myLook }).catch(() => {}); }
+function retrack() { if (channel) channel.track({ name: myName, look: myLook, lights: { on: lightsOn, t: lightsT } }).catch(() => {}); }
 function sendState(now) {
   if (!channel) return;
   if ((netDirty && now - lastSend > SEND_MS) || now - lastBeat > 4000) {
