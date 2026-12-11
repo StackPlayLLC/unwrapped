@@ -137,7 +137,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: snow 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: look 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -163,6 +163,7 @@ body.touch #emotes button span{font-size:22px;width:auto}
 #deco{left:50%;transform:translateX(-50%);bottom:12px;width:min(840px,calc(100vw - 24px));padding:10px 12px;z-index:16}
 #deco .dh{display:flex;align-items:center;gap:10px;margin-bottom:8px}
 #deco .dh b{color:var(--gold);font-size:15px;white-space:nowrap}
+#decoShow{left:50%;transform:translateX(-50%);bottom:14px;padding:8px 10px 8px 14px;display:flex;gap:8px;align-items:center;font-size:13px;z-index:16}#decoShow span{opacity:.8}
 #deco .dh span{flex:1;font-size:13px;opacity:.75;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #decoItems{display:flex;gap:6px;overflow-x:auto;padding-bottom:4px;scrollbar-width:thin}
 #decoItems button{flex:none;display:grid;place-items:center;gap:1px;min-width:74px;min-height:56px;border:1px solid rgba(246,241,231,.18);background:rgba(246,241,231,.07);border-radius:12px;font-size:12px;padding:4px 6px}
@@ -181,11 +182,12 @@ body.touch #emotes button span{font-size:22px;width:auto}
 #votes small{opacity:.65}
 </style>
 <div id="deco" class="chip" hidden>
-  <div class="dh"><b>Decorate the tree</b><span id="decoHint"></span><button id="decoDone" class="btn2">Done</button></div>
+  <div class="dh"><b>Decorate the tree</b><span id="decoHint"></span><button id="decoHide" class="btn2">Hide menu</button><button id="decoDone" class="btn2">Done</button></div>
   <div id="decoItems"></div>
   <div id="decoOpts"></div>
 </div>
 <div id="votes" class="chip" hidden></div>
+<div id="decoShow" class="chip" hidden><span>Just looking · drag or WASD to move around</span><button class="btn2" id="decoShowBtn">Show menu</button><button class="btn2" id="decoShowDone">Done</button></div>
 <div id="chatBox" class="chip" hidden>
   <input id="chatIn" maxlength="80" placeholder="Say something…" aria-label="Chat message" autocomplete="off">
   <button id="chatSend">Send</button>
@@ -2251,8 +2253,11 @@ function renderDecoUI() {
   const pp = $('photoPick'); if (pp) { pp.onclick = () => $('photoIn').click(); $('photoIn').onchange = e => { pickPhoto(e.target.files[0]); e.target.value = ''; }; }
   const q = $('quoteIn'); if (q) { q.addEventListener('input', () => { deco.text = q.value; }); q.addEventListener('keydown', e => e.stopPropagation()); }
   $('decoHint').textContent = it && it.path ? (isTouch ? 'Tap points along the tree, then Finish' : 'Click points along the tree, then Finish (Enter)')
-    : (isTouch ? 'Tap the tree to hang · drag to move around' : 'Click the tree to hang · drag or WASD to move around · scroll to zoom');
+    : (isTouch ? 'Tap the tree to hang · drag to move around' : 'Click the tree to hang · drag or WASD to move around · scroll to zoom · H hides this menu');
 }
+$('decoHide').onclick = () => setDecoMenu(false);
+$('decoShowBtn').onclick = () => setDecoMenu(true);
+$('decoShowDone').onclick = () => exitDecorate();
 $('decoItems').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]'); if (!b) return; const id = b.dataset.i;
   if (id === 'vote') { $('votes').hidden = !$('votes').hidden; tallyTopper(); }
@@ -2295,6 +2300,7 @@ function updatePathPreview(extra) {
 }
 const r2 = v => Math.round(v * 100) / 100;
 function decoClick(cx, cy) {
+  if (deco.look) return; // just looking: the menu is hidden, so clicks don't hang anything
   if (deco.removing) { const id = ornHit(cx, cy); if (id != null) deleteOrn(id); return; }
   const it = DECO_BY[deco.item];
   if (!it) { const id = ornHit(cx, cy); if (id != null) showOrnInfo(id); return; }
@@ -2855,16 +2861,21 @@ function enterDecorate() {
 }
 function exitDecorate() {
   deco.on = false; deco.path = []; updatePathPreview(); ghost.visible = false; ghostThread.visible = false;
-  $('deco').hidden = true; $('votes').hidden = true; $('music').hidden = false; $('giftBtn').hidden = false;
+  $('deco').hidden = true; $('votes').hidden = true; $('decoShow').hidden = true; deco.look = false; $('music').hidden = false; $('giftBtn').hidden = false;
   if (isTouch) $('touch').hidden = false; else $('emotes').hidden = !emotesShown;
   near = null; canvas.focus();
 }
+function setDecoMenu(show) {
+  deco.look = !show; $('deco').hidden = !show; $('decoShow').hidden = show; if (!show) { $('votes').hidden = true; ghost.visible = false; ghostThread.visible = false; deco.path = []; updatePathPreview(); }
+}
 function decoKey(k, e) {
+  if (k === 'h') { setDecoMenu(!!deco.look); return; }
   if (k === 'escape' || k === 'e') { exitDecorate(); return; }
   if (k === 'enter') { e.preventDefault(); finishPath(); return; }
   if (k === 'backspace') { deco.path.pop(); updatePathPreview(); renderDecoUI(); }
 }
 function decoHover(cx, cy) {
+  if (deco.look) return;
   const it = DECO_BY[deco.item];
   if (!it || deco.removing) { ghost.visible = false; return; }
   const p = treeHit(cx, cy);
