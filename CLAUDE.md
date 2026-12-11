@@ -7,20 +7,35 @@ The owner is not a programmer. Explain things in plain words, keep replies short
 ## Stack and hosting
 - Everything is in **`index.html`**: three.js r128 (cdnjs), GLTFLoader from three@0.128.0 (jsdelivr), supabase-js 2.45.4 UMD (jsdelivr). No build step.
 - Hosted on **GitHub Pages** from `main`, repo root: https://stackplayllc.github.io/unwrapped/ . A push takes about 70 s to go live, and Pages caches for about 10 min (Ctrl+F5).
-- Bump the **version label** in the help panel (`Version: decorate N`) on every visible change so the owner can confirm they have the new build.
+- Bump the **version label** in the help panel (`Version: <topic> N`, e.g. `Version: lights 8`) on every visible change so the owner can confirm they have the new build. Change only the label text; keep the `Version: ` prefix.
+- Before editing, `git pull` — work also happens from the claude.ai chat, which pushes straight to `main`.
 - Commits are authored as `StackPlayLLC <StackPlayLLC@users.noreply.github.com>`.
 
 ## Supabase
 - Project URL `https://hcghzalbdsodpzxsktai.supabase.co`. The publishable key in the code is meant to be public. Never ask for or commit the secret / service_role key or the Discord Client Secret (that one lives only in Supabase).
 - Discord OAuth. Site URL and redirect: `https://stackplayllc.github.io/unwrapped/`.
 - `supabase/setup.sql` has already been run. Tables: profiles, admins, ornaments (room, season, owner, kind, data jsonb), gifts, gift_contents (readable only by sender, or by recipient after `unlock_at(season)`), stocking_notes. Functions: is_admin, unlock_at, handle_new_user, open_gift. The owner is in `admins`.
-- Realtime channel `room:main`: presence plus broadcast events `st` (state), `chat`, `push`, `ball`. Also postgres_changes on `ornaments`. Remote players use snapshot interpolation (SEND_MS 150, INTERP_MS 320).
+- Realtime channel `room:main`: presence plus broadcast events `st` (state, incl. `c` crouch flag), `chat`, `push`, `ball`, `hug`, `lights`. Also postgres_changes on `ornaments`. Remote players use snapshot interpolation (SEND_MS 150, INTERP_MS 320).
 
 ## Dates and rules
 - Gifts unlock **Dec 23 at 7:00 PM Eastern**, and only the recipient can open theirs. Some people already shipped real gifts, so a gift can be a "real gift" card with a note.
 - The tree is up from **Thanksgiving to Jan 20**, then goes away. The room opens Thanksgiving with a bare tree that people decorate. There's no decoration limit.
 - Tree topper is chosen by vote (star, angel, bow, snowflake, candy cane). Most votes wins, star until anyone votes.
 - Music is a synced shuffle radio: everyone hears the same song at the same moment, worked out from the clock (`RADIO_EPOCH`). Space or M pauses it.
+
+## The room (look and lighting)
+- Cozy and dark on purpose: only real light sources light the room. Lights: fireplace (flicker driven by the fire video's brightness), two tree lights, topper glow, floor lamp, countdown sign, a faint blue light at each window, 4 ceiling lanterns, plus a very dim fill. Characters use MeshStandardMaterial with a ~0.26 emissive floor so they react to light but stay readable.
+- Ceiling lanterns + the soft fill go on/off with the switch right of the door (E). The room **starts with them off** for everyone who enters; flipping it broadcasts `lights` to whoever is there.
+- Walls are procedural round logs (`LOG_R`, `LOG_GAP`, instanced, dark chinking behind), cut around windows and the door. Floor is a canvas-drawn dark walnut plank texture. The door is a rustic plank door with a Z brace, iron hinges and a small window.
+- Furniture colors are overridden by material name in `FURN_COLORS` (cranberry fabric, dark cherry wood, dark iron). Colors are given in sRGB and converted with `convertSRGBToLinear()` — plain hex in `std({ color })` renders brighter than intended.
+- Fireplace: brick pillars + lintel around a recessed sooty firebox; the fire is `video/fireplace.mp4` (30 s seamless loop) on a plane at the back; fire sound `sfx/fireplace.mp3` comes from the same video (license unknown, see CREDITS.md).
+- String lights: wall strands drooping between hooks plus tree light strands. `animateLights()` runs retro patterns (pulse, chase, alternating pairs, twinkle; switches every 16 s) driven by beat detection on the music (`AnalyserNode` on the `audio` element, hooked once the AudioContext is running). Bulbs never go fully dark; quiet stretches get a fake beat. The owner liked the lively version — keep it reactive.
+- Tree strands cast real light through a fixed pool of 8 point lights (`treeGlow`, 4 sides x 2 heights) so shaders don't recompile.
+
+## Players
+- Emotes 1-9 (line icons, no emoji anywhere — the owner dislikes emoji). Hug holds open arms until moving; another player presses E (spot `hug`) to step in front and both play `hugging` (3.4 s). F pushes, works while walking. Hold C to crouch (phones: crouch button toggles): kneel when still, hunched sneak when moving, 45% speed.
+- Phones: floating joystick (touch anywhere lower-left), dead zone, push to edge to run; the red action button only shows when there's something to interact with.
+- Welcome screen: logo is split into layers (`assets/logo-text.png`, `logo-band.png`, `logo-bow.png`) so the ribbon can cinch the title; a sparkle/snowflake trail follows the cursor.
 
 ## Sound levels (owner tuned these, don't raise them)
 Fire 0.003 + 0.007·closeness, footsteps 0.015 (others 0.012·v), train whistle v·0.14 and follows the engine, "ho ho" 0.5.
@@ -37,7 +52,8 @@ Fire 0.003 + 0.007·closeness, footsteps 0.015 (others 0.012·v), train whistle 
 - To check syntax, pull the last `<script>` out to a file and run `node --check`.
 
 ## Decorations, in code terms
-- Decorate Mode is a free camera around the tree (A/D to orbit, W/S for height, scroll or pinch to zoom). Items: bauble, bell, star, candy cane, snowflake, gingerbread, quote tag (60 characters), ribbon and light strands (click points, Enter to finish). Right-click or 🗑️ removes your own; admins can remove anyone's.
+- Decorate Mode is a free camera around the tree (A/D to orbit, W/S for height, scroll or pinch to zoom). Items: bauble, bell, star, candy cane, snowflake, gingerbread, quote tag (60 characters), ribbon and light strands (click points, Enter to finish). Right-click or the Remove button removes your own; admins can remove anyone's.
+- Ornaments hang on gold threads from branch-tip anchor points (`TREE_ANCHORS`, `hangSpot()`, saved anchor index `data.a`); `POLAR`/`surfR()` is the tree's outline by angle and height, used for clearance and for strands.
 - The tree is built in code by `buildTree()`: 9 drooping, jagged low-poly tiers, deep forest green, lighter tips, light dusting of snow (owner's picks), top at `treeTop` 10.4. It uses a fixed random seed so everyone sees the same tree.
 - `TREE_PROF` is the tree's outline every 0.2 units of height. `buildTree()` measures it from the geometry when the page loads, so it stays right if the tree changes. `branchR()` uses it to keep ornaments and strands outside the branches.
 - Toppers get a glow halo, a point light and twinkling sparkles (`addMagic`, `animateTopper`).
