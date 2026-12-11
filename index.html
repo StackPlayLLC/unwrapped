@@ -630,17 +630,18 @@ function surfR(a, y0, y1, wa) {
   return y0 < 3.25 ? Math.max(r, 0.3) : r;
 }
 // where an ornament clicked at p hangs: the nearest branch spot above it with room for the string and the ornament
-function hangSpot(p, half, depth, wide) {
+function hangSpot(p, half, depth, wide, saved, taken) {
   const cand = [];
-  for (const a of TREE_ANCHORS) { const dy = a.y - p.y; if (dy < -0.3 || dy > 1.1) continue; cand.push([Math.hypot(a.x - p.x, a.z - p.z) + Math.max(0, -dy) * 2 + dy * 0.2, a, dy]); }
+  if (saved != null && TREE_ANCHORS[saved]) { const a = TREE_ANCHORS[saved]; cand.push([-1, a, a.y - p.y, saved]); }
+  TREE_ANCHORS.forEach((a, ai) => { const dy = a.y - p.y; if (dy < -0.3 || dy > 1.1 || (taken && taken.has(ai))) return; cand.push([Math.hypot(a.x - p.x, a.z - p.z) + Math.max(0, -dy) * 2 + dy * 0.2, a, dy, ai]); });
   cand.sort((x, y) => x[0] - y[0]);
   for (let i = 0; i < Math.min(30, cand.length); i++) {
-    const [, a, dy] = cand[i], rA = Math.hypot(a.x, a.z), ang = Math.atan2(a.z, a.x);
+    const [, a, dy, ai] = cand[i], rA = Math.hypot(a.x, a.z), ang = Math.atan2(a.z, a.x);
     const L = Math.max(0.08, Math.min(0.55, dy)), bot = a.y - L - half * 2;
     if (bot < 0.4) continue;
     if (surfR(ang, a.y - L, a.y - 0.08, 0.02) > rA - 0.03) continue;                       // the string runs through open air
     if (surfR(ang, bot, a.y - L, (wide + 0.04) / rA) > rA - depth * 0.7) continue;          // and so does the ornament
-    return { a, L };
+    return { a, L, ai };
   }
   return null;
 }
@@ -1379,7 +1380,9 @@ const votes = new Map(); // owner -> { id, choice }
 let isAdmin = false, treeModel = treeBuilt;
 const SEASON = treeSeason().season;
 const ornGroup = new T.Group(); tree.add(ornGroup);
-const threadMat = new T.LineBasicMaterial({ color: 0xe8d9a8, transparent: true, opacity: 0.85 });
+const threadMat = new T.MeshStandardMaterial({ color: 0xf2d27a, metalness: 0.6, roughness: 0.35, emissive: 0x3a2a08 });
+const threadGeo = new T.CylinderGeometry(0.012, 0.012, 1, 5); threadGeo.translate(0, -0.5, 0);
+function takenAnchors() { const s = new Set(); for (const o of ornGroup.children) if (o.userData.anchor != null) s.add(o.userData.anchor); return s; }
 function swayOrnaments() { for (const o of ornGroup.children) if (o.userData.sway != null) { const ph = o.userData.sway; o.rotation.x = 0.04 * Math.sin(t * 1.3 + ph); o.rotation.z = 0.03 * Math.sin(t * 0.9 + ph * 1.7); } }
 
 function starShape(R, r) { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } return s; }
@@ -1458,13 +1461,13 @@ async function makeOrn(kind, d) {
   const at = new T.Vector3(p[0] || 0, p[1] || 0, p[2] || 0);
   const box = new T.Box3().setFromObject(o), half = Math.max(0.1, (box.max.y - box.min.y) / 2);
   const depth = Math.max(Math.abs(box.min.z), Math.abs(box.max.z)) + 0.03, wide = Math.max(Math.abs(box.min.x), Math.abs(box.max.x));
-  const spot = hangSpot(at, half, depth, wide);
+  const spot = hangSpot(at, half, depth, wide, Number.isInteger(d.a) ? d.a : null);
   if (spot) {
     // hang it: the group sits on the branch, the ornament dangles below on a thin thread
     const body = new T.Group(); while (o.children.length) body.add(o.children[0]);
     body.position.y = -spot.L - box.max.y; o.add(body);
-    const th = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(0, 0.02, 0), new T.Vector3(0, -spot.L, 0)]), threadMat); th.userData.ownGeo = true; o.add(th);
-    o.position.copy(spot.a); o.userData.sway = Math.random() * 6.28;
+    const th = new T.Mesh(threadGeo, threadMat); th.scale.y = spot.L + 0.04; th.position.y = 0.02; o.add(th);
+    o.position.copy(spot.a); o.userData.sway = Math.random() * 6.28; o.userData.anchor = spot.ai;
   } else {
     o.position.copy(at);
     const l = Math.hypot(at.x, at.z) || 1, need = surfR(Math.atan2(at.z, at.x), at.y - half, at.y + half, 0.1) + depth;
@@ -1737,6 +1740,7 @@ function decoClick(cx, cy) {
   if (it.path) { deco.path.push(p); updatePathPreview(); if (deco.path.length >= 40) finishPath(); else renderDecoUI(); sfx('pop'); return; }
   if (it.text && !deco.text.trim()) { toast('Type your quote first'); const q = $('quoteIn'); if (q) q.focus(); return; }
   const data = { p: [r2(p.x), r2(p.y), r2(p.z)], c: deco.color, v: deco.variant };
+  const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors()); if (sp) data.a = sp.ai;
   if (it.text) data.text = deco.text.trim().slice(0, 60);
   saveOrn(it.id, data); sfx('pop');
 }
@@ -1784,7 +1788,7 @@ function decoHover(cx, cy) {
   if (!it || deco.removing) { ghost.visible = false; return; }
   const p = treeHit(cx, cy);
   ghost.visible = !!p && !it.path; ghostThread.visible = false;
-  if (p && !it.path) { const sp = hangSpot(p, 0.22, 0.22, 0.2);
+  if (p && !it.path) { const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors());
     if (sp) { ghost.position.copy(sp.a); ghost.position.y -= sp.L + 0.2; ghostThread.position.copy(sp.a); ghostThread.scale.y = sp.L; ghostThread.visible = true; } else ghost.position.copy(p); }
   if (it.path && deco.path.length) updatePathPreview(p);
 }
