@@ -83,7 +83,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: decorate 2</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: decorate 3</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -1371,7 +1371,7 @@ async function makeOrn(kind, d) {
   o.traverse(m => { if (m.isMesh) m.castShadow = !isTouch; });
   return o;
 }
-function disposeOrn(obj) { obj.traverse(m => { if (m.userData.own || m.userData.ownGeo) { m.geometry.dispose(); if (m.userData.own) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } } }); obj.parent && obj.parent.remove(obj); }
+function disposeOrn(obj) { obj.traverse(m => { if (m.isSprite && m.userData.fx) { m.material.dispose(); return; } if (m.userData.ownMat) { m.material.dispose(); m.geometry.dispose(); return; } if (m.userData.own || m.userData.ownGeo) { m.geometry.dispose(); if (m.userData.own) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } } }); obj.parent && obj.parent.remove(obj); }
 function addOrnRow(row) {
   if (ornaments.has(row.id)) return;
   ornaments.set(row.id, { row, obj: null });
@@ -1421,21 +1421,120 @@ async function deleteOrn(id) {
 
 /* topper: the most-voted choice wins, a star until anyone votes */
 let topperObj = null, topperId = null;
-async function buildTopper(id) {
+// a flat ribbon strip swept along points; wdir(i,tangent) gives the width direction; notch cuts a V into the end
+function bandGeo(pts, width, wdir, notch) {
+  const pos = [], idx = [], n = pts.length;
+  for (let i = 0; i < n; i++) {
+    const tg = pts[Math.min(n - 1, i + 1)].clone().sub(pts[Math.max(0, i - 1)]).normalize();
+    const w = wdir(i / (n - 1), tg).normalize().multiplyScalar(width / 2);
+    const p = pts[i], back = (notch && i === n - 1) ? tg.clone().multiplyScalar(-notch) : new T.Vector3();
+    pos.push(p.x - w.x, p.y - w.y, p.z - w.z, p.x + back.x, p.y + back.y, p.z + back.z, p.x + w.x, p.y + w.y, p.z + w.z);
+    if (i) for (let k = 0; k < 2; k++) { const a = (i - 1) * 3 + k, b = i * 3 + k; idx.push(a, b, a + 1, b, b + 1, a + 1); }
+  }
+  const g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
+}
+function bowTopper() {
   const g = new T.Group();
+  const satin = new T.MeshStandardMaterial({ color: 0xd8202e, roughness: 0.32, metalness: 0.25, emissive: 0x6a0410, side: T.DoubleSide });
+  const gold = new T.MeshStandardMaterial({ color: 0xffd36a, roughness: 0.25, metalness: 0.8, emissive: 0x8a5a10, side: T.DoubleSide });
+  const Z = new T.Vector3(0, 0, 1);
+  const add = (geo, mat) => { const m = new T.Mesh(geo, mat); m.userData.ownGeo = true; g.add(m); return m; };
+  // two big loops and two small inner loops, pinched at the knot and puffing out at the far end
+  const loop = (sd, a, b, tilt, zoff, wid) => {
+    const pts = [];
+    for (let i = 0; i <= 40; i++) {
+      const th = i / 40 * Math.PI * 2, x = a * (1 - Math.cos(th)), y = b * Math.sin(th) * (1 - Math.cos(th)) / 1.3;
+      const cx = Math.cos(tilt) * x - Math.sin(tilt) * y, cy = Math.sin(tilt) * x + Math.cos(tilt) * y;
+      pts.push(new T.Vector3(sd * cx, cy, zoff + 0.07 * Math.sin(th)));
+    }
+    return bandGeo(pts, wid, (u, tg) => { const nIn = new T.Vector3(-tg.y, tg.x, 0); const s = Math.sin(u * Math.PI) * 0.8; return nIn.multiplyScalar(1 - s).add(Z.clone().multiplyScalar(s)); });
+  };
+  [-1, 1].forEach(sd => {
+    add(loop(sd, 0.36, 0.36, 0.38, -0.02, 0.26), satin);
+    add(loop(sd, 0.22, 0.22, 0.9, 0.05, 0.18), satin);
+    // tails hang down and out with a little wave, V-cut at the end
+    const tp = []; for (let i = 0; i <= 16; i++) { const u = i / 16; tp.push(new T.Vector3(sd * (0.06 + u * 0.42), -0.05 - u * 0.95, 0.04 + 0.06 * Math.sin(u * 5))); }
+    add(bandGeo(tp, 0.24, (u, tg) => new T.Vector3(-tg.y, tg.x, 0).applyAxisAngle(tg, sd * 0.5 * u), 0.1), satin);
+  });
+  // rounded knot wrapped around the middle, with a thin gold edge
+  const knotPts = []; for (let i = 0; i <= 28; i++) { const a = i / 28 * Math.PI * 2; knotPts.push(new T.Vector3(0, Math.sin(a) * 0.11, Math.cos(a) * 0.12 + 0.04)); }
+  add(bandGeo(knotPts, 0.2, () => new T.Vector3(1, 0, 0)), satin);
+  [-0.1, 0.1].forEach(x => { const r = new T.Mesh(new T.TorusGeometry(0.118, 0.012, 6, 28), gold); r.userData.ownGeo = true; r.rotation.y = Math.PI / 2; r.scale.set(1, 0.95, 1); r.position.set(x, 0, 0.04); g.add(r); });
+  g.position.y = 0.55; const w = new T.Group(); w.add(g); return w;
+}
+// sharpened glow + sparkle textures, made once
+let glowTex = null, sparkTex = null;
+function topperTextures() {
+  if (glowTex) return;
+  let c = document.createElement('canvas'); c.width = c.height = 128; let x = c.getContext('2d');
+  let gr = x.createRadialGradient(64, 64, 0, 64, 64, 64); gr.addColorStop(0, 'rgba(255,255,255,0.85)'); gr.addColorStop(0.25, 'rgba(255,255,255,0.35)'); gr.addColorStop(0.6, 'rgba(255,255,255,0.08)'); gr.addColorStop(1, 'rgba(255,255,255,0)');
+  x.fillStyle = gr; x.fillRect(0, 0, 128, 128); glowTex = new T.CanvasTexture(c);
+  c = document.createElement('canvas'); c.width = c.height = 64; x = c.getContext('2d'); x.translate(32, 32);
+  gr = x.createRadialGradient(0, 0, 0, 0, 0, 10); gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = gr; x.fillRect(-32, -32, 64, 64);
+  x.fillStyle = '#fff'; for (let k = 0; k < 4; k++) { x.rotate(Math.PI / 2); x.beginPath(); x.moveTo(-2.2, 0); x.lineTo(0, 30); x.lineTo(2.2, 0); x.fill(); }
+  sparkTex = new T.CanvasTexture(c);
+}
+const TOPPER_GLOW = { star: 0xffc94a, angel: 0xfff1c8, bow: 0xff5a6a, snowflake: 0x9fd8ff, cane: 0xff8a8a };
+function addMagic(g, id) {
+  topperTextures();
+  const col = new T.Color(TOPPER_GLOW[id] || 0xffd27a);
+  // let the topper's own colors glow a little so it reads in a dark room
+  g.traverse(m => { if (m.isMesh) { if (!m.userData.ownGeo && !m.userData.own) { m.material = m.material.clone(); m.userData.ownMat = true; m.geometry = m.geometry.clone(); }
+    if (m.material.emissive && m.material.emissive.getHex() === 0) { m.material.emissive = m.material.color.clone().multiplyScalar(0.45); if (m.material.map) m.material.emissiveMap = m.material.map; }
+    m.userData.baseEm = m.material.emissiveIntensity; } });
+  const halo = new T.Sprite(new T.SpriteMaterial({ map: glowTex, color: col, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.75 }));
+  halo.scale.set(2.6, 2.6, 1); halo.position.y = 0.6; halo.userData.fx = true; g.add(halo);
+  const light = new T.PointLight(col, 1.1, 7, 1.6); light.position.y = 0.6; g.add(light);
+  const sparks = [];
+  for (let i = 0; i < 16; i++) {
+    const s = new T.Sprite(new T.SpriteMaterial({ map: sparkTex, color: i % 3 ? 0xffffff : col, blending: T.AdditiveBlending, depthWrite: false, transparent: true }));
+    s.userData.fx = true;
+    const sd = { s, a: Math.random() * 6.28, r: 0.45 + Math.random() * 0.55, y: 0.05 + Math.random() * 1.2, sp: (0.25 + Math.random() * 0.35) * (Math.random() < 0.5 ? -1 : 1), ph: Math.random() * 6.28, f: 1.2 + Math.random() * 2.2, size: 0.14 + Math.random() * 0.16 };
+    sparks.push(sd); g.add(s);
+  }
+  g.userData.magic = { halo, light, sparks, spin: id === 'star' || id === 'snowflake', face: id === 'bow' || id === 'angel' || id === 'cane' };
+}
+function animateTopper(dt) {
+  const g = topperObj; if (!g || !g.userData.magic) return;
+  const M = g.userData.magic, pulse = 0.5 + 0.5 * Math.sin(t * 1.7);
+  M.halo.material.opacity = 0.55 + 0.25 * pulse; const hs = 2.4 + 0.3 * pulse; M.halo.scale.set(hs, hs, 1);
+  M.light.intensity = 0.9 + 0.35 * pulse;
+  g.traverse(m => { if (m.isMesh && m.material.emissive) m.material.emissiveIntensity = (m.userData.baseEm || 1) * (0.85 + 0.35 * pulse); });
+  for (const p of M.sparks) {
+    p.a += p.sp * dt; const tw = Math.max(0, Math.sin(t * p.f + p.ph)); const k = tw * tw * tw;
+    p.s.position.set(Math.cos(p.a) * p.r, p.y + 0.08 * Math.sin(t * 0.8 + p.ph), Math.sin(p.a) * p.r);
+    p.s.material.opacity = k; const sc = p.size * (0.3 + k); p.s.scale.set(sc, sc, 1); p.s.material.rotation = t * 0.6 + p.ph;
+    if (k < 0.01 && Math.random() < dt * 0.5) { p.y = 0.05 + Math.random() * 1.2; p.r = 0.45 + Math.random() * 0.55; }
+  }
+  const body = g.userData.body;
+  if (body && M.spin) body.rotation.y += dt * 0.5;
+  else if (body && M.face) { const want = Math.atan2(camera.position.x, camera.position.z); let d = want - body.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); body.rotation.y += d * Math.min(1, dt * 2.5); }
+}
+// the candy cane's straight stick, not the middle of the hook, goes on the tip of the tree
+function centerStick(w) {
+  w.updateMatrixWorld(true); const v = new T.Vector3(); let minY = Infinity, maxY = -Infinity; const all = [];
+  w.traverse(m => { if (m.isMesh) { const p = m.geometry.attributes.position; for (let i = 0; i < p.count; i++) { v.fromBufferAttribute(p, i).applyMatrix4(m.matrixWorld); all.push(v.x, v.y, v.z); minY = Math.min(minY, v.y); maxY = Math.max(maxY, v.y); } } });
+  const cut = minY + (maxY - minY) * 0.35; let sx = 0, sz = 0, n = 0;
+  for (let i = 0; i < all.length; i += 3) if (all[i + 1] < cut) { sx += all[i]; sz += all[i + 2]; n++; }
+  if (n) { w.children[0].position.x -= sx / n; w.children[0].position.z -= sz / n; }
+  return minY;
+}
+async function buildTopper(id) {
+  const g = new T.Group(), body = new T.Group(); g.add(body); g.userData.body = body;
   if (id === 'angel') {
     const white = std({ color: 0xf6f1e7, roughness: 0.6 });
-    const body = new T.Mesh(new T.ConeGeometry(0.42, 0.95, 16), white); body.position.y = 0.48; g.add(body);
-    const head = new T.Mesh(new T.SphereGeometry(0.2, 14, 10), std({ color: 0xf0c9a0 })); head.position.y = 1.1; g.add(head);
-    const halo = new T.Mesh(new T.TorusGeometry(0.19, 0.035, 8, 24), std({ color: 0xf2c14e, emissive: 0xb88a1e, metalness: 0.6 })); halo.rotation.x = Math.PI / 2; halo.position.y = 1.36; g.add(halo);
-    [-1, 1].forEach(sd => { const w = new T.Mesh(new T.SphereGeometry(0.32, 12, 8), std({ color: 0xfff6dd, emissive: 0x554422 })); w.scale.set(1, 0.55, 0.18); w.position.set(sd * 0.36, 0.72, -0.12); w.rotation.z = sd * 0.5; g.add(w); });
-  } else if (id === 'bow') {
-    const red = std({ color: 0xc8323c, roughness: 0.5 });
-    [-1, 1].forEach(sd => { const l = new T.Mesh(new T.TorusGeometry(0.28, 0.09, 8, 20), red); l.scale.set(1.2, 0.8, 1); l.position.set(sd * 0.32, 0.45, 0); g.add(l); const tail = new T.Mesh(new T.BoxGeometry(0.16, 0.6, 0.06), red); tail.position.set(sd * 0.18, 0.05, 0.02); tail.rotation.z = sd * 0.35; g.add(tail); });
-    const knot = new T.Mesh(new T.BoxGeometry(0.22, 0.22, 0.18), red); knot.position.y = 0.45; g.add(knot);
-  } else if (id === 'snowflake') { const m = await modelOrn(HM('snowflake-a'), 1.3); m.position.y = 0.6; g.add(m); }
-  else if (id === 'cane') { const m = await modelOrn(HM('candy-cane-red'), 1.4); m.position.y = 0.6; g.add(m); }
-  else { const s = new T.Mesh(new T.ExtrudeGeometry(starShape(0.62, 0.26), { depth: 0.16, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }), new T.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0xf2a62e, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.3 })); s.geometry.center(); s.position.y = 0.6; g.add(s); }
+    const b = new T.Mesh(new T.ConeGeometry(0.42, 0.95, 16), white); b.position.y = 0.48; body.add(b);
+    const head = new T.Mesh(new T.SphereGeometry(0.2, 14, 10), std({ color: 0xf0c9a0 })); head.position.y = 1.1; body.add(head);
+    const halo = new T.Mesh(new T.TorusGeometry(0.19, 0.035, 8, 24), std({ color: 0xf2c14e, emissive: 0xffb02e, emissiveIntensity: 1.2, metalness: 0.6 })); halo.rotation.x = Math.PI / 2; halo.position.y = 1.36; body.add(halo);
+    [-1, 1].forEach(sd => { const w = new T.Mesh(new T.SphereGeometry(0.32, 12, 8), std({ color: 0xfff6dd, emissive: 0x887755 })); w.scale.set(1, 0.55, 0.18); w.position.set(sd * 0.36, 0.72, -0.12); w.rotation.z = sd * 0.5; body.add(w); });
+    body.traverse(m => { if (m.isMesh) m.userData.own = m.userData.ownGeo = true; });
+  } else if (id === 'bow') body.add(bowTopper());
+  else if (id === 'snowflake') { const m = await modelOrn(HM('snowflake-a'), 1.3); m.position.y = 0.6; body.add(m); }
+  else if (id === 'cane') {
+    const m = await modelOrn(HM('candy-cane-red'), 1.5); body.add(m);
+    const minY = centerStick(m); m.position.y = -minY - 0.15;
+  } else { const s = new T.Mesh(new T.ExtrudeGeometry(starShape(0.62, 0.26), { depth: 0.16, bevelEnabled: true, bevelSize: 0.04, bevelThickness: 0.04, bevelSegments: 1 }), new T.MeshStandardMaterial({ color: 0xf2c14e, emissive: 0xf2a62e, emissiveIntensity: 0.9, metalness: 0.4, roughness: 0.3 })); s.userData.own = s.userData.ownGeo = true; s.geometry.center(); s.position.y = 0.6; body.add(s); }
+  addMagic(g, id);
   return g;
 }
 async function setTopper(id) {
@@ -1725,6 +1824,7 @@ function step() {
     f.s.position.y = 3.55 + k * f.rise; f.s.material.opacity = k < 0.7 ? 1 : 1 - (k - 0.7) / 0.3;
   }
   // ---- camera
+  animateTopper(dt);
   if (deco.on) { decoCamera(dt); camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z)); player.visible = false; }
   else if (making) {
     tgt.set(P.pos.x, P.pos.y + 1.4, P.pos.z);
@@ -1870,7 +1970,7 @@ fontsReady.then(async () => {
   go.textContent = 'Loading characters…';
   try { await loadCharacters(); } catch (e) { console.error(e); go.textContent = 'Could not load the characters'; $('sub').textContent = 'Reload the page to try again.'; return; }
   rebuildPlayer(); requestAnimationFrame(step);
-  if (location.hash === '#preview') { window.__dbg = { scene, camera, P, T, doEmote, interact, deco, enterDecorate, decoClick, ornaments, canvas }; myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
+  if (location.hash === '#preview') { window.__dbg = { setTopper, scene, camera, P, T, doEmote, interact, deco, enterDecorate, decoClick, ornaments, canvas }; myName = 'Preview'; rebuildPlayer(); showReady(true); $('sub').textContent = 'Preview mode: not signed in, nothing is saved'; $('links').hidden = true; return; }
   if (!sb) { go.textContent = 'Could not reach the server'; $('sub').textContent = 'Check your connection and reload the page.'; return; }
   const { data } = await sb.auth.getSession();
   if (data && data.session) await loadMe(data.session.user); else showSignIn();
