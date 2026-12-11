@@ -4,6 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
 <title>Unwrapped</title>
+<link rel="icon" type="image/png" href="assets/favicon.png">
 <meta name="description" content="Unwrapped is a cozy 3D Christmas room for your Discord server: make a character, hang out by the tree with friends, and count down to gift night together.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@400;500;600;700&display=swap" rel="stylesheet">
@@ -194,6 +195,7 @@ body.touch #chatBox{bottom:auto;top:12px}
 #enter{position:fixed;inset:0;display:grid;place-items:center;padding:20px;background:radial-gradient(ellipse at 50% 30%,#1f4a37 0%,var(--pine) 60%,#07140e 100%);z-index:10;transition:opacity .5s}
 #enter.gone{opacity:0;pointer-events:none}
 .card{width:min(460px,100%);text-align:center}
+#enter h1.logo{margin:0 auto 14px;line-height:0}#enter h1.logo img{width:min(440px,92vw);height:auto;filter:drop-shadow(0 6px 18px rgba(0,0,0,.45))}
 .card svg{width:min(150px,32vw);height:auto;display:block;margin:0 auto 6px}
 .card h1{font-size:clamp(32px,7vw,48px);line-height:1.05;margin:0 0 8px;font-weight:700;text-wrap:balance}
 .card p{margin:0 auto 18px;opacity:.85;max-width:36ch}
@@ -213,13 +215,7 @@ body.touch #chatBox{bottom:auto;top:12px}
 <div id="enter">
   <div class="flakes" id="flakes"></div>
   <div class="card">
-    <svg viewBox="0 0 120 140" aria-hidden="true">
-      <polygon points="60,4 64,15 76,15 66,22 70,33 60,26 50,33 54,22 44,15 56,15" fill="#f2c14e"/>
-      <polygon points="60,26 88,64 32,64" fill="#2f7a4d"/><polygon points="60,46 98,94 22,94" fill="#256b42"/><polygon points="60,70 108,126 12,126" fill="#1d5a37"/>
-      <rect x="53" y="126" width="14" height="12" fill="#6b4226"/>
-      <circle cx="48" cy="58" r="4" fill="#c8323c"/><circle cx="74" cy="84" r="4" fill="#f2c14e"/><circle cx="44" cy="106" r="4" fill="#5aa9e6"/><circle cx="80" cy="114" r="4" fill="#c8323c"/><circle cx="62" cy="76" r="3" fill="#fff"/>
-    </svg>
-    <h1>Unwrapped</h1>
+    <h1 class="logo"><img src="assets/logo.png" alt="Unwrapped"></h1>
     <p id="tagline">Walk around the server's tree, hang out by the fire, and count down to gift night together.</p>
     <div id="cd0">Gifts unlock Dec 23 · 7:00 PM ET</div><br>
     <button id="go" class="big" disabled>Loading the room…</button>
