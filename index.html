@@ -84,7 +84,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 7</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: lights 8</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="prompt" class="chip off" aria-live="polite"></div>
@@ -759,7 +759,7 @@ const switchLever = new T.Mesh(new T.BoxGeometry(0.06, 0.16, 0.08), std({ color:
   plate.position.copy(SWITCH); scene.add(plate);
   switchLever.position.set(SWITCH.x, SWITCH.y, SWITCH.z - 0.05); scene.add(switchLever);
 }
-let lightsOn = true, lightsT = 0;
+let lightsOn = false, lightsT = 0;
 function setLights(on, tStamp, share) {
   lightsOn = !!on; lightsT = tStamp || Date.now();
   for (const L of lanterns) { L.light.intensity = on ? 0.75 : 0; L.glass.material = on ? L.glassOn : L.glassOff; }
@@ -767,7 +767,7 @@ function setLights(on, tStamp, share) {
   switchLever.rotation.x = on ? -0.45 : 0.45;
   if (share) { net.send('lights', { on: lightsOn, t: lightsT }); retrack(); }
 }
-setLights(true, 0);
+setLights(false, 0);
 
 // Fireplace (brick) with Kenney stockings and decorations
 const brickTex = canvasTex(256, 256, (g, w, h) => {
