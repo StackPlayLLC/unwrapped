@@ -60,6 +60,7 @@ body.photo .chip:not(#photoBar),body.photo #touch,body.photo #emotes,body.photo 
 #spotlight{left:50%;top:64px;transform:translate(-50%,-14px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 12px;border:1.5px solid var(--gold);border-radius:16px;font-size:17px;z-index:17;transition:opacity .35s,transform .35s;max-width:calc(100vw - 24px)}
 #spotlight.show{opacity:1;transform:translate(-50%,0)}#spotlight b{color:var(--gold)}
 #updBar{left:50%;transform:translateX(-50%);top:12px;z-index:40;padding:8px 16px;border:1.5px solid var(--gold);color:var(--gold);font-weight:600;font-size:14px;border-radius:14px}
+#blink{position:fixed;inset:0;pointer-events:none;z-index:29}#blink i,#blink b{position:absolute;left:-5%;right:-5%;height:0;background:#000;transition:height .13s ease-in}#blink i{top:0;border-radius:0 0 50% 50%/0 0 30px 30px}#blink b{bottom:0;border-radius:50% 50% 0 0/30px 30px 0 0}#blink.shut i,#blink.shut b{height:52%}#blink.open i,#blink.open b{transition:height .18s ease-out}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}#flash.go{animation:flash .45s ease-out}@keyframes flash{0%{opacity:.85}100%{opacity:0}}
 #giftBtn{top:12px;right:64px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--gold)}
 #gifts{right:12px;top:64px;bottom:12px;width:min(400px,calc(100vw - 24px));padding:14px 16px;overflow:auto;z-index:14;border-radius:18px;-webkit-user-select:text;user-select:text}
@@ -154,7 +155,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 <button id="giftBtn" class="chip" aria-label="Gifts" hidden></button>
 <button id="photoBtn" class="chip" aria-label="Photo mode" hidden></button>
 <div id="photoBar" class="chip" hidden><span>Pose, then take the shot</span><div><button class="pb" data-ph="names">Names: on</button><button class="pb gold" data-ph="snap">Take photo</button><button class="pb" data-ph="exit">Done</button></div></div>
-<div id="flash" aria-hidden="true"></div>
+<div id="flash" aria-hidden="true"></div><div id="blink" aria-hidden="true"><i></i><b></b></div>
 <button id="updBar" class="chip" hidden>A new version is ready · tap to refresh</button>
 <div id="spotlight" class="chip" role="status" aria-live="polite"></div>
 <div id="gifts" class="chip" hidden role="dialog" aria-label="Gifts"></div>
@@ -167,7 +168,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: first person 2</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: first person 3</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1539,14 +1540,21 @@ const keys = {};
 let yaw = 0, pitch = 0.16, dist = 7.5, camDist = 7.5;
 const FP_EYE = 0.4; // how far forward of the neck your eyes are in first person (past the chest, so looking down shows your body)
 let viewFirst = false; try { viewFirst = localStorage.getItem('ctr-view') === 'first'; } catch (e) {}
-function setView(first) { viewFirst = !!first; try { localStorage.setItem('ctr-view', viewFirst ? 'first' : 'third'); } catch (e) {} pitch = Math.max(-0.4, Math.min(1.25, pitch)); for (const b of document.querySelectorAll('#viewSet [data-vm]')) b.setAttribute('aria-pressed', (b.dataset.vm === 'first') === viewFirst); }
+function setView(first) { viewFirst = !!first; if (!viewFirst) camDist = dist; try { localStorage.setItem('ctr-view', viewFirst ? 'first' : 'third'); } catch (e) {} pitch = Math.max(-0.4, Math.min(1.25, pitch)); for (const b of document.querySelectorAll('#viewSet [data-vm]')) b.setAttribute('aria-pressed', (b.dataset.vm === 'first') === viewFirst); }
 let entered = false, making = false, jumpQueued = false, crouchToggle = false;
 // crouch on C: toggle by default, or hold — chosen in the ? panel and remembered
 let crouchMode = 'toggle'; try { if (localStorage.getItem('ctr-crouch') === 'hold') crouchMode = 'hold'; } catch (e) {}
 function setCrouchMode(m) { crouchMode = m; crouchToggle = false; try { localStorage.setItem('ctr-crouch', m); } catch (e) {} for (const b of document.querySelectorAll('#crouchSet [data-cm]')) b.setAttribute('aria-pressed', b.dataset.cm === m); }
 function flipCrouch() { crouchToggle = !crouchToggle; const b = $('crouchBtn'); if (b) b.setAttribute('aria-pressed', crouchToggle); }
 $('crouchSet').addEventListener('click', e => { const b = e.target.closest('[data-cm]'); if (b) setCrouchMode(b.dataset.cm); });
-$('viewSet').addEventListener('click', e => { const b = e.target.closest('[data-vm]'); if (b) setView(b.dataset.vm === 'first'); });
+$('viewSet').addEventListener('click', e => { const b = e.target.closest('[data-vm]'); if (b) blinkView(b.dataset.vm === 'first'); });
+// switching views is a quick blink: eyelids close, the camera swaps while it's dark, eyelids open
+let blinking = false;
+function blinkView(first, msg) {
+  if (blinking || !!first === viewFirst) return; blinking = true;
+  const el = $('blink'); el.classList.remove('open'); el.classList.add('shut');
+  setTimeout(() => { setView(first); if (msg) toast(msg); el.classList.add('open'); el.classList.remove('shut'); setTimeout(() => { el.classList.remove('open'); blinking = false; }, 200); }, 170);
+}
 setView(viewFirst);
 setCrouchMode(crouchMode);
 const typing = () => document.activeElement === $('chatIn') || document.activeElement === $('nameIn');
@@ -1564,7 +1572,7 @@ addEventListener('keydown', e => {
   else if (k === 'h') $('help').hidden = !$('help').hidden;
   else if (k === 'm') { if (audio.paused) { playAudio(); toast('Music on'); } else { pauseAudio(); toast('Music paused · press M to resume'); } }
   else if (k === 'c' && crouchMode === 'toggle' && !e.repeat) flipCrouch();
-  else if (k === 'v') { setView(!viewFirst); toast(viewFirst ? 'First person · V to switch back' : 'Third person'); }
+  else if (k === 'v') blinkView(!viewFirst, !viewFirst ? 'First person · V to switch back' : 'Third person');
   else if (k === 'f') doPush();
   else if (k === 'g') toggleEmotes();
   else if (k === 't' || k === 'enter') { e.preventDefault(); openChat(); }
@@ -3496,7 +3504,7 @@ function pollPad(dt) {
       if (hit(5)) doPush();                       // RB
       if (hit(3)) toggleSnow();                   // Y
       if (hit(7)) { if (!snowOn) toggleSnow(true); throwBall(); } // RT
-      if (hit(4)) { setView(!viewFirst); toast(viewFirst ? 'First person' : 'Third person'); } // LB
+      if (hit(4)) blinkView(!viewFirst, !viewFirst ? 'First person' : 'Third person'); // LB
       if (hit(8)) setPhotoMode(true);             // Back / View / Share
       if (hit(9)) $('help').hidden = !$('help').hidden; // Start / Menu / Options
       for (const k in PAD_EMOTES) if (hit(+k)) doEmote(PAD_EMOTES[k]);
