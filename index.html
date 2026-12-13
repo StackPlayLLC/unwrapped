@@ -167,7 +167,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 5</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: first person 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1403,6 +1403,8 @@ function animateChar(u, s, dt, t) {
       u.torso.rotation.x = 0.18; u.head.rotation.x = -0.12; u.armL.rotation.x = -0.5; u.armR.rotation.x = -0.25;
     }
   }
+  // first person: keep the arms closer to the body while walking so they don't swing across the view
+  if (s.fp && !e) { u.armL.quaternion.slerp(u.rest.armL.q, 0.6); u.armR.quaternion.slerp(u.rest.armR.q, 0.6); }
   // seated players turn their head toward where they're looking (smoothed)
   { const ty = s.head ? s.head[0] : 0, tx = s.head ? s.head[1] : 0, k = Math.min(1, dt * 7);
     u.hy = (u.hy || 0) + (ty - (u.hy || 0)) * k; u.hx = (u.hx || 0) + (tx - (u.hx || 0)) * k;
@@ -3564,7 +3566,7 @@ function step() {
   if (P.ground && mvMag > 0.05) P.walk += dt * 10 * run * mvMag; else P.walk *= 0.85;
   if (Math.abs(P.pos.x - lastSent.x) + Math.abs(P.pos.z - lastSent.z) + Math.abs(P.pos.y - lastSent.y) > 0.05 || Math.abs(P.face - lastSent.f) > 0.05) { netDirty = true; lastSent = { x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.face }; }
   player.position.copy(P.pos); player.rotation.y = P.face;
-  animateChar(player.userData, { move: P.move, run: !!(keys.shift || joy.run || pad.run) && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated || P.seated.floor, crouch: P.crouch, head: myHead() }, dt, t);
+  animateChar(player.userData, { move: P.move, run: !!(keys.shift || joy.run || pad.run) && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated || P.seated.floor, crouch: P.crouch, head: myHead(), fp: viewFirst && !deco.on && !making }, dt, t);
   player.userData.tag.visible = !making; if (photo.on) photoNames();
   if (entered) sendState(now);
   // footsteps
@@ -3622,12 +3624,18 @@ function step() {
     camera.lookAt(tgt);
     if (side) { camera.translateX(1.6); }
     player.visible = true;
-  } else if (viewFirst) { // through your own eyes
+  }
+  if (!viewFirst || making || deco.on || giftPlace) { const pu = player.userData; if (!pu.head.visible) { pu.head.visible = true; if (pu.tag) pu.tag.visible = true; } }
+  if (giftPlace || making || deco.on) { /* handled above */ }
+  else if (viewFirst) { // through your own eyes
     want.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
-    camera.position.set(P.pos.x, P.pos.y + (P.crouch ? 1.55 : 2.1) - (P.emote === 'sit' ? 0.6 : 0), P.pos.z);
+    // eyes sit in your (hidden) head, so crouching, sitting and kneeling all move the view with your body; you see your own chest, arms and legs
+    player.visible = true; const pu = player.userData; pu.head.visible = false; if (pu.tag) pu.tag.visible = false;
+    player.updateMatrixWorld(true); pu.head.getWorldPosition(camera.position);
+    camera.position.y += 0.4; camera.position.x += Math.sin(P.face) * 0.12; camera.position.z += Math.cos(P.face) * 0.12;
     camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z));
     probe.copy(camera.position).sub(want); camera.lookAt(probe);
-    player.visible = false; camDist = 0;
+    camDist = 0;
     if (!P.seated && P.emote !== 'sleep') { const f = Math.atan2(-want.x, -want.z); if (Math.abs(Math.atan2(Math.sin(f - P.face), Math.cos(f - P.face))) > 0.01) { P.face = f; netDirty = true; } }
   } else {
     tgt.set(P.pos.x, P.pos.y + 1.7, P.pos.z);
