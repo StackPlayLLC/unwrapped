@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 10</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -202,6 +202,7 @@ body.touch #emotes button span{font-size:22px;width:auto}
 #decoItems button span{font-size:20px;line-height:1}
 #decoItems button[aria-pressed=true]{background:rgba(242,193,78,.25);border-color:var(--gold)}
 #decoOpts{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;min-height:40px}
+#decoOpts .dsep{width:1px;height:24px;background:rgba(246,241,231,.25);margin:0 4px}
 #decoOpts .dim{font-size:13px;opacity:.7}
 #decoOpts .pthumb{width:40px;height:40px;border-radius:8px;object-fit:cover;border:2px solid var(--gold)}
 #quoteIn{flex:1;min-width:180px;border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.08);color:var(--ink);border-radius:10px;padding:8px 10px;font-size:16px}
@@ -1993,9 +1994,9 @@ const LIGHT_SETS = ['Multicolor', 'Warm white', 'Red', 'Green', 'Blue', 'Gold'];
 const LIGHT_COLS = [null, 0xffd27a, 0xff1a1a, 0x18e04a, 0x1f6bff, 0xffb300];
 const MULTI = [0xff1a1a, 0xffc400, 0x1f6bff, 0x18e04a, 0xff2fb0, 0xff7a00];
 const DECO_ITEMS = [
-  { id: 'bauble', name: 'Bauble', icon: 'bauble', colors: true },
-  { id: 'bell', name: 'Bell', icon: 'bell', colors: true },
-  { id: 'star', name: 'Star', icon: 'star', colors: true },
+  { id: 'bauble', name: 'Bauble', icon: 'bauble', colors: true, finish: true },
+  { id: 'bell', name: 'Bell', icon: 'bell', colors: true, finish: true },
+  { id: 'star', name: 'Star', icon: 'star', colors: true, finish: true },
   { id: 'cane', name: 'Candy cane', icon: 'cane', variants: ['Red', 'Green'] },
   { id: 'flake', name: 'Snowflake', icon: 'flake', variants: ['Style 1', 'Style 2', 'Style 3'] },
   { id: 'ginger', name: 'Gingerbread', icon: 'ginger', variants: ['Man', 'Woman'] },
@@ -2020,17 +2021,80 @@ function takenAnchors() { const s = []; for (const o of ornGroup.children) if (o
 function swayOrnaments() { for (const o of ornGroup.children) if (o.userData.sway != null) { const ph = o.userData.sway; o.rotation.x = 0.04 * Math.sin(t * 1.3 + ph); o.rotation.z = 0.03 * Math.sin(t * 0.9 + ph * 1.7); } }
 
 function starShape(R, r) { const s = new T.Shape(); for (let i = 0; i < 10; i++) { const a = Math.PI / 2 + i * Math.PI / 5, q = i % 2 ? r : R; i ? s.lineTo(Math.cos(a) * q, Math.sin(a) * q) : s.moveTo(Math.cos(a) * q, Math.sin(a) * q); } return s; }
+const lathe = (pts, n) => new T.LatheGeometry(pts.map(p => new T.Vector2(p[0], p[1])), n);
 const ornGeo = {
-  ball: new T.SphereGeometry(0.22, 16, 12),
-  cap: new T.CylinderGeometry(0.06, 0.06, 0.08, 8),
-  bell: new T.LatheGeometry([[0, 0], [0.24, 0.02], [0.2, 0.1], [0.13, 0.3], [0.1, 0.4], [0, 0.42]].map(p => new T.Vector2(p[0], p[1])), 16),
-  clapper: new T.SphereGeometry(0.06, 8, 6),
-  star: (() => { const g = new T.ExtrudeGeometry(starShape(0.28, 0.12), { depth: 0.07, bevelEnabled: false }); g.center(); return g; })(),
+  ball: new T.SphereGeometry(0.22, 32, 24),
+  // ridged crown cap with a little hanging loop
+  cap: (() => { const pts = []; for (let i = 0; i <= 12; i++) { const y = i / 12 * 0.075; pts.push([0.072 + (i % 2 ? 0.006 : 0), y]); } pts.push([0.05, 0.085], [0, 0.09]); return lathe(pts, 24); })(),
+  loop: new T.TorusGeometry(0.028, 0.008, 6, 16),
+  // a proper bell: flared lip, waisted body, rounded shoulder
+  bell: lathe([[0.255, 0.0], [0.26, 0.015], [0.245, 0.035], [0.215, 0.07], [0.18, 0.13], [0.15, 0.21], [0.135, 0.28], [0.128, 0.33], [0.115, 0.375], [0.085, 0.41], [0.045, 0.432], [0, 0.44]], 40),
+  rim: new T.TorusGeometry(0.252, 0.016, 8, 40),
+  clapper: new T.SphereGeometry(0.055, 14, 10),
+  bellTop: new T.CylinderGeometry(0.03, 0.04, 0.04, 12),
+  star: (() => { const g = new T.ExtrudeGeometry(starShape(0.25, 0.11), { depth: 0.035, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 3 }); g.center(); return g; })(),
+  cane: (() => {
+    const pts = []; for (let y = -0.3; y <= 0.1; y += 0.05) pts.push(new T.Vector3(0, y, 0));
+    for (let i = 1; i <= 12; i++) { const a = Math.PI - i / 12 * Math.PI; pts.push(new T.Vector3(0.1 + Math.cos(a) * 0.1, 0.1 + Math.sin(a) * 0.1, 0)); }
+    pts.push(new T.Vector3(0.2, 0.04, 0));
+    const g = new T.TubeGeometry(new T.CatmullRomCurve3(pts), 80, 0.034, 14); g.center(); return g;
+  })(),
   bulb: new T.SphereGeometry(0.085, 8, 6),
 };
+// Reflections: shiny things mirror a snapshot of the room (taken once, and again when the lanterns switch)
+let envTex = null; const envMats = new Set();
+function envize(m) { envMats.add(m); if (envTex) { m.envMap = envTex; m.needsUpdate = true; } return m; }
 const matCache = {};
-const ornMat = (c, metal = 0.35, ds = false) => matCache[c + ':' + metal + ds] || (matCache[c + ':' + metal + ds] = std({ color: c, metalness: metal, roughness: 0.35, side: ds ? T.DoubleSide : T.FrontSide }));
-const goldMat = std({ color: 0xd9b24a, metalness: 0.8, roughness: 0.3 });
+const ornMat = (c, metal = 0.35, ds = false) => matCache[c + ':' + metal + ds] || (matCache[c + ':' + metal + ds] = envize(std({ color: c, metalness: metal, roughness: 0.3, side: ds ? T.DoubleSide : T.FrontSide })));
+const goldMat = envize(std({ color: 0xd9b24a, metalness: 0.9, roughness: 0.22, envMapIntensity: 1.4 }));
+// finishes for baubles, bells and stars
+const FINISHES = ['Shiny', 'Matte', 'Glitter', 'Frosted'];
+let glitterTex = null;
+function glitterNormal() {
+  if (glitterTex) return glitterTex;
+  const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d'), im = g.createImageData(128, 128);
+  for (let i = 0; i < 128 * 128; i++) { const a = Math.random() * 6.28, r = Math.pow(Math.random(), 0.6) * 0.75; im.data[i * 4] = 128 + Math.cos(a) * r * 127; im.data[i * 4 + 1] = 128 + Math.sin(a) * r * 127; im.data[i * 4 + 2] = 255 * Math.sqrt(1 - r * r); im.data[i * 4 + 3] = 255; }
+  g.putImageData(im, 0, 0);
+  glitterTex = new T.CanvasTexture(c); glitterTex.wrapS = glitterTex.wrapT = T.RepeatWrapping; glitterTex.repeat.set(5, 3); glitterTex.magFilter = T.NearestFilter;
+  return glitterTex;
+}
+function finishMat(c, f, ds = false) {
+  const key = 'f' + c + ':' + f + ds; if (matCache[key]) return matCache[key];
+  const side = ds ? T.DoubleSide : T.FrontSide, col = new T.Color(c);
+  let m;
+  if (f === 1) m = std({ color: col, metalness: 0, roughness: 0.82, envMapIntensity: 0.25, side });
+  else if (f === 2) m = std({ color: col, metalness: 0.75, roughness: 0.36, normalMap: glitterNormal(), normalScale: new T.Vector2(1.3, 1.3), envMapIntensity: 1.9, side });
+  else if (f === 3) m = std({ color: col.clone().lerp(new T.Color(0xffffff), 0.38), metalness: 0.05, roughness: 0.55, envMapIntensity: 0.6, emissive: col.clone().multiplyScalar(0.05), side });
+  else m = std({ color: col, metalness: 0.55, roughness: 0.12, envMapIntensity: 1.7, side });
+  return (matCache[key] = envize(m));
+}
+let caneTexs = {};
+function caneMat(green) {
+  const key = 'cane' + green; if (matCache[key]) return matCache[key];
+  const c = document.createElement('canvas'); c.width = 512; c.height = 64; const g = c.getContext('2d'), im = g.createImageData(512, 64);
+  const stripe = green ? [40, 150, 70] : [200, 30, 40];
+  for (let y = 0; y < 64; y++) for (let x = 0; x < 512; x++) { const t = ((x / 512) * 11 + y / 64) % 1, on = t < 0.34, k = (y * 512 + x) * 4, col = on ? stripe : [250, 246, 240]; im.data[k] = col[0]; im.data[k + 1] = col[1]; im.data[k + 2] = col[2]; im.data[k + 3] = 255; }
+  g.putImageData(im, 0, 0);
+  const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding; tx.anisotropy = 4;
+  return (matCache[key] = envize(std({ map: tx, roughness: 0.2, metalness: 0, envMapIntensity: 1.3 })));
+}
+function captureEnv() {
+  try {
+    const rt = new T.WebGLCubeRenderTarget(128, { type: T.HalfFloatType, generateMipmaps: true, minFilter: T.LinearMipmapLinearFilter });
+    const cc = new T.CubeCamera(0.3, 60, rt); cc.position.set(TREE.x, 4.5, TREE.z); scene.add(cc);
+    const hide = [tree, ornGroup, player, ...[...remotes.values()].map(r => r.g)].filter(o => o && o.visible);
+    hide.forEach(o => { o.visible = false; });
+    const tm = renderer.toneMapping; renderer.toneMapping = T.NoToneMapping;
+    cc.update(renderer, scene);
+    renderer.toneMapping = tm; hide.forEach(o => { o.visible = true; }); scene.remove(cc);
+    const pm = new T.PMREMGenerator(renderer), next = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
+    const old = envTex; envTex = next;
+    for (const m of envMats) { m.envMap = envTex; m.needsUpdate = true; }
+    if (old) old.dispose();
+  } catch (e) { console.warn('reflections', e); }
+}
+let envQueued = 0, envState = null;
+function queueEnv(ms = 400) { clearTimeout(envQueued); envQueued = setTimeout(captureEnv, ms); }
 async function modelOrn(url, size) {
   const g = await loadGLB(url); const m = g.scene.clone(true); m.updateMatrixWorld(true);
   const b = new T.Box3().setFromObject(m), sz = b.getSize(new T.Vector3()), c = b.getCenter(new T.Vector3()), k = size / Math.max(sz.x, sz.y, sz.z);
@@ -2127,11 +2191,21 @@ async function makeOrn(kind, d) {
   const o = new T.Group();
   if (kind === 'ribbon' || kind === 'lights') { buildPath(o, kind, d); return o; }
   const c = ORN_COLORS[d.c | 0] || ORN_COLORS[0], v = d.v | 0;
-  if (kind === 'bauble') { o.add(new T.Mesh(ornGeo.ball, ornMat(c))); const cap = new T.Mesh(ornGeo.cap, goldMat); cap.position.y = 0.24; o.add(cap); }
-  else if (kind === 'bell') { const b = new T.Mesh(ornGeo.bell, ornMat(c, 0.6, true)); b.position.y = -0.22; const k = new T.Mesh(ornGeo.clapper, goldMat); k.position.y = -0.22; o.add(b, k); }
-  else if (kind === 'star') o.add(new T.Mesh(ornGeo.star, ornMat(c, 0.5)));
-  else if (kind === 'cane') o.add(await modelOrn(HM(v ? 'candy-cane-green' : 'candy-cane-red'), 0.7));
-  else if (kind === 'flake') o.add(await modelOrn(HM('snowflake-' + 'abc'[v % 3]), 0.6));
+  const f = Math.max(0, Math.min(3, d.f | 0));
+  if (kind === 'bauble') {
+    o.add(new T.Mesh(ornGeo.ball, finishMat(c, f)));
+    const cap = new T.Mesh(ornGeo.cap, goldMat); cap.position.y = 0.2; o.add(cap);
+    const lp = new T.Mesh(ornGeo.loop, goldMat); lp.position.y = 0.31; o.add(lp);
+  } else if (kind === 'bell') {
+    const b = new T.Mesh(ornGeo.bell, finishMat(c, f, true)); b.position.y = -0.22; o.add(b);
+    const rim = new T.Mesh(ornGeo.rim, finishMat(c, f)); rim.rotation.x = Math.PI / 2; rim.position.y = -0.205; o.add(rim);
+    const k = new T.Mesh(ornGeo.clapper, goldMat); k.position.y = -0.235; o.add(k);
+    const top = new T.Mesh(ornGeo.bellTop, goldMat); top.position.y = 0.235; o.add(top);
+    const lp = new T.Mesh(ornGeo.loop, goldMat); lp.position.y = 0.28; o.add(lp);
+  }
+  else if (kind === 'star') o.add(new T.Mesh(ornGeo.star, finishMat(c, f)));
+  else if (kind === 'cane') { const m = new T.Mesh(ornGeo.cane, caneMat(v === 1)); m.scale.setScalar(1.15); o.add(m); }
+  else if (kind === 'flake') { const w = await modelOrn(HM('snowflake-' + 'abc'[v % 3]), 0.6); w.traverse(m => { if (m.isMesh) { m.material = matCache.flake || (matCache.flake = envize(std({ color: 0xe8f4ff, metalness: 0.35, roughness: 0.18, envMapIntensity: 1.6, emissive: 0x0d1a26 }))); } }); o.add(w); }
   else if (kind === 'ginger') o.add(await modelOrn(HM(v ? 'gingerbread-woman' : 'gingerbread-man'), 0.65));
   else if (kind === 'quote') o.add(quoteTag(String(d.text || '').slice(0, 60)));
   else if (kind === 'photo') o.add(photoFrame(d, c));
@@ -2488,6 +2562,7 @@ function renderDecoUI() {
   else if (!it) o = '<span class="dim">Pick something to hang. Click any decoration to see who hung it.</span>';
   else {
     if (it.colors) o += ORN_COLORS.map((c, i) => `<button class="sw" data-c="${i}" aria-pressed="${deco.color === i}" style="background:#${new T.Color(c).getHexString()}" aria-label="Color ${i + 1}"></button>`).join('');
+    if (it.finish) o += '<span class="dsep"></span>' + FINISHES.map((n, i) => `<button class="ch" data-f="${i}" aria-pressed="${(deco.finish | 0) === i}">${n}</button>`).join('');
     if (it.lights) o += LIGHT_SETS.map((n, i) => `<button class="ch" data-c="${i}" aria-pressed="${deco.color === i}">${n}</button>`).join('');
     if (it.variants) o += it.variants.map((n, i) => `<button class="ch" data-v="${i}" aria-pressed="${deco.variant === i}">${n}</button>`).join('');
     if (it.photo) o += `<button class="ch" id="photoPick">${deco.photo ? 'Change photo' : 'Choose a photo'}</button>${deco.photo ? `<img class="pthumb" src="${deco.photo.thumb}" alt="">` : ''}<input type="file" id="photoIn" accept="image/*" hidden>`;
@@ -2515,6 +2590,7 @@ $('decoOpts').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.c != null) deco.color = +b.dataset.c;
   else if (b.dataset.v != null) deco.variant = +b.dataset.v;
+  else if (b.dataset.f != null) deco.finish = +b.dataset.f;
   else if (b.id === 'pathUndo') { deco.path.pop(); updatePathPreview(); }
   else if (b.id === 'pathDone') finishPath();
   renderDecoUI();
@@ -2555,6 +2631,7 @@ function decoClick(cx, cy) {
   if (it.photo && !deco.photo) { toast('Choose a photo first'); return; }
   if (it.text && !deco.text.trim()) { toast('Type your quote first'); const q = $('quoteIn'); if (q) q.focus(); return; }
   const data = { p: [r2(p.x), r2(p.y), r2(p.z)], c: deco.color, v: deco.variant };
+  if (it.finish && deco.finish) data.f = deco.finish | 0;
   const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors()); if (sp) data.a = sp.ai;
   if (it.text) data.text = deco.text.trim().slice(0, 60);
   if (it.photo) { if (deco.photo.path) data.path = deco.photo.path; else data.local = deco.photo.local; }
@@ -3695,6 +3772,7 @@ function step() {
   ring.material.opacity = 0.08 + (Math.sin(t * 2) + 1) * 0.05;
   winAcc += dt; if (winAcc > 1 / 30) { drawWindow(winAcc, t); winAcc = 0; }
   drawSign();
+  if (entered && envState !== lightsOn) { envState = lightsOn; queueEnv(envTex ? 300 : 4000); } // re-snapshot reflections when the lanterns change
   if (entered && !deco.on && !giftPlace && !photo.on) updatePrompt();
   drawFrame();
   requestAnimationFrame(step);
