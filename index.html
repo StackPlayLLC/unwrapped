@@ -150,10 +150,11 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <h3>Controls</h3>
   <table id="helpTbl"></table>
   <div class="padhelp"><b>Controller</b> Left stick walk · right stick look · A jump · X interact · B crouch · RB push · Y snowball · RT throw · LB view · D-pad emotes · Back photo · Start menu</div>
+  <div id="gfxSet" class="set"><span>Graphics</span><button class="ch" data-gq="auto">Auto</button><button class="ch" data-gq="low">Low</button><button class="ch" data-gq="medium">Med</button><button class="ch" data-gq="high">High</button></div>
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: glow 2</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: graphics 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -632,7 +633,7 @@ const canvas = $('c');
 const renderer = new T.WebGLRenderer({ canvas, antialias: !isTouch, powerPreference: 'high-performance' });
 renderer.setPixelRatio(Math.min(devicePixelRatio || 1, isTouch ? 1.5 : 2));
 renderer.outputEncoding = T.sRGBEncoding;
-renderer.shadowMap.enabled = !isTouch;
+renderer.shadowMap.enabled = false;
 renderer.toneMapping = T.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.0;
 renderer.shadowMap.type = T.PCFSoftShadowMap;
 const scene = new T.Scene();
@@ -648,10 +649,10 @@ const makerLight = new T.PointLight(0xfff1e0, 0, 12, 1.5); scene.add(makerLight)
 scene.add(new T.AmbientLight(0xffd9a8, 0.025));
 const spot = new T.SpotLight(0xffe2b0, 0.3, 40, Math.PI / 3.2, 0.5, 1.2);
 spot.position.set(0, RH - 0.3, 3); spot.target.position.set(0, 0, -1);
-spot.castShadow = !isTouch; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0008;
+spot.castShadow = false; spot.shadow.mapSize.set(1024, 1024); spot.shadow.bias = -0.0008;
 scene.add(spot, spot.target);
 const fireLight = new T.PointLight(0xff8a3c, 2.2, 18, 1.5); fireLight.position.set(0, 1.4, -RZ + 1.6); scene.add(fireLight);
-if (!isTouch) { fireLight.castShadow = true; fireLight.shadow.mapSize.set(512, 512); fireLight.shadow.camera.near = 0.3; fireLight.shadow.camera.far = 18; fireLight.shadow.bias = -0.004; fireLight.shadow.radius = 3; }
+{ fireLight.castShadow = false; fireLight.shadow.mapSize.set(512, 512); fireLight.shadow.camera.near = 0.3; fireLight.shadow.camera.far = 18; fireLight.shadow.bias = -0.004; fireLight.shadow.radius = 3; }
 const treeLight = new T.PointLight(0xffd27a, 1.3, 14, 1.6); treeLight.position.set(0, 3.5, -1); scene.add(treeLight);
 const treeLight2 = new T.PointLight(0xffc27a, 0.8, 11, 1.6); treeLight2.position.set(0, 7.5, -1); scene.add(treeLight2);
 
@@ -692,7 +693,7 @@ function blob(w, d, op = 0.55) {
   const m = new T.Mesh(new T.PlaneGeometry(w, d), new T.MeshBasicMaterial({ map: blobTex, color: 0x000000, transparent: true, opacity: op, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }));
   m.rotation.x = -Math.PI / 2; m.position.y = 0.015; m.renderOrder = 1; m.userData.ownGeo = true; m.userData.blob = true; return m;
 }
-function shade(o, cast) { o.traverse(m => { if (m.isMesh) { m.castShadow = cast && !isTouch; m.receiveShadow = true; } }); }
+function shade(o, cast) { o.traverse(m => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; } }); }
 // Place a model with its bottom-center at (x, y, z)
 async function place(url, x, y, z, ry = 0, s = 1, opts = {}) {
   const g = await loadGLB(url); const m = g.scene.clone(true);
@@ -1199,7 +1200,7 @@ function skinBlinkTexture(i) {
 async function loadCharacters() { const g = await loadGLB('assets/characters/character.glb'); charProto = g.scene; charClips = g.animations; }
 // Hats are built for the blocky 0.8-unit square head; y = 0 is the top of the head
 function addHat(h, hat) {
-  const own = (geo, m) => { const x = new T.Mesh(geo, m); x.userData.own = true; x.castShadow = !isTouch; h.add(x); return x; };
+  const own = (geo, m) => { const x = new T.Mesh(geo, m); x.userData.own = true; x.castShadow = true; h.add(x); return x; };
   const white = std({ color: 0xf6f1e7, roughness: 1 });
   // square-based cone whose tip leans back while the base stays flat on the head
   const pyramid = (w, ht, lean, m) => { const g = new T.ConeGeometry(w / Math.SQRT2, ht, 4); g.rotateY(Math.PI / 4); g.translate(0, ht / 2, 0); const pa = g.attributes.position; for (let i = 0; i < pa.count; i++) pa.setZ(i, pa.getZ(i) - lean * pa.getY(i) / ht); g.computeVertexNormals(); return own(g, m); };
@@ -1232,7 +1233,7 @@ function makeCharacter(lookIn, name) {
   const body = charProto.clone(true); body.scale.setScalar(CHAR_SCALE); g.add(body);
   // characters take the room's light (warm by the fire, dim in dark corners) but never drop below about a quarter brightness
   const mat = new T.MeshStandardMaterial({ map: skinTexture(look.skin), emissive: 0xffffff, emissiveMap: skinTexture(look.skin), emissiveIntensity: 0.26, roughness: 0.9, metalness: 0 });
-  body.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = !isTouch; o.receiveShadow = true; } });
+  body.traverse(o => { if (o.isMesh) { o.material = mat; o.castShadow = true; o.receiveShadow = true; } });
   const get = n => body.getObjectByName(n);
   // armR / legR are the limbs on the +x side
   const u = { root: get('root'), armR: get('arm-left'), armL: get('arm-right'), legR: get('leg-left'), legL: get('leg-right'), head: get('head'), torso: get('torso') };
@@ -1954,7 +1955,7 @@ function buildPath(o, kind, d) {
   const segs = pts.length * 16;
   if (kind === 'ribbon') {
     const m = new T.Mesh(new T.TubeGeometry(curve, segs, 0.07, 6), ornMat(ORN_COLORS[d.c | 0] || ORN_COLORS[0], 0.15));
-    m.userData.ownGeo = true; m.castShadow = !isTouch; o.add(m);
+    m.userData.ownGeo = true; m.castShadow = true; o.add(m);
   } else {
     const wire = new T.Mesh(new T.TubeGeometry(curve, segs, 0.015, 4), std({ color: 0x1d3b22 }));
     wire.userData.own = true; o.add(wire);
@@ -2005,7 +2006,7 @@ async function makeOrn(kind, d) {
     if (l < need) { o.position.x *= need / l; o.position.z *= need / l; }
   }
   o.rotation.y = Math.atan2(o.position.x, o.position.z); // face outward from the trunk
-  o.traverse(m => { if (m.isMesh) m.castShadow = !isTouch; });
+  o.traverse(m => { if (m.isMesh) m.castShadow = true; });
   return o;
 }
 function disposeOrn(obj) { obj.traverse(m => { if (m.isSprite && m.userData.fx) { m.material.dispose(); return; } if (m.userData.ownMat) { m.material.dispose(); m.geometry.dispose(); return; } if (m.userData.own || m.userData.ownGeo) { m.geometry.dispose(); if (m.userData.own) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } } }); obj.parent && obj.parent.remove(obj); }
@@ -2441,7 +2442,7 @@ function makeGift(wrapIn) {
   const paper = std({ map: giftPaper(w.paper, w.pattern), roughness: 0.75 });
   const rib = std({ color: new T.Color(GIFT_RIBBONS[w.ribbon]).convertSRGBToLinear(), roughness: 0.35, metalness: w.ribbon === 0 || w.ribbon === 3 ? 0.55 : 0.1 });
   const g = new T.Group(), bodyH = sy * 0.84, lidH = sy * 0.2;
-  const add = (par, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = !isTouch; m.receiveShadow = true; m.userData.ownGeo = true; par.add(m); return m; };
+  const add = (par, geo, mat, x, y, z) => { const m = new T.Mesh(geo, mat); m.position.set(x, y, z); m.castShadow = true; m.receiveShadow = true; m.userData.ownGeo = true; par.add(m); return m; };
   add(g, new T.BoxGeometry(sx, bodyH, sz), paper, 0, bodyH / 2, 0);
   // ribbons stand a hair proud of the paper (and of each other) so no two faces share a plane and flicker
   add(g, new T.BoxGeometry(sx + 0.014, bodyH - 0.004, 0.11), rib, 0, bodyH / 2, 0);
@@ -3147,7 +3148,8 @@ let composer = null, bloomPass = null, finalPass = null;
     finalPass = new T.ShaderPass(FINAL_SHADER); composer.addPass(finalPass);
   } catch (e) { console.warn('post', e); composer = null; }
 })();
-function drawFrame() { if (composer) composer.render(); else renderer.render(scene, camera); }
+let usePost = true;
+function drawFrame() { if (composer && usePost) composer.render(); else renderer.render(scene, camera); }
 function resize() {
   const w = innerWidth, h = innerHeight, a = w / h; renderer.setSize(w, h, false); camera.aspect = a;
   // keep the same side-to-side view as 16:9 on ultrawide screens, so the edges don't stretch
@@ -3156,6 +3158,21 @@ function resize() {
   if (composer) { composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(w, h); finalPass.uniforms.aspect.value = a; }
 }
 addEventListener('resize', resize); resize();
+// Graphics: Auto (phones Medium, computers High), Low, Medium, High; remembered per device
+let gfxPick = 'auto'; try { gfxPick = localStorage.getItem('ctr-gfx') || 'auto'; } catch (e) {}
+function applyGfx(pick) {
+  gfxPick = pick; try { localStorage.setItem('ctr-gfx', pick); } catch (e) {}
+  const q = pick === 'auto' ? (isTouch ? 'medium' : 'high') : pick, dpr = devicePixelRatio || 1;
+  renderer.setPixelRatio(q === 'low' ? 1 : q === 'medium' ? Math.min(dpr, 1.5) : Math.min(dpr, 2));
+  const sh = q === 'high'; // shadows: the fire's dancing shadows and the ceiling light's
+  if (renderer.shadowMap.enabled !== sh) { renderer.shadowMap.enabled = sh; scene.traverse(o => { if (o.material) for (const m of [].concat(o.material)) m.needsUpdate = true; }); }
+  fireLight.castShadow = sh; spot.castShadow = sh;
+  usePost = q !== 'low'; // glow and color finishing
+  resize();
+  for (const b of document.querySelectorAll('#gfxSet [data-gq]')) b.setAttribute('aria-pressed', b.dataset.gq === pick);
+}
+applyGfx(gfxPick);
+$('gfxSet').addEventListener('click', e => { const b = e.target.closest('[data-gq]'); if (b) { applyGfx(b.dataset.gq); toast('Graphics: ' + b.textContent); } });
 const clock = new T.Clock();
 let t = 0, winAcc = 0, twAcc = 0, makerYaw = 0;
 const tgt = new T.Vector3(), want = new T.Vector3(), probe = new T.Vector3();
