@@ -72,5 +72,11 @@ Fire 0.003 + 0.007·closeness, footsteps 0.015 (others 0.012·v), train whistle 
 ## Photo ornaments (built)
 - Decorate item `photo`: picture is square-cropped to a 512px JPEG in the browser, uploaded to the public Storage bucket `ornament-photos` at `<user id>/<uuid>.jpg`, and hung in a colored frame (Small/Big). `supabase/photos.sql` creates the bucket (1 MB, images only) and upload/delete policies — the owner must run it once. Removing the ornament deletes the file.
 
+## Gift night + photo mode (built)
+- `checkGiftNight()` watches `giftUnlocked()` once a second; on the switch everyone present gets `giftNight()`: treetop sparkle burst, `startSnowfall()`, light pattern 4 (rainbow chase) until `celebrateUntil`, bells + ho-ho-ho, sign reads "Open your gifts!". Late arrivals (first 3 h) get the toast; your unopened gifts glow once unlocked. Test with `__dbg.giftNight()`.
+- Photo mode: camera button / P adds `body.photo` (hides HUD), `#photoBar` with Names on/off, Take photo, Done. `snapPhoto()` renders at pixel ratio 2, stamps logo + "Christmas <year>", saves a JPEG (phones: share sheet).
+
 ## Next up
-1. Photo and video ornaments (needs a Supabase Storage bucket), stockings with notes, extras like the yard, cocoa and photo mode, a credits screen, and later multi-server support with payments.
+1. Owner to test with friends; owner to run `supabase/photos.sql` if not done.
+2. Optional extras: hot cocoa station, snowy yard outside the door, credits screen, lighter mode for phones if it lags.
+3. Before selling: replace/license music, fire video, sfx, logo bow; multi-server support and payments.
