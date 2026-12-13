@@ -32,6 +32,17 @@ The owner is not a programmer. Explain things in plain words, keep replies short
 - String lights: wall strands drooping between hooks plus tree light strands. `animateLights()` runs retro patterns (pulse, chase, alternating pairs, twinkle; switches every 16 s) driven by beat detection on the music (`AnalyserNode` on the `audio` element, hooked once the AudioContext is running). Bulbs never go fully dark; quiet stretches get a fake beat. The owner liked the lively version — keep it reactive.
 - Tree strands cast real light through a fixed pool of 8 point lights (`treeGlow`, 4 sides x 2 heights) so shaders don't recompile.
 
+## Rendering
+- Post-processing (three r128 examples from jsdelivr): EffectComposer on a HalfFloat target -> RenderPass -> UnrealBloomPass -> `FINAL_SHADER` (cool shadows / warm highlights, vignette, LinearTosRGB). Render through `drawFrame()`. In r128 tone mapping still applies inside render targets, so the final pass only converts to sRGB.
+- Graphics setting `applyGfx()` (? panel, `localStorage ctr-gfx`): auto = phones medium, PC high. low: no post, no shadows, pixel ratio 1; medium: post, no shadows, <=1.5; high: post + fire/spot shadows, <=2. Objects always set castShadow; `renderer.shadowMap.enabled` gates it.
+- Fire light casts point-light shadows on high and jitters slightly so shadows dance. `blob()` gives soft contact shadows under furniture (`place()` with solid), gifts and characters.
+- Ultrawide: `resize()` lowers vertical FOV when aspect > 16:9 to keep the 16:9 horizontal view.
+
+## Multiplayer robustness
+- Presence/broadcast on `room:main`, database changes on a separate `db:main` channel. A remote is dropped only when missing from presence AND silent for 12 s. `resyncAll()` re-fetches ornaments, gifts and notes every 30 s, on db reconnect, and on tab focus. `supabase/realtime-fix.sql` adds stocking_notes to the realtime publication.
+- `watchForUpdates()` shows "A new version is ready" when the deployed `#ver` label differs.
+- Game controller via the Gamepad API (`pollPad()`); gift opening spotlight banner (`announceOpen()`).
+
 ## Players
 - Emotes 1-9 (line icons, no emoji anywhere — the owner dislikes emoji). Hug holds open arms until moving; another player presses E (spot `hug`) to step in front and both play `hugging` (3.4 s). F pushes, works while walking. Hold C to crouch (phones: crouch button toggles): kneel when still, hunched sneak when moving, 45% speed.
 - Snowballs: 9 / Snowball emote toggles `snowOn` (crosshair `#xhair`, phone `#throwBtn`); click throws toward `aimPoint()` (center-screen raycast) with an arc solved for gravity 14. Hits knock the target back (they apply it to themselves) and `splat()`.
