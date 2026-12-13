@@ -167,7 +167,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: calendar 2</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1394,6 +1394,10 @@ function animateChar(u, s, dt, t) {
       u.torso.rotation.x = 0.18; u.head.rotation.x = -0.12; u.armL.rotation.x = -0.5; u.armR.rotation.x = -0.25;
     }
   }
+  // seated players turn their head toward where they're looking (smoothed)
+  { const ty = s.head ? s.head[0] : 0, tx = s.head ? s.head[1] : 0, k = Math.min(1, dt * 7);
+    u.hy = (u.hy || 0) + (ty - (u.hy || 0)) * k; u.hx = (u.hx || 0) + (tx - (u.hx || 0)) * k;
+    if (Math.abs(u.hy) > 0.002 || Math.abs(u.hx) > 0.002) { u.head.rotation.y += u.hy; u.head.rotation.x += u.hx; } }
   if (s.air) { u.armL.rotation.z = -0.6; u.armR.rotation.z = 0.6; u.legL.rotation.x = -0.3; u.legR.rotation.x = 0.2; }
   if (s.stumble > 0) { u.root.rotation.x = -Math.sin(s.stumble * 9) * 0.35 * s.stumble; u.armL.rotation.z = -1.2 * s.stumble; u.armR.rotation.z = 1.2 * s.stumble; }
   if (s.wobble > 0) u.root.rotation.z += Math.sin(t * 14) * 0.12 * s.wobble;
@@ -1409,6 +1413,16 @@ function animateChar(u, s, dt, t) {
 /* ---------- player ---------- */
 let myLook = Object.assign({}, DEFAULT_LOOK), myName = 'You', myId = null;
 let player = null;
+// where your head points while sitting: the camera's direction, relative to the way your body faces
+const _hd = new T.Vector3(); let headSent = [0, 0];
+function myHead() {
+  if (!P.seated || P.emote !== 'sit') return null;
+  camera.getWorldDirection(_hd);
+  let a = Math.atan2(_hd.x, _hd.z) - P.face; a = Math.atan2(Math.sin(a), Math.cos(a));
+  const h = [Math.max(-1.15, Math.min(1.15, a)), Math.max(-0.45, Math.min(0.45, -Math.asin(Math.max(-1, Math.min(1, _hd.y))) - (viewFirst ? 0 : 0.12)))];
+  if (Math.abs(h[0] - headSent[0]) > 0.06 || Math.abs(h[1] - headSent[1]) > 0.06) netDirty = true;
+  return h;
+}
 function rebuildPlayer() {
   if (!charProto) return;
   const pos = player ? player.position.clone() : new T.Vector3(), rot = player ? player.rotation.y : 0;
@@ -1858,6 +1872,7 @@ function joinRoom() {
     const now = performance.now(), st = +p.t || now;
     const snap = { t: st, x: +p.x || 0, y: +p.y || 0, z: +p.z || 0, f: +p.f || 0 };
     r.air = !!p.a; r.crouch = !!p.c;
+    r.head = Array.isArray(p.h) ? [Math.max(-1.2, Math.min(1.2, +p.h[0] || 0)), Math.max(-0.5, Math.min(0.5, +p.h[1] || 0))] : null;
     // estimate the clock gap between us; tracking the smallest gap filters out network jitter
     const o = now - st;
     r.offset = r.offset === null ? o : Math.min(o, r.offset + 3);
@@ -1913,7 +1928,7 @@ function retrack() { if (channel) channel.track({ name: myName, look: myLook, li
 function sendState(now) {
   if (!channel) return;
   if ((netDirty && now - lastSend > SEND_MS) || now - lastBeat > 4000) {
-    net.send('st', { id: myId, t: Math.round(now), x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), a: !P.ground ? 1 : 0, c: P.crouch ? 1 : 0, e: P.emote || '', et: +P.et.toFixed(2) });
+    net.send('st', { id: myId, t: Math.round(now), x: +P.pos.x.toFixed(2), y: +P.pos.y.toFixed(2), z: +P.pos.z.toFixed(2), f: +P.face.toFixed(2), a: !P.ground ? 1 : 0, c: P.crouch ? 1 : 0, e: P.emote || '', et: +P.et.toFixed(2), h: (headSent = myHead() || [0, 0]).map(v => +v.toFixed(2)) });
     lastSend = now; lastBeat = now; netDirty = false;
   }
 }
@@ -3527,7 +3542,7 @@ function step() {
   if (P.ground && mvMag > 0.05) P.walk += dt * 10 * run * mvMag; else P.walk *= 0.85;
   if (Math.abs(P.pos.x - lastSent.x) + Math.abs(P.pos.z - lastSent.z) + Math.abs(P.pos.y - lastSent.y) > 0.05 || Math.abs(P.face - lastSent.f) > 0.05) { netDirty = true; lastSent = { x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.face }; }
   player.position.copy(P.pos); player.rotation.y = P.face;
-  animateChar(player.userData, { move: P.move, run: !!(keys.shift || joy.run || pad.run) && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated || P.seated.floor, crouch: P.crouch }, dt, t);
+  animateChar(player.userData, { move: P.move, run: !!(keys.shift || joy.run || pad.run) && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated || P.seated.floor, crouch: P.crouch, head: myHead() }, dt, t);
   player.userData.tag.visible = !making; if (photo.on) photoNames();
   if (entered) sendState(now);
   // footsteps
@@ -3546,7 +3561,7 @@ function step() {
     if (r.move > 0.05 && !r.air) r.walk += dt * 10 * r.move; else r.walk *= 0.85;
     if (r.emote && EMO[r.emote].dur > 0 && t - r.et > EMO[r.emote].dur) r.emote = null;
     r.g.position.copy(r.cur); r.g.rotation.y = r.face;
-    animateChar(r.g.userData, { move: r.move > 0.15 ? r.move : 0, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0, floorSit: r.cur.y < 0.15, crouch: r.crouch }, dt, t);
+    animateChar(r.g.userData, { move: r.move > 0.15 ? r.move : 0, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0, floorSit: r.cur.y < 0.15, crouch: r.crouch, head: r.emote === 'sit' ? r.head : null }, dt, t);
     if (r.move > 0.15 && !r.air) { r.stepT = (r.stepT || 0) - dt; if (r.stepT <= 0) { const [v, pan] = spatial(r.cur, 14); stepSound(0.012 * v, pan, spd > 7); r.stepT = spd > 7 ? 0.28 : 0.4; } } else r.stepT = 0.06;
     if (r.bubble && now > r.bubble.until) { disposeSprite(r.bubble.s); r.bubble = null; }
     if (!presentIds.has(r.id) && now - (r.last || 0) > 12000) { dropRemote(r.id); updateWho(); }
