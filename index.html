@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 11</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 12</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1001,6 +1001,7 @@ const TREE_V = 4; // bump when the tree's shape (and so its list of hanging spot
 function coneRadiusAt(y) { return y < 0.8 ? 0.45 : Math.max(0, 2.35 * (1 - (y - 0.8) / 9.6)); }
 // the tree's outline every 0.2 units of height; filled in by buildTree() below so it always matches the model
 const TREE_PROF = [];
+const TRI_TIP = []; // for each triangle of the tree: which hanging spot (branch end) it belongs to, or none
 const TREE_ANCHORS = [], POLAR_A = 96, POLAR_H = 112, POLAR = new Float32Array(POLAR_A * POLAR_H);
 // widest branch near angle a (radians, atan2(z, x)) between heights y0..y1, spread over ±wa radians
 function surfR(a, y0, y1, wa) {
@@ -1013,6 +1014,7 @@ function surfR(a, y0, y1, wa) {
 function hangSpot(p, half, depth, wide, saved, taken) {
   const cand = [];
   if (saved != null && TREE_ANCHORS[saved]) { const a = TREE_ANCHORS[saved]; cand.push([-1, a, a.y - p.y, saved]); }
+  else if (p.tip >= 0 && TREE_ANCHORS[p.tip]) { const a = TREE_ANCHORS[p.tip]; cand.push([-0.5, a, a.y - p.y, p.tip]); } // the end of the branch you're pointing at comes first
   TREE_ANCHORS.forEach((a, ai) => { const dy = a.y - p.y; if (dy < -1.2 || dy > 1.6) return; cand.push([Math.hypot(a.x - p.x, dy, a.z - p.z), a, dy, ai]); }); // the branch end nearest to where you point
   cand.sort((x, y) => x[0] - y[0]);
   let best = null;
@@ -1094,8 +1096,10 @@ function buildTree() {
     // the main ring of drooping branch clumps
     for (let k = 0; k < N; k++) {
       const a = off + k / N * Math.PI * 2 + (rnd() - 0.5) * 0.25, len = R * (0.85 + rnd() * 0.35);
+      const t0 = pos.length / 9;
       const b = clump(a, 0.12, yBot + h * (0.36 + rnd() * 0.08), len, yBot - droop * (0.5 + rnd() * 0.6), R * 0.42 + 0.12, rnd() < 0.3);
-      // ornaments only ever hang from the very end of a branch
+      // ornaments only ever hang from the very end of a branch; pointing anywhere on this branch picks its end
+      for (let q = t0; q < pos.length / 9; q++) TRI_TIP[q] = TREE_ANCHORS.length;
       TREE_ANCHORS.push(new T.Vector3(b.tip[0], b.tip[1] + 0.03, b.tip[2]));
     }
     // smaller clumps tucked in between, a little higher, to fill out the shape
@@ -1113,7 +1117,7 @@ function buildTree() {
   const foliage = new T.Mesh(g, std({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide, shadowSide: T.BackSide }));
   const trunk = new T.Mesh(new T.CylinderGeometry(0.2, 0.3, 3.2, 7), std({ color: 0x4a2f1c, roughness: 1, flatShading: true })); trunk.position.y = 1.6;
   const w = new T.Group(); w.add(trunk, foliage); shade(w, true);
-  foliage.receiveShadow = false; // the tree still casts shadows on the floor, but doesn't take them: on its many flat facets they only showed up as speckles and stripes
+  foliage.userData.foliage = true; foliage.receiveShadow = false; // the tree still casts shadows on the floor, but doesn't take them: on its many flat facets they only showed up as speckles and stripes
   // measure the outline: sample every triangle and keep the widest point in each 0.2-high slice
   const rows = Math.ceil(treeTop / 0.2) + 1; for (let k = 0; k < rows; k++) TREE_PROF[k] = k * 0.2 < 3.2 ? 0.3 : 0;
   const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), p = new T.Vector3(), S = 8;
@@ -2638,6 +2642,7 @@ function treeHit(cx, cy) {
   const h = ray.intersectObject(treeModel, true)[0]; if (!h) return null;
   const p = tree.worldToLocal(h.point.clone()), l = Math.hypot(p.x, p.z) || 1;
   p.x += p.x / l * 0.1; p.z += p.z / l * 0.1; // sit just outside the branches
+  p.tip = h.object.userData.foliage && h.faceIndex != null && TRI_TIP[h.faceIndex] != null ? TRI_TIP[h.faceIndex] : -1; // the branch under the cursor
   return p;
 }
 function ornHit(cx, cy) {
