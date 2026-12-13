@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 12</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 13</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1011,11 +1011,11 @@ function surfR(a, y0, y1, wa) {
   return y0 < 3.25 ? Math.max(r, 0.3) : r;
 }
 // where an ornament clicked at p hangs: the nearest branch spot above it with room for the string and the ornament
-function hangSpot(p, half, depth, wide, saved, taken) {
+function hangSpot(p, half, depth, wide, saved, taken, strict) {
   const cand = [];
   if (saved != null && TREE_ANCHORS[saved]) { const a = TREE_ANCHORS[saved]; cand.push([-1, a, a.y - p.y, saved]); }
   else if (p.tip >= 0 && TREE_ANCHORS[p.tip]) { const a = TREE_ANCHORS[p.tip]; cand.push([-0.5, a, a.y - p.y, p.tip]); } // the end of the branch you're pointing at comes first
-  TREE_ANCHORS.forEach((a, ai) => { const dy = a.y - p.y; if (dy < -1.2 || dy > 1.6) return; cand.push([Math.hypot(a.x - p.x, dy, a.z - p.z), a, dy, ai]); }); // the branch end nearest to where you point
+  TREE_ANCHORS.forEach((a, ai) => { const dy = a.y - p.y, dd = Math.hypot(a.x - p.x, dy, a.z - p.z); if (dd > (saved != null ? 9 : 1.8)) return; cand.push([dd, a, dy, ai]); }); // nearby branch ends only, so the ornament never lands far from where you point
   cand.sort((x, y) => x[0] - y[0]);
   let best = null;
   for (let i = 0; i < Math.min(120, cand.length); i++) {
@@ -1031,7 +1031,7 @@ function hangSpot(p, half, depth, wide, saved, taken) {
     if (need <= 0.3) return { a, L, ai, out };
     if (!best || need < best.need) best = { a, L, ai, out, need };
   }
-  return best || (taken ? hangSpot(p, half, depth, wide, saved, null) : null);
+  return best || (taken && !strict ? hangSpot(p, half, depth, wide, saved, null) : null);
 }
 function branchR(y0, y1) { let r = 0; for (let k = Math.max(0, Math.floor(y0 / 0.2)); k <= Math.min(TREE_PROF.length - 1, Math.floor(y1 / 0.2)); k++) r = Math.max(r, TREE_PROF[k]); return r; }
 // A low-poly fir built in code: 9 drooping, jagged branch tiers, deep forest green, lighter tips, a light dusting of snow.
@@ -1089,6 +1089,7 @@ function buildTree() {
   for (let i = 0; i < TIERS; i++) {
     const yBot = 1.75 + i * 0.88, h = 1.95 - i * 0.0425, yTop = yBot + h; // the top tier's tip lands on treeTop (10.4)
     const R = 2.3 - i * 0.219, droop = 0.25 + R * 0.2, N = 6 + Math.round(R * 3), off = rnd() * Math.PI;
+    const tierT0 = pos.length / 9, mains = [];
     // a dark core cone so you never see through the gaps between clumps
     { const cr = R * 0.5, seg = 10, apex = [0, yTop, 0];
       for (let k = 0; k < seg; k++) { const a1 = k / seg * Math.PI * 2, a2 = (k + 1) / seg * Math.PI * 2, p1 = [Math.cos(a1) * cr, yBot + 0.15, Math.sin(a1) * cr], p2 = [Math.cos(a2) * cr, yBot + 0.15, Math.sin(a2) * cr];
@@ -1100,12 +1101,20 @@ function buildTree() {
       const b = clump(a, 0.12, yBot + h * (0.36 + rnd() * 0.08), len, yBot - droop * (0.5 + rnd() * 0.6), R * 0.42 + 0.12, rnd() < 0.3);
       // ornaments only ever hang from the very end of a branch; pointing anywhere on this branch picks its end
       for (let q = t0; q < pos.length / 9; q++) TRI_TIP[q] = TREE_ANCHORS.length;
+      mains.push([a, TREE_ANCHORS.length]);
       TREE_ANCHORS.push(new T.Vector3(b.tip[0], b.tip[1] + 0.03, b.tip[2]));
     }
     // smaller clumps tucked in between, a little higher, to fill out the shape
     for (let k = 0; k < N; k++) {
       const a = off + (k + 0.5) / N * Math.PI * 2 + (rnd() - 0.5) * 0.25, len = R * (0.6 + rnd() * 0.12);
       clump(a, 0.1, yBot + h * (0.55 + rnd() * 0.08), len, yBot + h * 0.15 - droop * 0.3, R * 0.36 + 0.1, rnd() < 0.25); // (tucked in, so no hanging spots here)
+    }
+    // pointing at the core or a tucked-in clump picks the main branch at that angle in this layer
+    for (let q = tierT0; q < pos.length / 9; q++) {
+      if (TRI_TIP[q] != null) continue;
+      const cx = pos[q * 9] + pos[q * 9 + 3] + pos[q * 9 + 6], cz = pos[q * 9 + 2] + pos[q * 9 + 5] + pos[q * 9 + 8], ang = Math.atan2(cz, cx);
+      let bi = -1, bd = 9; for (const [ma, ai] of mains) { const dd = Math.abs(Math.atan2(Math.sin(ang - ma), Math.cos(ang - ma))); if (dd < bd) { bd = dd; bi = ai; } }
+      TRI_TIP[q] = bi;
     }
   }
   // the very top: a small upright spire of clumps
@@ -2671,7 +2680,9 @@ function decoClick(cx, cy) {
   if (it.text && !deco.text.trim()) { toast('Type your quote first'); const q = $('quoteIn'); if (q) q.focus(); return; }
   const data = { p: [r2(p.x), r2(p.y), r2(p.z)], c: deco.color, v: deco.variant };
   if (it.finish && deco.finish) data.f = deco.finish | 0;
-  const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors()); if (sp) { data.a = sp.ai; data.tv = TREE_V; }
+  const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors(), true);
+  if (!sp) { toast('No free branch end there. Try another branch.'); return; }
+  data.a = sp.ai; data.tv = TREE_V;
   if (it.text) data.text = deco.text.trim().slice(0, 60);
   if (it.photo) { if (deco.photo.path) data.path = deco.photo.path; else data.local = deco.photo.local; }
   saveOrn(it.id, data); sfx('pop');
@@ -3521,7 +3532,7 @@ function decoHover(cx, cy) {
   if (!it || deco.removing) { ghost.visible = false; return; }
   const p = treeHit(cx, cy);
   ghost.visible = !!p && !it.path; ghostThread.visible = false;
-  if (p && !it.path) { const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors());
+  if (p && !it.path) { const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors(), true); ghost.material.color.setHex(sp ? 0xf2c14e : 0xd8434b);
     if (sp) { const k = 1 + sp.out / Math.hypot(sp.a.x, sp.a.z); ghost.position.set(sp.a.x * k, sp.a.y - sp.L - 0.2, sp.a.z * k); ghostThread.position.copy(sp.a); ghostThread.scale.y = sp.L; ghostThread.visible = true; } else ghost.position.copy(p); }
   if (it.path && deco.path.length) updatePathPreview(p);
 }
