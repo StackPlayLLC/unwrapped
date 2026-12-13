@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 7</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 8</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -997,7 +997,7 @@ place(HM('nutcracker'), 3.7, 0, -RZ + 1.0, 0, 2.2, { solid: 'nutcracker' });
 // The tree
 const tree = new T.Group(); tree.position.set(0, 0, -1); scene.add(tree);
 const treeTop = 10.4;
-const TREE_V = 3; // bump when the tree's shape (and so its list of hanging spots) changes; older saved spots are re-picked from the click point
+const TREE_V = 4; // bump when the tree's shape (and so its list of hanging spots) changes; older saved spots are re-picked from the click point
 function coneRadiusAt(y) { return y < 0.8 ? 0.45 : Math.max(0, 2.35 * (1 - (y - 0.8) / 9.6)); }
 // the tree's outline every 0.2 units of height; filled in by buildTree() below so it always matches the model
 const TREE_PROF = [];
@@ -1018,12 +1018,11 @@ function hangSpot(p, half, depth, wide, saved, taken) {
   let best = null;
   for (let i = 0; i < Math.min(120, cand.length); i++) {
     const [, a, dy, ai] = cand[i], rA = Math.hypot(a.x, a.z), ang = Math.atan2(a.z, a.x);
-    const L = Math.max(0.1, Math.min(0.28, dy)), bot = a.y - L - half * 2; // short threads: ornaments hang close under the branch tip
+    const L = Math.max(0.1, Math.min(0.2, dy)), bot = a.y - L - half * 2; // short threads: ornaments hang right under the branch tip
     if (bot < 0.4) continue;
     if (surfR(ang, a.y - L * 0.6, a.y - 0.1, 0.02) > rA - 0.03) continue;                   // the thread leaves the branch through open air
     // if the branches below are in the way, the ornament rests out in front of them and the thread tilts a little
-    const out = Math.max(0, surfR(ang, bot, a.y - L, (wide + 0.04) / rA) + depth * 0.7 - rA);
-    if (out > 0.1) continue; // never float out on a long slanted thread
+    const out = Math.min(0.1, Math.max(0, surfR(ang, bot, a.y - L, (wide + 0.04) / rA) + depth * 0.7 - rA)); // at most a tiny nudge outward, never a long slanted thread
     const cx = a.x * (rA + out) / rA, cz = a.z * (rA + out) / rA;
     if (taken && taken.some(c => Math.hypot(c.x - cx, c.z - cz, c.y - (a.y - L - half)) < 0.62)) continue; // too close to another ornament (they'd touch)
     if (cand[i][0] === -1 || out < 0.02) return { a, L, ai, out };
@@ -1086,7 +1085,7 @@ function buildTree() {
   const TIERS = 9;
   for (let i = 0; i < TIERS; i++) {
     const yBot = 1.75 + i * 0.88, h = 1.95 - i * 0.0425, yTop = yBot + h; // the top tier's tip lands on treeTop (10.4)
-    const R = 2.3 - i * 0.219, droop = 0.25 + R * 0.2, N = 5 + Math.round(R * 2.6), off = rnd() * Math.PI;
+    const R = 2.3 - i * 0.219, droop = 0.25 + R * 0.2, N = 6 + Math.round(R * 3), off = rnd() * Math.PI;
     // a dark core cone so you never see through the gaps between clumps
     { const cr = R * 0.5, seg = 10, apex = [0, yTop, 0];
       for (let k = 0; k < seg; k++) { const a1 = k / seg * Math.PI * 2, a2 = (k + 1) / seg * Math.PI * 2, p1 = [Math.cos(a1) * cr, yBot + 0.15, Math.sin(a1) * cr], p2 = [Math.cos(a2) * cr, yBot + 0.15, Math.sin(a2) * cr];
@@ -1095,9 +1094,8 @@ function buildTree() {
     for (let k = 0; k < N; k++) {
       const a = off + k / N * Math.PI * 2 + (rnd() - 0.5) * 0.25, len = R * (0.85 + rnd() * 0.35);
       const b = clump(a, 0.12, yBot + h * (0.36 + rnd() * 0.08), len, yBot - droop * (0.5 + rnd() * 0.6), R * 0.42 + 0.12, rnd() < 0.3);
-      // ornament spots: the tip, and both edges a little way in
+      // ornaments only ever hang from the very end of a branch
       TREE_ANCHORS.push(new T.Vector3(b.tip[0], b.tip[1] + 0.03, b.tip[2]));
-      for (const q of [0, 3]) TREE_ANCHORS.push(new T.Vector3(...lerp3(b.r2[q], b.tip, 0.35)));
     }
     // smaller clumps tucked in between, a little higher, to fill out the shape
     for (let k = 0; k < N; k++) {
