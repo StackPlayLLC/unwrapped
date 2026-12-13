@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 9</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 10</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1825,8 +1825,8 @@ const spots = [
   { id: 'hug', test: p => !!hugTarget(p), label: 'Hug', pc: 'Press E to hug them', act: () => acceptHug() },
   { id: 'seat', test: p => !!nearSeat(p), label: 'Sit', pc: 'Press E to sit down', act: () => { const b = nearSeat(P.pos); if (b) sitOnSeat(b); } },
   { id: 'fire', test: p => p.z < -RZ + 4 && Math.abs(p.x) < 3.5, label: 'Stockings', pc: () => 'Press E to open the stockings' + (unreadNotes() ? ' · you have a new note!' : ''), act: () => openStockings() },
-  { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: () => 'Press E to decorate the tree' + (gifts.size ? (isTouch ? '' : ` · ${crouchMode === 'hold' ? 'hold' : 'press'} C to look at the gifts`) : ''), act: () => enterDecorate() },
-  { id: 'train', test: p => !!nearCar(p), label: 'Ride', pc: 'Press E to sit on the train', act: () => { const c = nearCar(P.pos); if (c) sitOnTrain(c); } },
+  { id: 'train', test: p => { const c = nearCar(p); return !!c && lookingAt(c.g.position, 0.8); }, label: 'Ride', pc: 'Press E to sit on the train', act: () => { const c = nearCar(P.pos); if (c) sitOnTrain(c); } },
+  { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 4.7, label: 'Decorate', pc: () => 'Press E to decorate the tree' + (gifts.size ? (isTouch ? '' : ` · ${crouchMode === 'hold' ? 'hold' : 'press'} C to look at the gifts`) : ''), act: () => enterDecorate() },
   { id: 'lights', test: p => p.z > RZ - 2.5 && Math.abs(p.x - SWITCH.x) < 1, label: 'Lights', pc: 'Press E to flip the lights', act: () => { setLights(!lightsOn, Date.now(), true); sfx('pop'); } },
   { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 1.4, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
 ];
@@ -1849,6 +1849,12 @@ function freeSpot(b, p) {
     const d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = [x, z]; }
   }
   return best;
+}
+// true when the camera points roughly at a spot (dot of directions on the floor plane above minCos)
+const _lk = new T.Vector3();
+function lookingAt(pos, minCos) {
+  camera.getWorldDirection(_lk); const dx = pos.x - camera.position.x, dz = pos.z - camera.position.z, l = Math.hypot(dx, dz) || 1, fl = Math.hypot(_lk.x, _lk.z) || 1;
+  return (dx * _lk.x + dz * _lk.z) / (l * fl) > minCos;
 }
 function nearCar(p) {
   if (P.seated) return null; let best = null, bd = 1e9;
@@ -2060,7 +2066,7 @@ const ornGeo = {
   rim: new T.TorusGeometry(0.252, 0.016, 8, 40),
   clapper: new T.SphereGeometry(0.055, 14, 10),
   bellTop: new T.CylinderGeometry(0.03, 0.04, 0.04, 12),
-  star: (() => { const g = new T.ExtrudeGeometry(starShape(0.25, 0.11), { depth: 0.035, bevelEnabled: true, bevelThickness: 0.025, bevelSize: 0.022, bevelSegments: 3 }); g.center(); return g; })(),
+  star: (() => { const g = new T.ExtrudeGeometry(starShape(0.26, 0.115), { depth: 0.012, bevelEnabled: true, bevelThickness: 0.012, bevelSize: 0.014, bevelSegments: 2 }); g.center(); return g; })(),
   cane: (() => {
     const pts = []; for (let y = -0.3; y <= 0.1; y += 0.05) pts.push(new T.Vector3(0, y, 0));
     for (let i = 1; i <= 12; i++) { const a = Math.PI - i / 12 * Math.PI; pts.push(new T.Vector3(0.1 + Math.cos(a) * 0.1, 0.1 + Math.sin(a) * 0.1, 0)); }
@@ -2232,7 +2238,7 @@ async function makeOrn(kind, d) {
   }
   else if (kind === 'star') o.add(new T.Mesh(ornGeo.star, finishMat(c, f)));
   else if (kind === 'cane') { const m = new T.Mesh(ornGeo.cane, caneMat(v === 1)); m.scale.setScalar(1.15); o.add(m); }
-  else if (kind === 'flake') { const w = await modelOrn(HM('snowflake-' + 'abc'[v % 3]), 0.6); w.traverse(m => { if (m.isMesh) { m.material = matCache.flake || (matCache.flake = envize(std({ color: new T.Color(0xc4d6e6).convertSRGBToLinear(), metalness: 0.2, roughness: 0.35, envMapIntensity: 0.6 }))); } }); o.add(w); }
+  else if (kind === 'flake') { const w = await modelOrn(HM('snowflake-' + 'abc'[v % 3]), 0.6); w.scale.z = 0.35; /* thinner than the stock model */ w.traverse(m => { if (m.isMesh) { m.material = matCache.flake || (matCache.flake = envize(std({ color: new T.Color(0xc4d6e6).convertSRGBToLinear(), metalness: 0.2, roughness: 0.35, envMapIntensity: 0.6 }))); } }); o.add(w); }
   else if (kind === 'ginger') o.add(await modelOrn(HM(v ? 'gingerbread-woman' : 'gingerbread-man'), 0.65));
   else if (kind === 'quote') o.add(quoteTag(String(d.text || '').slice(0, 60)));
   else if (kind === 'photo') o.add(photoFrame(d, c));
