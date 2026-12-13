@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 8</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 9</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1022,11 +1022,12 @@ function hangSpot(p, half, depth, wide, saved, taken) {
     if (bot < 0.4) continue;
     if (surfR(ang, a.y - L * 0.6, a.y - 0.1, 0.02) > rA - 0.03) continue;                   // the thread leaves the branch through open air
     // if the branches below are in the way, the ornament rests out in front of them and the thread tilts a little
-    const out = Math.min(0.1, Math.max(0, surfR(ang, bot, a.y - L, (wide + 0.04) / rA) + depth * 0.7 - rA)); // at most a tiny nudge outward, never a long slanted thread
+    const need = Math.max(0, surfR(ang, bot, a.y - L, (wide + 0.04) / rA) + depth * 0.8 - rA), out = Math.min(0.3, need);
     const cx = a.x * (rA + out) / rA, cz = a.z * (rA + out) / rA;
     if (taken && taken.some(c => Math.hypot(c.x - cx, c.z - cz, c.y - (a.y - L - half)) < 0.62)) continue; // too close to another ornament (they'd touch)
-    if (cand[i][0] === -1 || out < 0.02) return { a, L, ai, out };
-    if (!best || out < best.out) best = { a, L, ai, out };
+    if (need <= 0.12 && (cand[i][0] === -1 || need < 0.02)) return { a, L, ai, out };
+    // otherwise remember the tip with the most room; one where branches below would poke through is a last resort
+    if (!best || need < best.need) best = { a, L, ai, out, need };
   }
   return best || (taken ? hangSpot(p, half, depth, wide, saved, null) : null);
 }
@@ -1824,8 +1825,8 @@ const spots = [
   { id: 'hug', test: p => !!hugTarget(p), label: 'Hug', pc: 'Press E to hug them', act: () => acceptHug() },
   { id: 'seat', test: p => !!nearSeat(p), label: 'Sit', pc: 'Press E to sit down', act: () => { const b = nearSeat(P.pos); if (b) sitOnSeat(b); } },
   { id: 'fire', test: p => p.z < -RZ + 4 && Math.abs(p.x) < 3.5, label: 'Stockings', pc: () => 'Press E to open the stockings' + (unreadNotes() ? ' · you have a new note!' : ''), act: () => openStockings() },
-  { id: 'train', test: p => !!nearCar(p), label: 'Ride', pc: 'Press E to sit on the train', act: () => { const c = nearCar(P.pos); if (c) sitOnTrain(c); } },
   { id: 'tree', test: p => Math.hypot(p.x - TREE.x, p.z - TREE.z) < 3.6, label: 'Decorate', pc: () => 'Press E to decorate the tree' + (gifts.size ? (isTouch ? '' : ` · ${crouchMode === 'hold' ? 'hold' : 'press'} C to look at the gifts`) : ''), act: () => enterDecorate() },
+  { id: 'train', test: p => !!nearCar(p), label: 'Ride', pc: 'Press E to sit on the train', act: () => { const c = nearCar(P.pos); if (c) sitOnTrain(c); } },
   { id: 'lights', test: p => p.z > RZ - 2.5 && Math.abs(p.x - SWITCH.x) < 1, label: 'Lights', pc: 'Press E to flip the lights', act: () => { setLights(!lightsOn, Date.now(), true); sfx('pop'); } },
   { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 1.4, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
 ];
@@ -2231,7 +2232,7 @@ async function makeOrn(kind, d) {
   }
   else if (kind === 'star') o.add(new T.Mesh(ornGeo.star, finishMat(c, f)));
   else if (kind === 'cane') { const m = new T.Mesh(ornGeo.cane, caneMat(v === 1)); m.scale.setScalar(1.15); o.add(m); }
-  else if (kind === 'flake') { const w = await modelOrn(HM('snowflake-' + 'abc'[v % 3]), 0.6); w.traverse(m => { if (m.isMesh) { m.material = matCache.flake || (matCache.flake = envize(std({ color: 0xe8f4ff, metalness: 0.35, roughness: 0.2, envMapIntensity: 0.9, emissive: 0x0d1a26 }))); } }); o.add(w); }
+  else if (kind === 'flake') { const w = await modelOrn(HM('snowflake-' + 'abc'[v % 3]), 0.6); w.traverse(m => { if (m.isMesh) { m.material = matCache.flake || (matCache.flake = envize(std({ color: new T.Color(0xc4d6e6).convertSRGBToLinear(), metalness: 0.2, roughness: 0.35, envMapIntensity: 0.6 }))); } }); o.add(w); }
   else if (kind === 'ginger') o.add(await modelOrn(HM(v ? 'gingerbread-woman' : 'gingerbread-man'), 0.65));
   else if (kind === 'quote') o.add(quoteTag(String(d.text || '').slice(0, 60)));
   else if (kind === 'photo') o.add(photoFrame(d, c));
