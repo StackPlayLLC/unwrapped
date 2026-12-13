@@ -167,7 +167,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 3</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 4</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1222,7 +1222,8 @@ function skinBlinkTexture(i) {
 async function loadCharacters() {
   const g = await loadGLB('assets/characters/character.glb'); charProto = g.scene; charClips = g.animations;
   // the stock idle swings the head side to side and the arms a lot; keep only a gentle sway (the head is free for looking around)
-  const idle = charClips.find(c => c.name === 'idle'); if (idle) idle.tracks = idle.tracks.filter(t => !/^head\./.test(t.name));
+  // the walk also shakes the head left and right; drop that too so the head stays steady
+  for (const c of charClips) if (c.name === 'idle' || c.name === 'walk') c.tracks = c.tracks.filter(t => !/^head\./.test(t.name));
 }
 // Hats are built for the blocky 0.8-unit square head; y = 0 is the top of the head
 function addHat(h, hat) {
