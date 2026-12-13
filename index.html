@@ -167,7 +167,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 4</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: calm moves 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1359,10 +1359,10 @@ function animateChar(u, s, dt, t) {
   // (the mixer only rewrites values that changed, so resetting to rest would lose held poses)
   if (u.base) for (const k of PARTS) { u[k].position.copy(u.base[k].p); u[k].quaternion.copy(u.base[k].q); }
   const moving = s.move > 0.05;
-  let clip = moving ? (s.run ? 'sprint' : 'walk') : 'idle';
+  let clip = moving ? 'walk' : 'idle'; // running uses the walk, just faster (the stock sprint flails)
   if (s.emote && EMO_CLIP[s.emote] && (!moving || s.emote === 'snowball')) clip = EMO_CLIP[s.emote];
   setAction(u, clip);
-  if (u.actions.walk) u.actions.walk.timeScale = 0.5 + Math.min(1, s.move) * 0.9;
+  if (u.actions.walk) u.actions.walk.timeScale = (0.5 + Math.min(1, s.move) * 0.9) * (s.run ? 1.45 : 1);
   if (u.actions.idle) u.actions.idle.timeScale = 0.5;
   u.mixer.update(dt);
   if (!u.base) { u.base = {}; for (const k of PARTS) u.base[k] = { p: new T.Vector3(), q: new T.Quaternion() }; }
@@ -1405,7 +1405,7 @@ function animateChar(u, s, dt, t) {
   { const ty = s.head ? s.head[0] : 0, tx = s.head ? s.head[1] : 0, k = Math.min(1, dt * 7);
     u.hy = (u.hy || 0) + (ty - (u.hy || 0)) * k; u.hx = (u.hx || 0) + (tx - (u.hx || 0)) * k;
     if (Math.abs(u.hy) > 0.002 || Math.abs(u.hx) > 0.002) { u.head.rotation.y += u.hy; u.head.rotation.x += u.hx; } }
-  if (s.air) { u.armL.rotation.z = -0.6; u.armR.rotation.z = 0.6; u.legL.rotation.x = -0.3; u.legR.rotation.x = 0.2; }
+  if (s.air) { u.armL.rotation.set(-0.25, 0, -0.35); u.armR.rotation.set(-0.25, 0, 0.35); u.legL.rotation.set(-0.35, 0, 0); u.legR.rotation.set(0.15, 0, 0); } // hold one calm pose in the air
   if (s.stumble > 0) { u.root.rotation.x = -Math.sin(s.stumble * 9) * 0.35 * s.stumble; u.armL.rotation.z = -1.2 * s.stumble; u.armR.rotation.z = 1.2 * s.stumble; }
   if (s.wobble > 0) u.root.rotation.z += Math.sin(t * 14) * 0.12 * s.wobble;
   // blink every few seconds; keep eyes shut while sleeping
