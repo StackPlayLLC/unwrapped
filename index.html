@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: tree texture 1</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1033,30 +1033,6 @@ function hangSpot(p, half, depth, wide, saved, taken) {
 function branchR(y0, y1) { let r = 0; for (let k = Math.max(0, Math.floor(y0 / 0.2)); k <= Math.min(TREE_PROF.length - 1, Math.floor(y1 / 0.2)); k++) r = Math.max(r, TREE_PROF[k]); return r; }
 // A low-poly fir built in code: 9 drooping, jagged branch tiers, deep forest green, lighter tips, a light dusting of snow.
 // It uses a fixed random seed, so everyone sees exactly the same tree.
-// a tileable patch of pine needles (grey, so the tree's own greens show through), plus a bump map made from it
-function needleTextures() {
-  const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
-  let sd = 77; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, N, N);
-  g.lineCap = 'round';
-  for (let i = 0; i < 1700; i++) {
-    const x = r() * N, y = r() * N, a = Math.PI / 2 + (r() - 0.5) * 1.3, L = 7 + r() * 11, v = 135 + r() * 120 | 0;
-    g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1.2 + r() * 1.3;
-    for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * L, y + oy + Math.sin(a) * L); g.stroke(); }
-  }
-  g.fillStyle = '#fff'; g.fillRect(0, 0, 14, 14); // plain spot for snow
-  const map = new T.CanvasTexture(c); map.wrapS = map.wrapT = T.RepeatWrapping; map.anisotropy = 8; // left linear on purpose: it only shades the tree's own colors a little
-  // bump -> normal map
-  const src = g.getImageData(0, 0, N, N).data, nc = document.createElement('canvas'); nc.width = nc.height = N; const ng = nc.getContext('2d'), out = ng.createImageData(N, N);
-  const hgt = (x, y) => src[(((y + N) % N) * N + ((x + N) % N)) * 4] / 255;
-  for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
-    const dx = (hgt(x + 1, y) - hgt(x - 1, y)) * 2.2, dy = (hgt(x, y + 1) - hgt(x, y - 1)) * 2.2, l = Math.hypot(dx, dy, 1), k = (y * N + x) * 4;
-    out.data[k] = (-dx / l * 0.5 + 0.5) * 255; out.data[k + 1] = (dy / l * 0.5 + 0.5) * 255; out.data[k + 2] = (1 / l * 0.5 + 0.5) * 255; out.data[k + 3] = 255;
-  }
-  ng.putImageData(out, 0, 0);
-  const nm = new T.CanvasTexture(nc); nm.wrapS = nm.wrapT = T.RepeatWrapping; nm.anisotropy = 8;
-  return [map, nm];
-}
 function buildTree() {
   let seed = 20261125; const rnd = () => { seed = (seed + 0x6D2B79F5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   const C = h => new T.Color(h).convertSRGBToLinear();
@@ -1107,19 +1083,8 @@ function buildTree() {
   }
   const g = new T.BufferGeometry();
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
-  // needle texture: each facet gets the texture projected flat along its main direction (no stretching);
-  // snow patches point at the plain white corner of the texture
-  { const uv = [], A = new T.Vector3(), B = new T.Vector3(), Cc = new T.Vector3(), n = new T.Vector3(), K = 0.85;
-    for (let t = 0; t < pos.length; t += 9) {
-      if (Math.abs(col[t] - snowC.r) < 1e-6 && Math.abs(col[t + 1] - snowC.g) < 1e-6) { uv.push(0.03, 0.97, 0.05, 0.97, 0.04, 0.95); continue; }
-      A.fromArray(pos, t); B.fromArray(pos, t + 3); Cc.fromArray(pos, t + 6);
-      n.subVectors(B, A).cross(Cc.clone().sub(A)); const ax = Math.abs(n.x), ay = Math.abs(n.y), az = Math.abs(n.z);
-      for (const P of [A, B, Cc]) { if (ay >= ax && ay >= az) uv.push(P.x * K, P.z * K); else if (ax >= az) uv.push(P.z * K, P.y * K); else uv.push(P.x * K, P.y * K); }
-    }
-    g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); }
   g.computeVertexNormals();
-  const [needleMap, needleNorm] = needleTextures();
-  const foliage = new T.Mesh(g, std({ vertexColors: true, flatShading: true, roughness: 0.92, side: T.DoubleSide, map: needleMap, normalMap: needleNorm, normalScale: new T.Vector2(0.8, 0.8) }));
+  const foliage = new T.Mesh(g, std({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide }));
   const trunk = new T.Mesh(new T.CylinderGeometry(0.2, 0.3, 3.2, 7), std({ color: 0x4a2f1c, roughness: 1, flatShading: true })); trunk.position.y = 1.6;
   const w = new T.Group(); w.add(trunk, foliage); shade(w, true);
   // measure the outline: sample every triangle and keep the widest point in each 0.2-high slice
