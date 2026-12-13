@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 14</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 15</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -2648,7 +2648,7 @@ const ray = new T.Raycaster(), ndc = new T.Vector2(); ray.params.Line = { thresh
 // the free branch end closest to the cursor on screen, on the side of the tree facing you
 const _tw = new T.Vector3(), _tn = new T.Vector3();
 function screenTip(cx, cy) {
-  const r = canvas.getBoundingClientRect(), taken = takenAnchors(), lim = r.height * 0.09; let best = -1, bd = lim;
+  const r = canvas.getBoundingClientRect(), taken = takenAnchors(), lim = r.height * 0.11; let best = -1, bd = lim;
   TREE_ANCHORS.forEach((a, ai) => {
     if (taken.some(c => Math.hypot(c.x - a.x, c.z - a.z, c.y - (a.y - 0.4)) < 0.5)) return;
     tree.localToWorld(_tw.copy(a)); _tn.set(a.x, 0, a.z).normalize().transformDirection(tree.matrixWorld);
@@ -2688,7 +2688,7 @@ function decoClick(cx, cy) {
   const it = DECO_BY[deco.item];
   if (!it) { const id = ornHit(cx, cy); if (id != null) showOrnInfo(id); return; }
   const p = treeHit(cx, cy); if (!p) return;
-  { const st = screenTip(cx, cy); if (st >= 0) p.tip = st; }
+  { const st = screenTip(cx, cy); if (st >= 0) p.tip = st; else if (!it.path) { toast('Point at one of the glowing branch ends'); return; } }
   if (it.path) { deco.path.push(p); updatePathPreview(); if (deco.path.length >= 40) finishPath(); else renderDecoUI(); sfx('pop'); return; }
   if (it.photo && !deco.photo) { toast('Choose a photo first'); return; }
   if (it.text && !deco.text.trim()) { toast('Type your quote first'); const q = $('quoteIn'); if (q) q.focus(); return; }
@@ -3514,6 +3514,18 @@ async function showOrnInfo(id) {
   const who = await nameOf(e.row.owner), it = DECO_BY[e.row.kind];
   toast(`${it ? it.name : 'Decoration'} hung by ${who}` + (e.row.kind === 'quote' && e.row.data ? ` · "${String(e.row.data.text || '')}"` : ''), 4000);
 }
+// while decorating, every free branch end gets a small soft dot so you can see where ornaments can go
+let tipDots = null, tipDotsAt = 0;
+function updateTipDots(now) {
+  const show = deco.on && !deco.look && !!DECO_BY[deco.item] && !DECO_BY[deco.item].path;
+  if (!show) { if (tipDots) tipDots.visible = false; return; }
+  if (!tipDots) { topperTextures(); tipDots = new T.Points(new T.BufferGeometry(), new T.PointsMaterial({ size: 0.32, map: glowTex, color: 0xffe08a, blending: T.AdditiveBlending, depthWrite: false, transparent: true, opacity: 0.8 })); tipDots.frustumCulled = false; tree.add(tipDots); }
+  tipDots.visible = true;
+  if (now - tipDotsAt < 500) return; tipDotsAt = now;
+  const taken = takenAnchors(), pts = [];
+  for (const a of TREE_ANCHORS) if (!taken.some(c => Math.hypot(c.x - a.x, c.z - a.z, c.y - (a.y - 0.4)) < 0.5)) pts.push(a.x, a.y - 0.08, a.z);
+  tipDots.geometry.setAttribute('position', new T.Float32BufferAttribute(pts, 3)); tipDots.geometry.computeBoundingSphere();
+}
 function enterDecorate() {
   if (!treeSeason().up) { toast('The tree comes back on Thanksgiving'); return; }
   deco.on = true; deco.item = null; deco.removing = false; deco.path = [];
@@ -3545,9 +3557,9 @@ function decoHover(cx, cy) {
   const it = DECO_BY[deco.item];
   if (!it || deco.removing) { ghost.visible = false; return; }
   const p = treeHit(cx, cy);
-  if (p) { const st = screenTip(cx, cy); if (st >= 0) p.tip = st; }
+  let noTip = false; if (p) { const st = screenTip(cx, cy); if (st >= 0) p.tip = st; else noTip = true; }
   ghost.visible = !!p && !it.path; ghostThread.visible = false;
-  if (p && !it.path) { const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors(), true); ghost.material.color.setHex(sp ? 0xf2c14e : 0xd8434b);
+  if (p && !it.path) { const sp = noTip ? null : hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors(), true); ghost.material.color.setHex(sp ? 0xf2c14e : 0xd8434b);
     if (sp) { const k = 1 + sp.out / Math.hypot(sp.a.x, sp.a.z); ghost.position.set(sp.a.x * k, sp.a.y - sp.L - 0.2, sp.a.z * k); ghostThread.position.copy(sp.a); ghostThread.scale.y = sp.L; ghostThread.visible = true; } else ghost.position.copy(p); }
   if (it.path && deco.path.length) updatePathPreview(p);
 }
@@ -3837,6 +3849,7 @@ function step() {
   ring.material.opacity = 0.08 + (Math.sin(t * 2) + 1) * 0.05;
   winAcc += dt; if (winAcc > 1 / 30) { drawWindow(winAcc, t); winAcc = 0; }
   drawSign();
+  updateTipDots(now);
   if (entered && envState !== lightsOn) { envState = lightsOn; queueEnv(envTex ? 300 : 4000); } // re-snapshot reflections when the lanterns change
   if (entered && !deco.on && !giftPlace && !photo.on) updatePrompt();
   drawFrame();
