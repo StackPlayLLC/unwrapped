@@ -59,6 +59,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 body.photo .chip:not(#photoBar),body.photo #touch,body.photo #emotes,body.photo #xhair,body.photo #prompt{visibility:hidden!important}
 #spotlight{left:50%;top:64px;transform:translate(-50%,-14px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 12px;border:1.5px solid var(--gold);border-radius:16px;font-size:17px;z-index:17;transition:opacity .35s,transform .35s;max-width:calc(100vw - 24px)}
 #spotlight.show{opacity:1;transform:translate(-50%,0)}#spotlight b{color:var(--gold)}
+#updBar{left:50%;transform:translateX(-50%);top:12px;z-index:40;padding:8px 16px;border:1.5px solid var(--gold);color:var(--gold);font-weight:600;font-size:14px;border-radius:14px}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}#flash.go{animation:flash .45s ease-out}@keyframes flash{0%{opacity:.85}100%{opacity:0}}
 #giftBtn{top:12px;right:64px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--gold)}
 #gifts{right:12px;top:64px;bottom:12px;width:min(400px,calc(100vw - 24px));padding:14px 16px;overflow:auto;z-index:14;border-radius:18px;-webkit-user-select:text;user-select:text}
@@ -139,6 +140,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 <button id="photoBtn" class="chip" aria-label="Photo mode" hidden></button>
 <div id="photoBar" class="chip" hidden><span>Pose, then take the shot</span><div><button class="pb" data-ph="names">Names: on</button><button class="pb gold" data-ph="snap">Take photo</button><button class="pb" data-ph="exit">Done</button></div></div>
 <div id="flash" aria-hidden="true"></div>
+<button id="updBar" class="chip" hidden>A new version is ready · tap to refresh</button>
 <div id="spotlight" class="chip" role="status" aria-live="polite"></div>
 <div id="gifts" class="chip" hidden role="dialog" aria-label="Gifts"></div>
 <div id="placeBar" class="chip" hidden><span id="placeTxt"></span><div><button class="pb" data-p="turn">Turn it</button><button class="pb tonly" data-p="view">Spin view</button><button class="pb gold" data-p="place">Place here</button><button class="pb" data-p="back">Back</button></div></div>
@@ -148,7 +150,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: spotlight 1</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: layout 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -166,7 +168,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 .ic{display:block}
 #emotes kbd{min-width:22px;text-align:center}
 #emotes .hint{font-size:11px;opacity:.6;padding:2px 6px 0;text-align:center}
-body.touch #emotes{right:auto;left:50%;bottom:auto;top:62px;transform:translateX(-50%);flex-direction:row;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
+body.touch #emotes{right:auto;left:50%;bottom:auto;top:116px;transform:translateX(-50%);flex-direction:row;flex-wrap:wrap;justify-content:center;width:max-content;max-width:calc(100vw - 24px)}
 body.touch #emotes button{flex-direction:column;gap:1px;padding:5px 7px;min-height:52px;font-size:11px}
 body.touch #emotes button span{font-size:22px;width:auto}
 </style>
@@ -210,27 +212,29 @@ body.touch #emotes button span{font-size:22px;width:auto}
 #joy{position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:140px;height:140px;border-radius:50%;background:rgba(13,34,25,.45);border:2px solid rgba(246,241,231,.25);pointer-events:auto;touch-action:none}
 #knob{position:absolute;left:50%;top:50%;width:60px;height:60px;margin:-30px 0 0 -30px;border-radius:50%;background:rgba(246,241,231,.85);box-shadow:0 2px 10px rgba(0,0,0,.4)}
 .tb{position:fixed;pointer-events:auto;touch-action:none;border-radius:50%;border:2px solid rgba(246,241,231,.3);background:rgba(13,34,25,.6);font-weight:600;display:grid;place-items:center;text-align:center;line-height:1.1}
-#jumpBtn{right:max(22px,env(safe-area-inset-right));bottom:max(26px,env(safe-area-inset-bottom));width:76px;height:76px;font-size:14px}
-#actBtn{right:max(108px,calc(env(safe-area-inset-right) + 90px));bottom:max(44px,env(safe-area-inset-bottom));width:86px;height:86px;font-size:13px;padding:6px;background:rgba(200,50,60,.75)}
+#jumpBtn{right:max(20px,env(safe-area-inset-right));bottom:max(24px,env(safe-area-inset-bottom));width:78px;height:78px;font-size:14px}
+#actBtn{right:max(128px,calc(env(safe-area-inset-right) + 108px));bottom:max(24px,env(safe-area-inset-bottom));width:80px;height:80px;font-size:13px;padding:6px;background:rgba(200,50,60,.75)}
 #actBtn{transition:opacity .18s,transform .18s}
 #actBtn[disabled]{opacity:0;transform:scale(.6);pointer-events:none}
 #joy{transition:opacity .15s}#joy.float{transition:none}
 .sb{width:52px;height:52px;font-size:20px}
-#pushBtn{right:max(30px,env(safe-area-inset-right));bottom:max(116px,calc(env(safe-area-inset-bottom) + 100px))}
+#pushBtn{right:max(108px,calc(env(safe-area-inset-right) + 88px));bottom:max(116px,calc(env(safe-area-inset-bottom) + 92px))}
 #xhair{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;z-index:5;opacity:.7}
 #xhair::before,#xhair::after{content:'';position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);border-radius:2px}
 #xhair::before{left:12px;top:2px;width:2px;height:22px}#xhair::after{top:12px;left:2px;height:2px;width:22px}
-#throwBtn{right:max(206px,calc(env(safe-area-inset-right) + 190px));bottom:max(48px,calc(env(safe-area-inset-bottom) + 32px));width:70px;height:70px;background:rgba(220,235,255,.35)}
-#crouchBtn{right:max(30px,env(safe-area-inset-right));bottom:max(182px,calc(env(safe-area-inset-bottom) + 166px))}
+#throwBtn{right:max(220px,calc(env(safe-area-inset-right) + 200px));bottom:max(28px,env(safe-area-inset-bottom));width:72px;height:72px;background:rgba(220,235,255,.35)}
+#crouchBtn{right:max(32px,env(safe-area-inset-right));bottom:max(134px,calc(env(safe-area-inset-bottom) + 110px))}
 #crouchBtn[aria-pressed=true]{background:rgba(242,193,78,.55)}
-#emoBtn{right:max(96px,calc(env(safe-area-inset-right) + 80px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px))}
-#chatBtn{right:max(160px,calc(env(safe-area-inset-right) + 146px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px))}
-body.touch #music{top:12px;bottom:auto;left:auto;right:168px;width:min(300px,calc(100vw - 192px))}
+#emoBtn{left:max(12px,env(safe-area-inset-left));top:60px;width:46px;height:46px}
+#chatBtn{left:max(66px,calc(env(safe-area-inset-left) + 54px));top:60px;width:46px;height:46px}
+body.touch #music{top:60px;bottom:auto;left:auto;right:12px;width:min(300px,calc(100vw - 144px));padding:6px 10px;gap:8px}
+body.touch #music .art{width:32px;height:32px}body.touch #music .a{display:none}body.touch #music .row{margin-top:2px}
 body.touch #brand{display:none}
 body.touch #who{top:12px}
 body.touch #whoList{top:54px}
-body.touch #prompt{bottom:auto;top:132px}
-body.touch #help{top:150px}
+body.touch #prompt{bottom:auto;top:116px}
+body.touch #help{top:60px;left:12px;right:12px;width:auto;max-height:calc(100dvh - 76px);z-index:25}
+body.touch:has(#help:not([hidden])) #touch,body.touch:has(#help:not([hidden])) #music{visibility:hidden}
 body.touch #chatBox{bottom:auto;top:12px}
 </style>
 <div id="touch" hidden>
@@ -575,6 +579,15 @@ const KEYS = /^(WASD|Space|E|F|G|H|M|T|C|V|P|9|Enter|Esc|Shift)$/;
 for (const [id, n] of [['pushBtn', 'push'], ['crouchBtn', 'crouch'], ['emoBtn', 'emote'], ['chatBtn', 'chat'], ['throwBtn', 'snowball']]) $(id).innerHTML = icon(n, 26);
 document.querySelector('#music .art').innerHTML = icon('note', 20);
 $('giftBtn').innerHTML = icon('gift', 22);
+(function watchForUpdates() {
+  const mine = ($('ver').textContent || '').trim();
+  const check = () => fetch('./?u=' + Date.now(), { cache: 'no-store' }).then(r => r.text()).then(html => {
+    const m = html.match(/id="ver"[^>]*>([^<]+)</); if (m && m[1].trim() !== mine) { $('updBar').hidden = false; }
+  }).catch(() => {});
+  setInterval(() => { if (!document.hidden) check(); }, 5 * 60 * 1000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) check(); });
+  $('updBar').onclick = () => location.reload();
+})();
 $('photoBtn').innerHTML = icon('camera', 22);
 $('helpTbl').innerHTML = helpRows.map(r => `<tr><td>${isTouch ? r[0] : r[0].split(' ').map(k => KEYS.test(k) ? `<kbd>${k}</kbd>` : k).join(' ')}</td><td>${r[1]}</td></tr>`).join('');
 $('helpBtn').onclick = () => { $('help').hidden = !$('help').hidden; };
