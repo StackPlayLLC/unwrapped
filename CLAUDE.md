@@ -81,13 +81,26 @@ Fire 0.003 + 0.007·closeness, footsteps 0.015 (others 0.012·v), train whistle 
 - `buildStockings()` hangs one Kenney stocking per profile (plus you) on the mantel with a canvas name tag, spaced to fit. E at the fireplace opens the stockings view in the `#gifts` panel: write a note (300 chars, optional sticker icon) into anyone's stocking, read yours. Rows in `stocking_notes`; RLS lets only sender and recipient read. Unread notes (vs `localStorage ctr-notes-seen`) make your stocking glow and show a toast.
 
 ## Photo ornaments (built)
-- Decorate item `photo`: picture is square-cropped to a 512px JPEG in the browser, uploaded to the public Storage bucket `ornament-photos` at `<user id>/<uuid>.jpg`, and hung in a colored frame (Small/Big). `supabase/photos.sql` creates the bucket (1 MB, images only) and upload/delete policies — the owner must run it once. Removing the ornament deletes the file.
+- Decorate item `photo`: picture is square-cropped to a 512px JPEG in the browser, uploaded to the public Storage bucket `ornament-photos` at `<user id>/<uuid>.jpg`, and hung in a colored frame (Small/Big). `supabase/photos.sql` creates the bucket (1 MB, images only) and upload/delete policies — the owner must run it once. Removing an ornament keeps the file so Undo can restore it.
 
 ## Gift night + photo mode (built)
 - `checkGiftNight()` watches `giftUnlocked()` once a second; on the switch everyone present gets `giftNight()`: treetop sparkle burst, `startSnowfall()`, light pattern 4 (rainbow chase) until `celebrateUntil`, bells + ho-ho-ho, sign reads "Open your gifts!". Late arrivals (first 3 h) get the toast; your unopened gifts glow once unlocked. Test with `__dbg.giftNight()`.
 - Photo mode: camera button / P adds `body.photo` (hides HUD), `#photoBar` with Names on/off, Take photo, Done. `snapPhoto()` renders at pixel ratio 2, stamps logo + "Christmas <year>", saves a JPEG (phones: share sheet).
 
+## Undo for decorations (built)
+- Removing your decoration pushes its row to `ctr-trash` (localStorage, per season, last 60). The Undo button in the decorate bar or Ctrl/Cmd+Z re-saves the last one (`getTrash`/`pushTrash`/`undoRemove`). Async ornament loads check `ornaments.get(id) === ent` so a removed-then-re-added row can't leave a ghost copy.
+
+## Wish lists (built)
+- Table `wish_lists` (owner, room, season, items jsonb up to 8 strings of 80 chars), everyone reads, you write your own. `supabase/wishlists.sql` creates it (also appended to setup.sql); the owner must run it once. No realtime hook on purpose (a missing table would break the db channel); `loadWishes()` runs when the Gifts panel opens. Gifts panel tab `wishes`; the wrap form shows the recipient's list; "Wrap a gift" from a list presets the recipient.
+
+## Fireside seats (built)
+- Seats can have several spots (`seat: { spots: [...] }`, fractions of half-length; the sofa has 3) and `freeSpot()` skips spots a remote is sitting in. Two armchairs angled at the fire (±5.5, -7.3) and two squashed floor cushions (±2.45, -7.0) with `seat: { floor: true, reach: 0.55 }` (sit at y 0.1 with the floor pose; small reach so the Stockings prompt still works in front of the fire).
+
+## Daily calendar (built)
+- `CAL_DAYS` 1–23: hats on days 3, 7, 11, 15, 19, 23 (Earmuffs, Pom beanie, Top hat, Holly wreath, Star headband, Gold crown = hat indexes 5–10), jokes/facts on the rest. A door opens at local midnight on Dec N; past doors stay openable. Opened doors in `ctr-cal-<season>`, owned hats in `ctr-hats` (per device). Locked hats show as "Day N" in the maker (`renderMakerOpts`). Board on the front wall at `CAL_POS` (canvas `drawCalBoard`), E opens Gifts tab `cal`; "Wear it" saves the look to profiles. Toast on entering when a door is waiting.
+
 ## Next up
 1. Owner to test with friends; owner to run `supabase/photos.sql` if not done.
-2. Optional extras: hot cocoa station, snowy yard outside the door, credits screen, lighter mode for phones if it lags.
-3. Before selling: replace/license music, fire video, sfx, logo bow; multi-server support and payments.
+2. Owner to run `supabase/wishlists.sql`.
+3. Optional extras: hot cocoa station, ugly sweaters, snowy yard outside the door, New Year's Eve countdown, credits screen, lighter mode for phones if it lags.
+4. Before selling: replace/license music, fire video, sfx, logo bow; multi-server support and payments.
