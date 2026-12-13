@@ -154,7 +154,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: graphics 1</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: graphics 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -3144,6 +3144,9 @@ let composer = null, bloomPass = null, finalPass = null;
     composer = new T.EffectComposer(renderer, rt);
     composer.addPass(new T.RenderPass(scene, camera));
     bloomPass = new T.UnrealBloomPass(new T.Vector2(256, 256), isTouch ? 0.5 : 0.62, 0.42, 0.72); // strength, spread, how bright before it glows
+    // the glow's own buffers are 8-bit by default; in a dark room the faintest step of glow shows as a hard-edged box,
+    // so give them the same smooth half-float precision as the scene
+    for (const rt of [bloomPass.renderTargetBright, ...bloomPass.renderTargetsHorizontal, ...bloomPass.renderTargetsVertical]) if (rt) rt.texture.type = T.HalfFloatType;
     composer.addPass(bloomPass);
     finalPass = new T.ShaderPass(FINAL_SHADER); composer.addPass(finalPass);
   } catch (e) { console.warn('post', e); composer = null; }
