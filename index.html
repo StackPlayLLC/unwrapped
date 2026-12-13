@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: tree texture 1</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: tree texture 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1037,11 +1037,11 @@ function branchR(y0, y1) { let r = 0; for (let k = Math.max(0, Math.floor(y0 / 0
 function needleTextures() {
   const N = 256, c = document.createElement('canvas'); c.width = c.height = N; const g = c.getContext('2d');
   let sd = 77; const r = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
-  g.fillStyle = '#c8c8c8'; g.fillRect(0, 0, N, N);
+  g.fillStyle = '#909090'; g.fillRect(0, 0, N, N);
   g.lineCap = 'round';
-  for (let i = 0; i < 1700; i++) {
-    const x = r() * N, y = r() * N, a = Math.PI / 2 + (r() - 0.5) * 1.3, L = 7 + r() * 11, v = 135 + r() * 120 | 0;
-    g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 1.2 + r() * 1.3;
+  for (let i = 0; i < 1100; i++) {
+    const x = r() * N, y = r() * N, a = Math.PI / 2 + (r() - 0.5) * 1.1, L = 14 + r() * 16, v = 170 + r() * 85 | 0;
+    g.strokeStyle = `rgb(${v},${v},${v})`; g.lineWidth = 2 + r() * 1.6;
     for (const ox of [-N, 0, N]) for (const oy of [-N, 0, N]) { g.beginPath(); g.moveTo(x + ox, y + oy); g.lineTo(x + ox + Math.cos(a) * L, y + oy + Math.sin(a) * L); g.stroke(); }
   }
   g.fillStyle = '#fff'; g.fillRect(0, 0, 14, 14); // plain spot for snow
@@ -1109,7 +1109,7 @@ function buildTree() {
   g.setAttribute('position', new T.Float32BufferAttribute(pos, 3)); g.setAttribute('color', new T.Float32BufferAttribute(col, 3));
   // needle texture: each facet gets the texture projected flat along its main direction (no stretching);
   // snow patches point at the plain white corner of the texture
-  { const uv = [], A = new T.Vector3(), B = new T.Vector3(), Cc = new T.Vector3(), n = new T.Vector3(), K = 0.85;
+  { const uv = [], A = new T.Vector3(), B = new T.Vector3(), Cc = new T.Vector3(), n = new T.Vector3(), K = 0.55;
     for (let t = 0; t < pos.length; t += 9) {
       if (Math.abs(col[t] - snowC.r) < 1e-6 && Math.abs(col[t + 1] - snowC.g) < 1e-6) { uv.push(0.03, 0.97, 0.05, 0.97, 0.04, 0.95); continue; }
       A.fromArray(pos, t); B.fromArray(pos, t + 3); Cc.fromArray(pos, t + 6);
@@ -1119,7 +1119,7 @@ function buildTree() {
     g.setAttribute('uv', new T.Float32BufferAttribute(uv, 2)); }
   g.computeVertexNormals();
   const [needleMap, needleNorm] = needleTextures();
-  const foliage = new T.Mesh(g, std({ vertexColors: true, flatShading: true, roughness: 0.92, side: T.DoubleSide, map: needleMap, normalMap: needleNorm, normalScale: new T.Vector2(0.8, 0.8) }));
+  const foliage = new T.Mesh(g, std({ vertexColors: true, flatShading: true, roughness: 0.92, side: T.DoubleSide, map: needleMap, normalMap: needleNorm, normalScale: new T.Vector2(1.4, 1.4) }));
   const trunk = new T.Mesh(new T.CylinderGeometry(0.2, 0.3, 3.2, 7), std({ color: 0x4a2f1c, roughness: 1, flatShading: true })); trunk.position.y = 1.6;
   const w = new T.Group(); w.add(trunk, foliage); shade(w, true);
   // measure the outline: sample every triangle and keep the widest point in each 0.2-high slice
