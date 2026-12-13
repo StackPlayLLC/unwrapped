@@ -109,6 +109,8 @@ body:not(.touch) #placeBar .tonly{display:none}
 @media (max-width:640px){#gifts{top:auto;left:12px;right:12px;width:auto;max-height:72vh}}
 #help{top:64px;right:12px;padding:14px 16px;width:min(320px,calc(100vw - 24px));font-size:14px;max-height:calc(100vh - 80px);overflow:auto}
 #help h3{margin:0 0 8px;font-size:16px;color:var(--gold)}
+#help .padhelp{font-size:12.5px;opacity:.8;margin-top:10px;line-height:1.45}#help .padhelp b{color:var(--gold);margin-right:4px}
+body.pad #touch{display:none}
 #help .set{display:flex;align-items:center;gap:6px;margin-top:10px}#help .set span{font-weight:600;margin-right:auto}#help .set .ch{min-height:32px;padding:5px 12px}
 body.touch #crouchSet{display:none}
 #help table{width:100%;border-collapse:collapse}
@@ -147,10 +149,11 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 <div id="help" class="chip" hidden>
   <h3>Controls</h3>
   <table id="helpTbl"></table>
+  <div class="padhelp"><b>Controller</b> Left stick walk · right stick look · A jump · X interact · B crouch · RB push · Y snowball · RT throw · LB view · D-pad emotes · Back photo · Start menu</div>
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: layout 2</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: controller 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -3107,20 +3110,55 @@ const clock = new T.Clock();
 let t = 0, winAcc = 0, twAcc = 0, makerYaw = 0;
 const tgt = new T.Vector3(), want = new T.Vector3(), probe = new T.Vector3();
 let lastSent = { x: 0, y: 0, z: 0, f: 0 };
+/* ---------- game controller (Xbox / PlayStation / Switch Pro / most Bluetooth pads) ---------- */
+const pad = { x: 0, y: 0, run: false, active: false, prev: [] };
+const PAD_EMOTES = { 12: 'wave', 13: 'dance', 14: 'cheer', 15: 'hoho' }; // d-pad up, down, left, right
+function pollPad(dt) {
+  const list = navigator.getGamepads ? navigator.getGamepads() : []; let gp = null;
+  for (const g of list) if (g && g.connected) { gp = g; break; }
+  if (!gp) { pad.x = pad.y = 0; pad.run = false; return; }
+  const dz = v => Math.abs(v) < 0.18 ? 0 : (v - Math.sign(v) * 0.18) / 0.82;
+  const lx = dz(gp.axes[0] || 0), ly = dz(gp.axes[1] || 0), rx = dz(gp.axes[2] || 0), ry = dz(gp.axes[3] || 0);
+  const down = i => !!(gp.buttons[i] && (gp.buttons[i].pressed || gp.buttons[i].value > 0.5)), hit = i => down(i) && !pad.prev[i];
+  if (!pad.active && (lx || ly || rx || ry || gp.buttons.some(b => b.pressed))) { pad.active = true; document.body.classList.add('pad'); toast('Controller ready · Start opens the menu', 3000); }
+  pad.x = lx; pad.y = ly; pad.run = Math.hypot(lx, ly) > 0.92;
+  if (entered && !typing()) {
+    if (giftsOpen) { if (hit(1)) closeGifts(); }
+    else if (photo.on) { if (hit(7) || hit(0)) snapPhoto(); if (hit(1) || hit(9)) setPhotoMode(false); }
+    else if (deco.on) { if (hit(1)) exitDecorate(); if (rx) deco.ang += rx * dt * 1.6; if (ry) deco.h = Math.max(0.5, Math.min(11, deco.h - ry * dt * 4)); }
+    else if (!giftPlace) {
+      if (rx || ry) look(rx * dt * 420, ry * dt * 300, 0.0065);
+      if (hit(0)) jumpQueued = true;              // A
+      if (hit(2)) interact();                     // X
+      if (hit(1)) flipCrouch();                   // B
+      if (hit(5)) doPush();                       // RB
+      if (hit(3)) toggleSnow();                   // Y
+      if (hit(7)) { if (!snowOn) toggleSnow(true); throwBall(); } // RT
+      if (hit(4)) { setView(!viewFirst); toast(viewFirst ? 'First person' : 'Third person'); } // LB
+      if (hit(8)) setPhotoMode(true);             // Back / View / Share
+      if (hit(9)) $('help').hidden = !$('help').hidden; // Start / Menu / Options
+      for (const k in PAD_EMOTES) if (hit(+k)) doEmote(PAD_EMOTES[k]);
+    }
+  }
+  pad.prev = gp.buttons.map(b => b.pressed || b.value > 0.5);
+}
+addEventListener('touchstart', () => { if (pad.active) { pad.active = false; document.body.classList.remove('pad'); } }, { passive: true });
 function step() {
   const dt = Math.min(clock.getDelta(), 0.05); t = clock.elapsedTime;
   const now = performance.now();
+  pollPad(dt);
   // ---- my movement
   let mx = 0, mz = 0;
   if (entered && !typing() && !deco.on && !giftsOpen && !giftPlace) {
     if (keys.w || keys.arrowup) mz -= 1; if (keys.s || keys.arrowdown) mz += 1;
     if (keys.a || keys.arrowleft) mx -= 1; if (keys.d || keys.arrowright) mx += 1;
     if (joy.id !== null) { mx += joy.x; mz += joy.y; }
+    mx += pad.x; mz += pad.y;
   }
   const ml = Math.hypot(mx, mz); if (ml > 1) { mx /= ml; mz /= ml; }
   const crouch = ((crouchMode === 'hold' && keys.c) || crouchToggle) && !P.seated && entered && !deco.on;
   if (crouch !== P.crouch) { P.crouch = crouch; netDirty = true; }
-  const run = (keys.shift || joy.run) && !crouch ? 1.6 : 1, sp = 5.5 * run * (crouch ? 0.45 : 1);
+  const run = (keys.shift || joy.run || pad.run) && !crouch ? 1.6 : 1, sp = 5.5 * run * (crouch ? 0.45 : 1);
   const fx = -Math.sin(yaw), fz = -Math.cos(yaw), rx = Math.cos(yaw), rz = -Math.sin(yaw);
   const vx = (rx * mx - fx * mz) * sp, vz = (rz * mx - fz * mz) * sp;
   // ride whoever I'm standing on
@@ -3167,7 +3205,7 @@ function step() {
   if (P.ground && mvMag > 0.05) P.walk += dt * 10 * run * mvMag; else P.walk *= 0.85;
   if (Math.abs(P.pos.x - lastSent.x) + Math.abs(P.pos.z - lastSent.z) + Math.abs(P.pos.y - lastSent.y) > 0.05 || Math.abs(P.face - lastSent.f) > 0.05) { netDirty = true; lastSent = { x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.face }; }
   player.position.copy(P.pos); player.rotation.y = P.face;
-  animateChar(player.userData, { move: P.move, run: !!(keys.shift || joy.run) && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated, crouch: P.crouch }, dt, t);
+  animateChar(player.userData, { move: P.move, run: !!(keys.shift || joy.run || pad.run) && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated, crouch: P.crouch }, dt, t);
   player.userData.tag.visible = !making; if (photo.on) photoNames();
   if (entered) sendState(now);
   // footsteps
