@@ -57,6 +57,8 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 #photoBar{left:50%;transform:translateX(-50%);bottom:14px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-size:13px;z-index:16;flex-wrap:wrap;justify-content:center}
 #photoBar div{display:flex;gap:6px}#photoBar .pb{border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.08);border-radius:10px;padding:8px 14px;min-height:40px}#photoBar .pb.gold{background:var(--gold);color:#1b1206;border-color:var(--gold);font-weight:600}
 body.photo .chip:not(#photoBar),body.photo #touch,body.photo #emotes,body.photo #xhair,body.photo #prompt{visibility:hidden!important}
+#spotlight{left:50%;top:64px;transform:translate(-50%,-14px);opacity:0;pointer-events:none;display:flex;align-items:center;gap:12px;padding:10px 18px 10px 12px;border:1.5px solid var(--gold);border-radius:16px;font-size:17px;z-index:17;transition:opacity .35s,transform .35s;max-width:calc(100vw - 24px)}
+#spotlight.show{opacity:1;transform:translate(-50%,0)}#spotlight b{color:var(--gold)}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}#flash.go{animation:flash .45s ease-out}@keyframes flash{0%{opacity:.85}100%{opacity:0}}
 #giftBtn{top:12px;right:64px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--gold)}
 #gifts{right:12px;top:64px;bottom:12px;width:min(400px,calc(100vw - 24px));padding:14px 16px;overflow:auto;z-index:14;border-radius:18px;-webkit-user-select:text;user-select:text}
@@ -137,6 +139,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 <button id="photoBtn" class="chip" aria-label="Photo mode" hidden></button>
 <div id="photoBar" class="chip" hidden><span>Pose, then take the shot</span><div><button class="pb" data-ph="names">Names: on</button><button class="pb gold" data-ph="snap">Take photo</button><button class="pb" data-ph="exit">Done</button></div></div>
 <div id="flash" aria-hidden="true"></div>
+<div id="spotlight" class="chip" role="status" aria-live="polite"></div>
 <div id="gifts" class="chip" hidden role="dialog" aria-label="Gifts"></div>
 <div id="placeBar" class="chip" hidden><span id="placeTxt"></span><div><button class="pb" data-p="turn">Turn it</button><button class="pb tonly" data-p="view">Spin view</button><button class="pb gold" data-p="place">Place here</button><button class="pb" data-p="back">Back</button></div></div>
 <div id="help" class="chip" hidden>
@@ -145,7 +148,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: sync 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: spotlight 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -2438,6 +2441,20 @@ function showOpened(e, animate) {
   if (!animate) { rest(); return; }
   e.obj.userData.openT = 0; e.obj.userData.restLid = rest; burst(e.obj);
 }
+// Spotlight: everyone in the room sees who just opened what (never what was inside)
+const spotQ = []; let spotBusy = false;
+function announceOpen(row) {
+  if (!row.opened_at || Date.now() - Date.parse(row.opened_at) > 90000) return; // only fresh openings, not old ones found while catching up
+  const me = myGiftId(), to = row.to_user === me ? 'You' : giftName(row.to_user), from = row.from_user === me ? 'you' : giftName(row.from_user);
+  spotQ.push({ wrap: row.wrap, text: `<b>${esc(to)}</b> opened ${row.gift_type === 'real' ? 'a real-life gift' : 'a gift'} from <b>${esc(from)}</b>` });
+  if (row.to_user !== me) sfx('bells');
+  if (!spotBusy) nextSpot();
+}
+function nextSpot() {
+  const it = spotQ.shift(), el = $('spotlight'); if (!it) { spotBusy = false; return; } spotBusy = true;
+  el.innerHTML = giftSwatch(it.wrap) + `<span>${it.text}!</span>`; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  setTimeout(() => { el.classList.remove('show'); setTimeout(nextSpot, 450); }, 4200);
+}
 function burst(obj) {
   topperTextures();
   const at = obj.getWorldPosition(new T.Vector3()); at.y += obj.userData.h;
@@ -2450,7 +2467,7 @@ function burst(obj) {
 function addGiftRow(row) {
   if (!row || !row.id || +row.season !== SEASON) return;
   const old = gifts.get(row.id);
-  if (old) { const wasOpen = !!old.row.opened_at; old.row = row; if (!wasOpen && row.opened_at && old.obj) showOpened(old, true); refreshGiftUI(); return; }
+  if (old) { const wasOpen = !!old.row.opened_at; old.row = row; if (!wasOpen && row.opened_at && old.obj) { showOpened(old, true); announceOpen(row); } refreshGiftUI(); return; }
   const e = { row, obj: makeGift(row.wrap) }; gifts.set(row.id, e);
   e.obj.userData.giftId = row.id; placeGiftObj(e); giftGroup.add(e.obj);
   refreshGiftUI();
@@ -2651,7 +2668,7 @@ async function loadCardContents(id) {
 async function openGift(id) {
   const e = gifts.get(id); if (!e || !giftUnlocked()) return;
   if (sb && myId && !String(id).startsWith('local')) { const { error } = await sb.rpc('open_gift', { gid: id }); if (error) { toast("Couldn't open it yet"); return; } }
-  e.row.opened_at = new Date().toISOString(); showOpened(e, true); sfx('bells');
+  e.row.opened_at = new Date().toISOString(); showOpened(e, true); sfx('bells'); announceOpen(e.row);
   giftView = { tab: 'card', id }; renderGifts(); loadCardContents(id);
 }
 $('gifts').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { if (b.tagName === 'A') return; giftAction(b); return; }
