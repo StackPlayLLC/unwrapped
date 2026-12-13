@@ -53,6 +53,11 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--gold);outline-o
 .ib svg{width:18px;height:18px;fill:currentColor}
 #vol{width:100%;accent-color:var(--gold);height:20px}
 #helpBtn{top:12px;right:12px;width:44px;height:44px;border-radius:14px;font-weight:700;font-size:18px}
+#photoBtn{top:12px;right:116px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center}
+#photoBar{left:50%;transform:translateX(-50%);bottom:14px;padding:8px 10px 8px 14px;display:flex;gap:10px;align-items:center;font-size:13px;z-index:16;flex-wrap:wrap;justify-content:center}
+#photoBar div{display:flex;gap:6px}#photoBar .pb{border:1px solid rgba(246,241,231,.25);background:rgba(246,241,231,.08);border-radius:10px;padding:8px 14px;min-height:40px}#photoBar .pb.gold{background:var(--gold);color:#1b1206;border-color:var(--gold);font-weight:600}
+body.photo .chip:not(#photoBar),body.photo #touch,body.photo #emotes,body.photo #xhair,body.photo #prompt{visibility:hidden!important}
+#flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}#flash.go{animation:flash .45s ease-out}@keyframes flash{0%{opacity:.85}100%{opacity:0}}
 #giftBtn{top:12px;right:64px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--gold)}
 #gifts{right:12px;top:64px;bottom:12px;width:min(400px,calc(100vw - 24px));padding:14px 16px;overflow:auto;z-index:14;border-radius:18px;-webkit-user-select:text;user-select:text}
 #gifts .gh{display:flex;align-items:center;justify-content:space-between;gap:8px}
@@ -129,6 +134,9 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 </div>
 <button id="helpBtn" class="chip" aria-label="Menu and controls" hidden>?</button>
 <button id="giftBtn" class="chip" aria-label="Gifts" hidden></button>
+<button id="photoBtn" class="chip" aria-label="Photo mode" hidden></button>
+<div id="photoBar" class="chip" hidden><span>Pose, then take the shot</span><div><button class="pb" data-ph="names">Names: on</button><button class="pb gold" data-ph="snap">Take photo</button><button class="pb" data-ph="exit">Done</button></div></div>
+<div id="flash" aria-hidden="true"></div>
 <div id="gifts" class="chip" hidden role="dialog" aria-label="Gifts"></div>
 <div id="placeBar" class="chip" hidden><span id="placeTxt"></span><div><button class="pb" data-p="turn">Turn it</button><button class="pb tonly" data-p="view">Spin view</button><button class="pb gold" data-p="place">Place here</button><button class="pb" data-p="back">Back</button></div></div>
 <div id="help" class="chip" hidden>
@@ -137,7 +145,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: gift night 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: photo mode 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -214,7 +222,7 @@ body.touch #emotes button span{font-size:22px;width:auto}
 #crouchBtn[aria-pressed=true]{background:rgba(242,193,78,.55)}
 #emoBtn{right:max(96px,calc(env(safe-area-inset-right) + 80px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px))}
 #chatBtn{right:max(160px,calc(env(safe-area-inset-right) + 146px));bottom:max(150px,calc(env(safe-area-inset-bottom) + 136px))}
-body.touch #music{top:12px;bottom:auto;left:auto;right:116px;width:min(300px,calc(100vw - 140px))}
+body.touch #music{top:12px;bottom:auto;left:auto;right:168px;width:min(300px,calc(100vw - 192px))}
 body.touch #brand{display:none}
 body.touch #who{top:12px}
 body.touch #whoList{top:54px}
@@ -542,6 +550,7 @@ const ICON_PATHS = {
   note: 'M9 18V5l10-2v12|c6.5,18,2.5|c16.5,15,2.5',
   gift: 'M4 10h16v10H4z|M3 7h18v3H3z|M12 7v13|M12 7c-1.5-3.5-6-4.5-6-1.8C6 7 9.5 7 12 7c2.5 0 6 0 6-1.8 0-2.7-4.5-1.7-6 1.8',
   close: 'M6 6l12 12|M18 6L6 18',
+  camera: 'M3 8h4l2-3h6l2 3h4v11H3z|c12,13,3.5',
   photo: 'M4 6h16v13H4z|M4 15l4.5-4.5 4 4 2.5-2.5 5 5|c15.5,9.5,1.5',
   mail: 'M3 6h18v12H3z|M3 7l9 6 9-6',
   chev: 'M9 6l6 6-6 6',
@@ -558,11 +567,12 @@ function icon(name, size = 20) {
 /* ---------- help ---------- */
 const helpRows = isTouch
   ? [['Left thumb', 'Walk (touch anywhere on the left side; push to the edge to run)'], ['Drag right side', 'Look around'], ['Pinch', 'Zoom camera'], ['Jump', 'Jump, or climb onto someone'], [icon('push', 18), 'Push whoever is in front of you'], [icon('snowball', 18), 'Snowball emote holds one; tap Throw to throw it'], [icon('crouch', 18), 'Crouch (tap again to stand)'], [icon('emote', 18), 'Emotes'], [icon('chat', 18), 'Chat'], ['Red button', 'Interact with what is nearby']]
-  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['C', 'Crouch (toggle or hold, set below)'], ['V', 'First or third person view'], ['9', 'Hold a snowball; click to throw where the crosshair points'], ['1-9', 'Emotes (bottom right). Hug holds your arms open until someone presses E to hug you'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
-const KEYS = /^(WASD|Space|E|F|G|H|M|T|C|V|9|Enter|Esc|Shift)$/;
+  : [['WASD', 'Walk (Shift to run)'], ['Mouse', 'Look around (click the room first)'], ['Scroll', 'Zoom camera'], ['Space', 'Jump, or climb onto someone'], ['F', 'Push whoever is in front of you'], ['C', 'Crouch (toggle or hold, set below)'], ['V', 'First or third person view'], ['P', 'Photo mode'], ['9', 'Hold a snowball; click to throw where the crosshair points'], ['1-9', 'Emotes (bottom right). Hug holds your arms open until someone presses E to hug you'], ['G', 'Hide or show the emote list'], ['T or Enter', 'Chat'], ['E', 'Interact, or decorate when at the tree'], ['M', 'Pause or play the music'], ['H', 'Show or hide this panel'], ['Esc', 'Free the mouse cursor']];
+const KEYS = /^(WASD|Space|E|F|G|H|M|T|C|V|P|9|Enter|Esc|Shift)$/;
 for (const [id, n] of [['pushBtn', 'push'], ['crouchBtn', 'crouch'], ['emoBtn', 'emote'], ['chatBtn', 'chat'], ['throwBtn', 'snowball']]) $(id).innerHTML = icon(n, 26);
 document.querySelector('#music .art').innerHTML = icon('note', 20);
 $('giftBtn').innerHTML = icon('gift', 22);
+$('photoBtn').innerHTML = icon('camera', 22);
 $('helpTbl').innerHTML = helpRows.map(r => `<tr><td>${isTouch ? r[0] : r[0].split(' ').map(k => KEYS.test(k) ? `<kbd>${k}</kbd>` : k).join(' ')}</td><td>${r[1]}</td></tr>`).join('');
 $('helpBtn').onclick = () => { $('help').hidden = !$('help').hidden; };
 
@@ -1411,6 +1421,8 @@ addEventListener('keydown', e => {
   const k = e.key.toLowerCase();
   if (giftPlace) { keys[k] = true; if (k === 'escape') backToWrap(); else if (k === 'r') turnGift(Math.PI / 6); else if (k === 'enter') confirmGiftPlace(); e.preventDefault(); return; }
   if (giftsOpen) { if (k === 'escape') closeGifts(); return; }
+  if (photo.on && (k === 'escape' || k === 'p')) { setPhotoMode(false); return; }
+  if (k === 'p' && !deco.on) { setPhotoMode(true); return; }
   keys[k] = true;
   if (deco.on) { decoKey(k, e); return; }
   if (k === ' ') { jumpQueued = true; e.preventDefault(); }
@@ -2785,6 +2797,44 @@ function animateNight(dt, now, t) {
   }
 }
 
+/* ---------- Photo mode: hide the menus, pose, and save a picture of the room ---------- */
+const photo = { on: false, names: true };
+const logoImg = new Image(); logoImg.src = 'assets/logo.png';
+function setPhotoMode(on) {
+  if (on && (deco.on || giftsOpen || giftPlace || making)) return;
+  photo.on = on; document.body.classList.toggle('photo', on); $('photoBar').hidden = !on;
+  if (on) { $('help').hidden = true; toast(isTouch ? 'Photo mode · drag to frame your shot' : 'Photo mode · move and emote to pose · P or Esc to leave', 3200); }
+  for (const b of document.querySelectorAll('#photoBar [data-ph="names"]')) b.textContent = photo.names ? 'Names: on' : 'Names: off';
+  photoNames();
+}
+function snapPhoto() {
+  const pr = renderer.getPixelRatio();
+  renderer.setPixelRatio(Math.max(pr, 2)); renderer.render(scene, camera); // full-quality frame
+  const W = canvas.width, H = canvas.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d'); g.drawImage(canvas, 0, 0);
+  renderer.setPixelRatio(pr);
+  // a small logo and the year in the corner
+  const pad = Math.round(W * 0.02);
+  if (logoImg.complete && logoImg.naturalWidth) { const lw = Math.round(W * 0.15), lh = Math.round(lw * logoImg.naturalHeight / logoImg.naturalWidth); g.globalAlpha = 0.92; g.drawImage(logoImg, W - lw - pad, H - lh - pad - Math.round(W * 0.018), lw, lh); g.globalAlpha = 1; }
+  g.font = `600 ${Math.round(W * 0.012)}px Fredoka, sans-serif`; g.textAlign = 'right'; g.fillStyle = 'rgba(246,241,231,.85)'; g.fillText('Christmas ' + SEASON, W - pad, H - pad);
+  const fl = $('flash'); fl.classList.remove('go'); void fl.offsetWidth; fl.classList.add('go'); sfx('pop');
+  c.toBlob(async blob => {
+    if (!blob) { toast("Couldn't save the photo"); return; }
+    const d = new Date(), name = `unwrapped-${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}-${String(d.getHours()).padStart(2, '0')}${String(d.getMinutes()).padStart(2, '0')}.jpg`;
+    const file = new File([blob], name, { type: 'image/jpeg' });
+    if (isTouch && navigator.canShare && navigator.canShare({ files: [file] })) { try { await navigator.share({ files: [file], title: 'Unwrapped' }); return; } catch (e) { if (e && e.name === 'AbortError') return; } }
+    const a = document.createElement('a'), u = URL.createObjectURL(blob); a.href = u; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 4000);
+    toast('Photo saved to your downloads');
+  }, 'image/jpeg', 0.92);
+}
+function photoNames() {
+  const show = !(photo.on && !photo.names);
+  for (const o of scene.children) if (o.userData && o.userData.tag) o.userData.tag.visible = show && !(o === player && making);
+}
+$('photoBar').addEventListener('click', e => { const b = e.target.closest('[data-ph]'); if (!b) return; const k = b.dataset.ph;
+  if (k === 'snap') snapPhoto(); else if (k === 'exit') setPhotoMode(false); else if (k === 'names') { photo.names = !photo.names; b.textContent = photo.names ? 'Names: on' : 'Names: off'; } });
+$('photoBtn').addEventListener('click', () => setPhotoMode(!photo.on));
+
 /* ---------- place your wrapped gift: pick a spot on the red rug under the tree ---------- */
 let giftPlace = null;
 const _pv = new T.Vector3(), floorPlane = new T.Plane(new T.Vector3(0, 1, 0), -0.06);
@@ -3046,7 +3096,7 @@ function step() {
   if (Math.abs(P.pos.x - lastSent.x) + Math.abs(P.pos.z - lastSent.z) + Math.abs(P.pos.y - lastSent.y) > 0.05 || Math.abs(P.face - lastSent.f) > 0.05) { netDirty = true; lastSent = { x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.face }; }
   player.position.copy(P.pos); player.rotation.y = P.face;
   animateChar(player.userData, { move: P.move, run: !!(keys.shift || joy.run) && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated, crouch: P.crouch }, dt, t);
-  player.userData.tag.visible = !making;
+  player.userData.tag.visible = !making; if (photo.on) photoNames();
   if (entered) sendState(now);
   // footsteps
   if (entered && P.ground && P.move > 0.05 && !P.seated) { P.stepT -= dt; if (P.stepT <= 0) { stepSound(0.015, 0, !!keys.shift); P.stepT = keys.shift ? 0.28 : 0.4; } } else P.stepT = 0.06;
@@ -3135,7 +3185,7 @@ function step() {
   ring.material.opacity = 0.08 + (Math.sin(t * 2) + 1) * 0.05;
   winAcc += dt; if (winAcc > 1 / 30) { drawWindow(winAcc, t); winAcc = 0; }
   drawSign();
-  if (entered && !deco.on && !giftPlace) updatePrompt();
+  if (entered && !deco.on && !giftPlace && !photo.on) updatePrompt();
   renderer.render(scene, camera);
   requestAnimationFrame(step);
 }
@@ -3232,7 +3282,7 @@ function enterRoom() {
   entered = true; making = false;
   $('enter').classList.add('gone'); $('maker').hidden = true;
   clearInterval(cdTick);
-  $('brand').hidden = false; $('music').hidden = false; $('helpBtn').hidden = false; $('giftBtn').hidden = false; $('who').hidden = false; $('emotes').hidden = !emotesShown;
+  $('brand').hidden = false; $('music').hidden = false; $('helpBtn').hidden = false; $('giftBtn').hidden = false; $('photoBtn').hidden = false; $('who').hidden = false; $('emotes').hidden = !emotesShown;
   if (isTouch) $('touch').hidden = false;
   if (!makerFromGame) {
     playAudio();
