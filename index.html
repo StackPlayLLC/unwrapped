@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: new tree 3</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: new tree 4</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1086,15 +1086,15 @@ function buildTree() {
   const TIERS = 9;
   for (let i = 0; i < TIERS; i++) {
     const yBot = 1.75 + i * 0.88, h = 1.95 - i * 0.0425, yTop = yBot + h; // the top tier's tip lands on treeTop (10.4)
-    const R = 2.3 - i * 0.219, droop = 0.1 + R * 0.11, N = 5 + Math.round(R * 2.6), off = rnd() * Math.PI;
+    const R = 2.3 - i * 0.219, droop = 0.25 + R * 0.2, N = 5 + Math.round(R * 2.6), off = rnd() * Math.PI;
     // a dark core cone so you never see through the gaps between clumps
     { const cr = R * 0.5, seg = 10, apex = [0, yTop, 0];
       for (let k = 0; k < seg; k++) { const a1 = k / seg * Math.PI * 2, a2 = (k + 1) / seg * Math.PI * 2, p1 = [Math.cos(a1) * cr, yBot + 0.15, Math.sin(a1) * cr], p2 = [Math.cos(a2) * cr, yBot + 0.15, Math.sin(a2) * cr];
         face(apex, p2, p1, 0.05); tri(p1, p2, [0, yBot + 0.5, 0], deepC); } }
     // the main ring of drooping branch clumps
     for (let k = 0; k < N; k++) {
-      const a = off + k / N * Math.PI * 2 + (rnd() - 0.5) * 0.25, len = R * (0.88 + rnd() * 0.14);
-      const b = clump(a, 0.12, yBot + h * (0.36 + rnd() * 0.08), len, yBot - droop * (0.6 + rnd() * 0.5), R * 0.42 + 0.12, rnd() < 0.38);
+      const a = off + k / N * Math.PI * 2 + (rnd() - 0.5) * 0.25, len = R * (0.85 + rnd() * 0.35);
+      const b = clump(a, 0.12, yBot + h * (0.36 + rnd() * 0.08), len, yBot - droop * (0.5 + rnd() * 0.6), R * 0.42 + 0.12, rnd() < 0.3);
       // ornament spots: the tip, and both edges a little way in
       TREE_ANCHORS.push(new T.Vector3(b.tip[0], b.tip[1] + 0.03, b.tip[2]));
       for (const q of [0, 3]) TREE_ANCHORS.push(new T.Vector3(...lerp3(b.r2[q], b.tip, 0.35)));
