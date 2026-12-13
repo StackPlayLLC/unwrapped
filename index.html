@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 2</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 3</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1102,8 +1102,7 @@ function buildTree() {
     // smaller clumps tucked in between, a little higher, to fill out the shape
     for (let k = 0; k < N; k++) {
       const a = off + (k + 0.5) / N * Math.PI * 2 + (rnd() - 0.5) * 0.25, len = R * (0.6 + rnd() * 0.12);
-      const b = clump(a, 0.1, yBot + h * (0.55 + rnd() * 0.08), len, yBot + h * 0.15 - droop * 0.3, R * 0.36 + 0.1, rnd() < 0.25);
-      TREE_ANCHORS.push(new T.Vector3(b.tip[0], b.tip[1] + 0.03, b.tip[2]));
+      clump(a, 0.1, yBot + h * (0.55 + rnd() * 0.08), len, yBot + h * 0.15 - droop * 0.3, R * 0.36 + 0.1, rnd() < 0.25); // (tucked in, so no hanging spots here)
     }
   }
   // the very top: a small upright spire of clumps
@@ -2243,13 +2242,13 @@ async function makeOrn(kind, d) {
   const box = new T.Box3().setFromObject(o), half = Math.max(0.1, (box.max.y - box.min.y) / 2);
   const depth = Math.max(Math.abs(box.min.z), Math.abs(box.max.z)) + 0.03, wide = Math.max(Math.abs(box.min.x), Math.abs(box.max.x));
   const keep = Number.isInteger(d.a) && d.tv === TREE_V;
-  const spot = hangSpot(at, half, depth, wide, keep ? d.a : null, keep ? null : takenAnchors().concat(reservedSpots));
+  const spot = hangSpot(at, half, depth, wide, keep ? d.a : null, takenAnchors().concat(reservedSpots));
   if (spot) {
     // hang it: the group sits on the branch, the ornament dangles below on a thin thread
     const body = new T.Group(); while (o.children.length) body.add(o.children[0]);
     body.position.set(0, -spot.L - box.max.y, spot.out); o.add(body);
     const th = new T.Mesh(threadGeo, threadMat); th.scale.y = Math.hypot(spot.L, spot.out) + 0.04; th.position.y = 0.02; th.rotation.x = -Math.atan2(spot.out, spot.L); o.add(th);
-    o.position.copy(spot.a); o.userData.sway = Math.random() * 6.28; o.userData.anchor = spot.ai; { const k = 1 + spot.out / Math.hypot(spot.a.x, spot.a.z); o.userData.center = new T.Vector3(spot.a.x * k, spot.a.y - spot.L - half, spot.a.z * k); if (!keep) reservedSpots.push(o.userData.center); }
+    o.position.copy(spot.a); o.userData.sway = Math.random() * 6.28; o.userData.anchor = spot.ai; { const k = 1 + spot.out / Math.hypot(spot.a.x, spot.a.z); o.userData.center = new T.Vector3(spot.a.x * k, spot.a.y - spot.L - half, spot.a.z * k); reservedSpots.push(o.userData.center); }
   } else {
     o.position.copy(at);
     const l = Math.hypot(at.x, at.z) || 1, need = surfR(Math.atan2(at.z, at.x), at.y - half, at.y + half, 0.1) + depth;
@@ -2264,8 +2263,8 @@ function addOrnRow(row) {
   if (ornaments.has(row.id)) return;
   const ent = { row, obj: null }; ornaments.set(row.id, ent);
   makeOrn(row.kind, row.data || {}).then(obj => {
-    if (ornaments.get(row.id) !== ent) { disposeOrn(obj); return; } // removed (or re-added) while it was loading
-    obj.userData.ornId = row.id; ent.obj = obj; ornGroup.add(obj);
+    if (ornaments.get(row.id) !== ent) { const ri = reservedSpots.indexOf(obj.userData.center); if (ri >= 0) reservedSpots.splice(ri, 1); disposeOrn(obj); return; } // removed (or re-added) while it was loading
+    obj.userData.ornId = row.id; ent.obj = obj; ornGroup.add(obj); { const ri = reservedSpots.indexOf(obj.userData.center); if (ri >= 0) reservedSpots.splice(ri, 1); }
     if (row.kind === 'lights') updateTreeGlow();
   }).catch(err => console.warn(err));
 }
