@@ -145,7 +145,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: photo mode 1</div>
+  <div style="font-size:12px;opacity:.55;margin-top:4px">Version: sync 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1672,7 +1672,8 @@ function updatePrompt() {
 
 /* ---------- networking (Supabase) ---------- */
 const sb = window.supabase && window.supabase.createClient ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: true, detectSessionInUrl: true, flowType: 'pkce' } }) : null;
-let channel = null, netDirty = true, lastSend = 0, lastBeat = 0;
+let channel = null, dbChannel = null, netDirty = true, lastSend = 0, lastBeat = 0;
+const presentIds = new Set();
 const SEND_MS = 150, INTERP_MS = 320;
 const angLerp = (a, b, u) => { let d = b - a; d = Math.atan2(Math.sin(d), Math.cos(d)); return a + d * u; };
 // Smooth playback: show each player slightly in the past and blend between their real updates
@@ -1727,17 +1728,19 @@ function joinRoom() {
   channel.on('presence', { event: 'sync' }, () => {
     const st = channel.presenceState();
     const ids = new Set(Object.keys(st).filter(id => id !== myId));
+    presentIds.clear(); for (const id of ids) presentIds.add(id);
     for (const id of ids) {
       const metas = st[id], meta = metas[metas.length - 1] || {};
       const r = remotes.get(id) || makeRemote(id, meta);
       r.name = String(meta.name || r.name).slice(0, 20); r.look = cleanLook(meta.look); buildRemote(r);
     }
-    for (const id of [...remotes.keys()]) if (!ids.has(id)) dropRemote(id);
+    // people missing from presence are only removed once they've also gone quiet (see the room loop)
     updateWho();
   });
   channel.on('broadcast', { event: 'st' }, ({ payload: p }) => {
     if (!p || p.id === myId || typeof p.id !== 'string') return;
-    const r = remotes.get(p.id) || makeRemote(p.id, null);
+    const isNew = !remotes.has(p.id), r = remotes.get(p.id) || makeRemote(p.id, null);
+    if (isNew) updateWho();
     const first = r.last === 0;
     const now = performance.now(), st = +p.t || now;
     const snap = { t: st, x: +p.x || 0, y: +p.y || 0, z: +p.z || 0, f: +p.f || 0 };
@@ -1778,10 +1781,20 @@ function joinRoom() {
     const n = a => a.map(v => +v || 0);
     spawnBall(p.id, ...n(p.o), ...n(p.v));
   });
-  hookDecorations(channel); hookGifts(channel); hookNotes(channel);
   channel.subscribe(async status => {
     if (status === 'SUBSCRIBED') { await channel.track({ name: myName, look: myLook, lights: { on: lightsOn, t: lightsT } }); netDirty = true; }
+    else console.warn('room channel', status);
   });
+  dbChannel = sb.channel('db:' + ROOM);
+  hookDecorations(dbChannel); hookGifts(dbChannel); hookNotes(dbChannel);
+  let dbJoined = false;
+  dbChannel.subscribe(status => {
+    if (status === 'SUBSCRIBED') { if (dbJoined) resyncAll(); dbJoined = true; } // caught back up after a reconnect
+    else console.warn('db channel', status);
+  });
+  // safety net: quietly re-check decorations, gifts and notes every 30 s and whenever you come back to the tab
+  setInterval(() => { if (!document.hidden) resyncAll(); }, 30000);
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) resyncAll(); });
 }
 function retrack() { if (channel) channel.track({ name: myName, look: myLook, lights: { on: lightsOn, t: lightsT } }).catch(() => {}); }
 function sendState(now) {
@@ -2077,6 +2090,35 @@ async function loadDecorations() {
   for (const row of data) addRow(row);
   try { const r = await sb.rpc('is_admin'); isAdmin = !!r.data; } catch (e) {}
   $('whoami').textContent = 'Signed in as ' + myName + (isAdmin ? ' · Admin' : '');
+}
+let resyncing = false;
+async function resyncAll() {
+  if (!sb || !myId || resyncing) return; resyncing = true;
+  try {
+    const [o, g, n] = await Promise.all([
+      sb.from('ornaments').select('id, owner, kind, data').eq('room', ROOM).eq('season', SEASON),
+      sb.from('gifts').select('*').eq('room', ROOM).eq('season', SEASON),
+      sb.from('stocking_notes').select('*').eq('room', ROOM).eq('season', SEASON)]);
+    if (!o.error) {
+      const ids = new Set(o.data.map(r => r.id));
+      for (const r of o.data) if (!ornaments.has(r.id) && ![...votes.values()].some(v => v.id === r.id)) addRow(r);
+      for (const id of [...ornaments.keys()]) if (!ids.has(id) && !/^(tmp|local)-/.test(id)) removeOrnRow(id);
+      for (const [ow, v] of [...votes]) if (!ids.has(v.id)) { votes.delete(ow); tallyTopper(); }
+    }
+    if (!g.error) {
+      const ids = new Set(g.data.map(r => r.id));
+      for (const r of g.data) { const e = gifts.get(r.id); if (!e || (!!e.row.opened_at !== !!r.opened_at)) addGiftRow(r); }
+      for (const id of [...gifts.keys()]) if (!ids.has(id) && !/^local-/.test(id)) removeGiftRow(id);
+    }
+    if (!n.error) {
+      const ids = new Set(n.data.map(r => r.id)); let changed = false;
+      for (const r of n.data) if (!notes.has(r.id)) { notes.set(r.id, r); changed = true; }
+      for (const id of [...notes.keys()]) if (!ids.has(id) && !/^local-/.test(id)) { notes.delete(id); changed = true; }
+      if (changed) { updateStockGlow(); refreshGiftUI(); }
+    }
+    const before = (giftProfiles || []).length; await loadGiftProfiles(); if ((giftProfiles || []).length !== before) buildStockings();
+  } catch (e) { console.warn(e); }
+  resyncing = false;
 }
 function hookDecorations(ch) {
   ch.on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'ornaments', filter: 'room=eq.' + ROOM }, p => { if (p.new && p.new.season === SEASON) addRow(p.new); });
@@ -3117,7 +3159,7 @@ function step() {
     animateChar(r.g.userData, { move: r.move > 0.15 ? r.move : 0, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0, floorSit: r.cur.y < 0.15, crouch: r.crouch }, dt, t);
     if (r.move > 0.15 && !r.air) { r.stepT = (r.stepT || 0) - dt; if (r.stepT <= 0) { const [v, pan] = spatial(r.cur, 14); stepSound(0.012 * v, pan, spd > 7); r.stepT = spd > 7 ? 0.28 : 0.4; } } else r.stepT = 0.06;
     if (r.bubble && now > r.bubble.until) { disposeSprite(r.bubble.s); r.bubble = null; }
-    if (now - r.last > 20000 && r.last) { /* stale: presence will clean up */ }
+    if (!presentIds.has(r.id) && now - (r.last || 0) > 12000) { dropRemote(r.id); updateWho(); }
   }
   if (meBubble.bubble && now > meBubble.bubble.until) { disposeSprite(meBubble.bubble.s); meBubble.bubble = null; }
   // ---- snowballs
