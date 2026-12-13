@@ -1043,7 +1043,7 @@ function buildTree() {
   const tri = (a, b, c, ca) => { pos.push(...a, ...b, ...c); for (let q = 0; q < 3; q++) col.push(ca.r, ca.g, ca.b); };
   const V = T.Vector3, va = new V(), vb = new V(), vn = new V();
   // each facet gets one shade: brighter the more it faces up and the further out along the branch it is, plus a little random variety
-  const shade = (a, b, c, t) => {
+  const facetShade = (a, b, c, t) => {
     va.fromArray(b).sub(vn.fromArray(a)); vb.fromArray(c).sub(vn); va.cross(vb).normalize();
     const up = Math.max(0, va.y), k = Math.min(1, up * 0.75 + t * 0.55 + (rnd() - 0.5) * 0.25);
     const out = k < 0.5 ? deepC.clone().lerp(midC, k * 2) : midC.clone().lerp(lightC, (k - 0.5) * 2);
@@ -1054,7 +1054,7 @@ function buildTree() {
     va.fromArray(b).sub(vn.fromArray(a)); vb.fromArray(c).sub(vn); va.cross(vb);
     const mx = (a[0] + b[0] + c[0]) / 3, mz = (a[2] + b[2] + c[2]) / 3;
     if (va.x * mx + va.z * mz + va.y * 0.6 < 0) [b, c] = [c, b];
-    tri(a, b, c, shade(a, b, c, t));
+    tri(a, b, c, facetShade(a, b, c, t));
   };
   const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   // one crumpled branch clump: from near the trunk out to a drooping tip, with two jagged cross-sections
