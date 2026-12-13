@@ -96,6 +96,19 @@ body.photo .chip:not(#photoBar),body.photo #touch,body.photo #emotes,body.photo 
 #gifts .gnoteC{background:#f6ecd6;color:#3b2417;border-radius:12px;padding:10px 12px;margin:8px 0;position:relative}
 #gifts .gnoteC p{margin:0 0 4px;white-space:pre-wrap;font-size:15px;padding-right:26px}#gifts .gnoteC small{opacity:.7;font-size:12px}
 #gifts .gnoteC .nst{position:absolute;top:8px;right:10px;color:#c8323c}
+#gifts .gwish{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 12px;margin:8px 0}#gifts .gwish ul{margin:4px 0 2px;padding-left:20px}#gifts .gwish li{margin:3px 0;font-size:15px;overflow-wrap:anywhere}#gifts .gwish .glbl{display:flex;align-items:center;gap:6px;margin:2px 0}
+#gifts .gwh{display:flex;align-items:center;gap:10px}#gifts .gwh b{flex:1}#gifts .gwh .gav{width:28px;height:28px}
+#gifts .gform .wIn{margin-bottom:6px}
+#gifts .calGrid{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:10px 0}
+#gifts .calC{aspect-ratio:1;border-radius:10px;border:1px solid rgba(246,241,231,.2);background:rgba(246,241,231,.08);color:var(--ink);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;padding:0;font:inherit}
+#gifts .calC b{font-size:16px}#gifts .calC small{font-size:10px;text-align:center;line-height:1.1}
+#gifts .calC.ready{background:#c8323c;border-color:#e2555e;cursor:pointer}#gifts .calC.ready.today{box-shadow:0 0 0 2px var(--gold),0 0 14px rgba(242,193,78,.6)}
+#gifts .calC.open{background:rgba(0,0,0,.35);color:var(--gold);cursor:pointer}#gifts .calC.cur{outline:2px solid var(--gold)}
+#gifts .calC.locked{opacity:.45}#gifts .calC.gn{background:rgba(242,193,78,.18);color:var(--gold)}
+#gifts .calRev{background:#f6ecd6;color:#3b2417;border-radius:14px;padding:14px 16px;text-align:center;animation:calPop .35s ease-out}
+#gifts .calRev .calD{font-weight:700;color:#8e1f2a;font-size:13px;text-transform:uppercase;letter-spacing:.06em}#gifts .calRev .calTxt{font-size:17px;margin:8px 0 2px}#gifts .calRev .calHat{color:#b8862b;margin-top:6px}#gifts .calRev .gdim{color:#6b5444}
+@keyframes calPop{0%{transform:scale(.85) rotateY(70deg);opacity:0}100%{transform:none;opacity:1}}
+.ch.lockd{opacity:.5;display:inline-flex;align-items:center;gap:4px}
 #gifts .lnk2{border:0;background:none;color:inherit;text-decoration:underline;padding:0;font-size:12px}
 #gifts .stk{min-width:44px;display:grid;place-items:center}
 #placeBar{left:50%;transform:translateX(-50%);bottom:14px;width:min(720px,calc(100vw - 24px));padding:10px 12px;z-index:16;display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between;font-size:14px}
@@ -154,7 +167,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: undo 1</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: calendar 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -574,6 +587,8 @@ const ICON_PATHS = {
   chev: 'M9 6l6 6-6 6',
   truck: 'M3 6h11v10H3z|M14 10h4l3 3v3h-7|c7,18,1.8|c17,18,1.8',
   shake: 'M7 8h10v11H7z|M6 5h12v3H6z|M3 10l-1 2 1 2|M21 10l1 2-1 2',
+  list: 'M9 6h11|M9 12h11|M9 18h11|c4.5,6,1.2|c4.5,12,1.2|c4.5,18,1.2',
+  cal: 'M4 6h16v14H4z|M4 10h16|M8 3v5|M16 3v5|M8 14h2|M14 14h2|M8 17h2',
   lock: 'M6 11h12v9H6z|M8.5 11V8a3.5 3.5 0 0 1 7 0v3',
   link: 'M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1|M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1',
 };
@@ -612,7 +627,7 @@ function toast(msg, ms = 2600) {
 /* ---------- character options ---------- */
 const OPT = {
   skin: Array.from({ length: 18 }, (_, i) => i),
-  hat: ['Santa', 'Beanie', 'Antlers', 'Elf', 'None']
+  hat: ['Santa', 'Beanie', 'Antlers', 'Elf', 'None', 'Earmuffs', 'Pom beanie', 'Top hat', 'Holly wreath', 'Star headband', 'Gold crown']
 };
 const DEFAULT_LOOK = { skin: 0, hat: 0 };
 function cleanLook(c) {
@@ -703,11 +718,12 @@ async function place(url, x, y, z, ry = 0, s = 1, opts = {}) {
   m.position.set(-c.x, -b.min.y, -c.z);
   const w = new T.Group(); w.add(m); w.scale.set(s, opts.sy || s, s); w.position.set(x, y, z); w.rotation.y = ry;
   shade(w, opts.cast !== false); (opts.parent || scene).add(w);
-  if (opts.solid) {
+  if (opts.solid || opts.seat) {
     const sz = b.getSize(new T.Vector3()).multiplyScalar(s);
-    const box = { cx: x, cz: z, hx: sz.x / 2, hz: sz.z / 2, ry, top: opts.top != null ? opts.top : y + sz.y, name: opts.solid };
-    boxes.push(box); if (opts.seat) seats.push(box);
-    if (y < 0.2) { const b2 = blob(sz.x * 1.25 + 0.3, sz.z * 1.25 + 0.3, 0.6); b2.position.set(x, 0.015, z); b2.rotation.z = ry; (opts.parent || scene).add(b2); }
+    const box = { cx: x, cz: z, hx: sz.x / 2, hz: sz.z / 2, ry, top: opts.top != null ? opts.top : y + sz.y, name: opts.solid || 'seat' };
+    if (opts.solid) boxes.push(box);
+    if (opts.seat) { if (typeof opts.seat === 'object') Object.assign(box, opts.seat); seats.push(box); }
+    if (opts.solid && y < 0.2) { const b2 = blob(sz.x * 1.25 + 0.3, sz.z * 1.25 + 0.3, 0.6); b2.position.set(x, 0.015, z); b2.rotation.z = ry; (opts.parent || scene).add(b2); }
   }
   return w;
 }
@@ -1105,7 +1121,7 @@ const TRAIN_R = 4.8, TRAIN_W = 0.22, trainCars = [];
 
 // Furniture
 const FS = 4.2;
-place(FU('loungeSofa'), RX - 1.6, 0, 2.5, -Math.PI / 2, FS, { solid: 'sofa', top: 1.0, seat: true });
+place(FU('loungeSofa'), RX - 1.6, 0, 2.5, -Math.PI / 2, FS, { solid: 'sofa', top: 1.0, seat: { spots: [-0.62, 0, 0.62] } });
 place(FU('tableCoffee'), RX - 5.7, 0, 2.5, -Math.PI / 2, FS, { solid: 'table' });
 place(FU('rugRounded'), RX - 5.0, 0.02, 2.5, Math.PI / 2, FS, { cast: false });
 place(FU('lampSquareFloor'), RX - 1.2, 0, -2.2, 0, FS, { solid: 'lamp' });
@@ -1113,6 +1129,11 @@ place(FU('lampSquareFloor'), RX - 1.2, 0, -2.2, 0, FS, { solid: 'lamp' });
 place(FU('sideTable'), RX - 1.2, 0, 6.8, -Math.PI / 2, FS, { solid: 'side' }).then(w => { const bb = new T.Box3().setFromObject(w); place(FU('radio'), RX - 1.2, bb.max.y, 6.8, -Math.PI / 2, FS); });
 place(FU('loungeChair'), -8.6, 0, -5.6, 1.0, FS, { solid: 'chair', top: 1.0, seat: true });
 place(FU('rugRound'), 0, 0.02, -6.6, 0, 3.2, { cast: false });
+// fireside seats: two armchairs angled at the fire and two floor cushions on the rug
+place(FU('loungeChair'), -5.0, 0, -7.7, 1.86, FS, { solid: 'chair', top: 1.0, seat: true });
+place(FU('loungeChair'), 5.0, 0, -7.7, -1.86, FS, { solid: 'chair', top: 1.0, seat: true });
+place(FU('pillow'), -2.45, 0.03, -7.0, Math.PI - 0.35, FS * 1.15, { seat: { floor: true, reach: 0.55 } });
+place(FU('pillowBlue'), 2.45, 0.03, -7.0, Math.PI + 0.35, FS * 1.15, { seat: { floor: true, reach: 0.55 } });
 place(FU('bookcaseOpen'), -RX + 0.6, 0, 3.2, Math.PI / 2, FS, { solid: 'books' });
 place(FU('pottedPlant'), -RX + 1.0, 0, -RZ + 1.0, 0, 3.4, { solid: 'plant' });
 place(FU('pottedPlant'), RX - 1.0, 0, -RZ + 1.0, 0, 3.4, { solid: 'plant' });
@@ -1225,6 +1246,44 @@ function addHat(h, hat) {
     const band = own(new T.BoxGeometry(0.92, 0.14, 0.92), std({ color: 0xc8323c })); band.position.y = 0.0;
     const cone = pyramid(0.84, 0.95, 0.55, std({ color: 0x2f7a4d, roughness: 0.9 })); cone.position.y = 0.06;
     const bell = own(new T.SphereGeometry(0.08, 10, 8), std({ color: 0xf2c14e, metalness: 0.7, roughness: 0.3 })); bell.position.set(0, 1.03, -0.55);
+  } else if (hat === 5) { // Earmuffs (calendar day 3)
+    const bandM = std({ color: 0xc8323c, roughness: 0.6 }), fluff = std({ color: 0xf6f1e7, roughness: 1 });
+    const top = own(new T.BoxGeometry(1.0, 0.07, 0.14), bandM); top.position.y = 0.03;
+    [-1, 1].forEach(sd => {
+      const side = own(new T.BoxGeometry(0.07, 0.42, 0.12), bandM); side.position.set(sd * 0.5, -0.16, 0);
+      const muff = own(new T.SphereGeometry(0.2, 12, 10), fluff); muff.scale.set(0.6, 1, 1); muff.position.set(sd * 0.53, -0.44, 0);
+    });
+  } else if (hat === 6) { // Striped pom-pom beanie (day 7)
+    const red = std({ color: 0xc8323c, roughness: 1 });
+    [[0.15, red], [0.27, white], [0.39, red]].forEach(([y, m]) => { const b = own(new T.BoxGeometry(0.86, 0.12, 0.86), m); b.position.y = y; });
+    const cuff = own(new T.BoxGeometry(0.94, 0.16, 0.94), white); cuff.position.y = 0.02;
+    const pom = own(new T.SphereGeometry(0.17, 12, 10), white); pom.position.y = 0.58;
+  } else if (hat === 7) { // Top hat (day 11)
+    const blk = std({ color: 0x1d1b1f, roughness: 0.55 });
+    const brim = own(new T.BoxGeometry(1.16, 0.05, 1.16), blk); brim.position.y = 0.03;
+    const crown = own(new T.BoxGeometry(0.72, 0.62, 0.72), blk); crown.position.y = 0.36;
+    const band = own(new T.BoxGeometry(0.74, 0.11, 0.74), std({ color: 0x8e1f2a, roughness: 0.7 })); band.position.y = 0.12;
+  } else if (hat === 8) { // Holly wreath (day 15)
+    const ring = own(new T.TorusGeometry(0.4, 0.09, 6, 14), std({ color: 0x2f7a4d, roughness: 0.9 })); ring.rotation.x = Math.PI / 2; ring.position.y = 0.04;
+    const leaf = std({ color: 0x3f9460, roughness: 0.8 }), berry = std({ color: 0xd8222f, emissive: 0x400808, roughness: 0.4 });
+    for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2, l = own(new T.BoxGeometry(0.16, 0.04, 0.08), leaf); l.position.set(Math.cos(a) * 0.4, 0.1, Math.sin(a) * 0.4); l.rotation.y = -a + 0.6; }
+    [[-0.08, 0.44], [0.06, 0.46], [0, 0.4]].forEach(([x, z], i) => { const b = own(new T.SphereGeometry(0.055, 8, 6), berry); b.position.set(x, 0.14 + i * 0.03, z); });
+  } else if (hat === 9) { // Star headband (day 19)
+    const gold = std({ color: 0xf2c14e, emissive: 0x6b4a08, metalness: 0.6, roughness: 0.3 });
+    const top = own(new T.BoxGeometry(1.0, 0.07, 0.12), std({ color: 0x2f5d8a, roughness: 0.6 })); top.position.y = 0.03;
+    [-1, 1].forEach(sd => { const side = own(new T.BoxGeometry(0.07, 0.3, 0.1), top.material); side.position.set(sd * 0.5, -0.1, 0); });
+    const stick = own(new T.CylinderGeometry(0.02, 0.02, 0.34, 6), std({ color: 0x9aa3ad, metalness: 0.6, roughness: 0.4 })); stick.position.y = 0.22;
+    const sh = new T.Shape(); for (let i = 0; i < 10; i++) { const r = i % 2 ? 0.1 : 0.22, a = i / 10 * Math.PI * 2 + Math.PI / 2; i ? sh.lineTo(Math.cos(a) * r, Math.sin(a) * r) : sh.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    const sg = new T.ExtrudeGeometry(sh, { depth: 0.07, bevelEnabled: false }); sg.translate(0, 0, -0.035);
+    const star = own(sg, gold); star.position.y = 0.52;
+  } else if (hat === 10) { // Gold crown (day 23)
+    const gold = std({ color: 0xf2c14e, emissive: 0x4a3205, metalness: 0.75, roughness: 0.28 }), gem = std({ color: 0xc8323c, emissive: 0x500a10, roughness: 0.2 });
+    [[0, 0.46, 0.92, 0.06], [0, -0.46, 0.92, 0.06], [0.46, 0, 0.06, 0.92], [-0.46, 0, 0.06, 0.92]].forEach(([x, z, w, d]) => { const b = own(new T.BoxGeometry(w, 0.24, d), gold); b.position.set(x, 0.1, z); });
+    for (let i = 0; i < 4; i++) for (const o of [-0.3, 0, 0.3]) {
+      const c = own(new T.ConeGeometry(0.09, 0.2, 4), gold), a = i * Math.PI / 2, x = Math.sin(a) * 0.46 + Math.cos(a) * o, z = Math.cos(a) * 0.46 - Math.sin(a) * o;
+      c.position.set(x, 0.32, z); c.rotation.y = Math.PI / 4;
+    }
+    const g1 = own(new T.BoxGeometry(0.12, 0.12, 0.04), gem); g1.position.set(0, 0.1, 0.49); g1.rotation.z = Math.PI / 4;
   }
 }
 const PARTS = ['root', 'armR', 'armL', 'legL', 'legR', 'head', 'torso'];
@@ -1676,14 +1735,32 @@ const spots = [
   { id: 'door', test: p => p.z > RZ - 2.5 && Math.abs(p.x + 4.5) < 1.4, label: 'Yard', pc: 'Press E to go outside', msg: 'The snowy yard opens in a later update.' },
 ];
 const standSpot = { id: 'stand', label: 'Stand up', pc: 'Press E to stand up', act: () => standUp() };
-function nearSeat(p) { if (P.seated) return null; return seats.find(b => { const [lx, lz] = obbLocal(b, p.x, p.z); return Math.abs(lx) < b.hx + 1.2 && Math.abs(lz) < b.hz + 1.2 && Math.abs(p.y - b.top) < 1.6; }) || null; }
+// the nearest seat with a free spot (the sofa fits three; cushions only count when you're right next to them)
+function nearSeat(p) {
+  if (P.seated) return null; let best = null, bd = 1e9;
+  for (const b of seats) {
+    const [lx, lz] = obbLocal(b, p.x, p.z), r = b.reach != null ? b.reach : 1.2;
+    if (Math.abs(lx) > b.hx + r || Math.abs(lz) > b.hz + r || Math.abs(p.y - b.top) > 1.6 || !freeSpot(b, p)) continue;
+    const d = Math.hypot(p.x - b.cx, p.z - b.cz); if (d < bd) { bd = d; best = b; }
+  }
+  return best;
+}
+function freeSpot(b, p) {
+  let best = null, bd = 1e9;
+  for (const f of (b.spots || [0])) {
+    const [x, z] = obbWorld(b, f * b.hx, b.floor ? 0 : b.hz * 0.15);
+    if ([...remotes.values()].some(r => r.emote === 'sit' && Math.hypot(r.cur.x - x, r.cur.z - z) < 0.6)) continue;
+    const d = Math.hypot(x - p.x, z - p.z); if (d < bd) { bd = d; best = [x, z]; }
+  }
+  return best;
+}
 function nearCar(p) {
   if (P.seated) return null; let best = null, bd = 1e9;
   for (const c of trainCars) { if (!c.hx) continue; const [lx, lz] = carLocal(c, p.x, p.z), d = Math.max(Math.abs(lx) - c.hx, Math.abs(lz) - c.hz); if (d < 1.2 && d < bd && Math.abs(p.y - c.top) < 2) { best = c; bd = d; } }
   return best;
 }
 // Sitting: furniture seats face their front; on the train you sit where you are, facing the way you face
-function sitOnSeat(b) { const [x, z] = obbWorld(b, 0, b.hz * 0.15); P.seated = { kind: 'fixed', x, y: b.top - 0.74, z, face: b.ry }; P.vy = 0; doEmote('sit'); }
+function sitOnSeat(b) { const sp = freeSpot(b, P.pos); if (!sp) return; P.seated = { kind: 'fixed', x: sp[0], y: b.floor ? 0.1 : b.top - 0.74, z: sp[1], face: b.ry, floor: !!b.floor }; P.vy = 0; doEmote('sit'); }
 function sitOnTrain(c) {
   let [lx, lz] = carLocal(c, P.pos.x, P.pos.z);
   lx = Math.max(-c.hx + 0.3, Math.min(c.hx - 0.3, lx)); lz = Math.max(-c.hz + 0.15, Math.min(c.hz - 0.15, lz));
@@ -2597,23 +2674,25 @@ function openGifts(view) {
   if (document.pointerLockElement) document.exitPointerLock();
   for (const k in keys) keys[k] = false;
   $('emotes').hidden = true; $('touch').hidden = true;
-  $('gifts').hidden = false; renderGifts(); loadGiftProfiles().then(renderGifts);
+  $('gifts').hidden = false; renderGifts(); loadGiftProfiles().then(renderGifts); loadWishes();
 }
 function closeGifts() { giftsOpen = false; $('gifts').hidden = true; wrapForm = null; if (!deco.on) { if (isTouch) $('touch').hidden = false; else $('emotes').hidden = !emotesShown; } canvas.focus(); }
 function refreshGiftUI() { if (giftsOpen) renderGifts(); }
 function renderGifts() {
   const el = $('gifts'); if (!el || el.hidden) return;
   const me = myGiftId(), mine = [...gifts.values()].filter(e => e.row.to_user === me), sent = [...gifts.values()].filter(e => e.row.from_user === me);
-  let h = `<div class="gh"><h2>${({ wrap: 'Wrap a gift', card: 'A gift', stock: 'Stockings', note: 'Write a note', mynotes: 'Your stocking' })[giftView.tab] || 'Gifts'}</h2><button class="gx" data-g="close" aria-label="Close">${icon('close', 20)}</button></div>`;
+  let h = `<div class="gh"><h2>${({ wrap: 'Wrap a gift', card: 'A gift', stock: 'Stockings', note: 'Write a note', mynotes: 'Your stocking', wishes: 'Wish lists', cal: 'Daily calendar' })[giftView.tab] || 'Gifts'}</h2><button class="gx" data-g="close" aria-label="Close">${icon('close', 20)}</button></div>`;
   if (giftView.tab === 'list') {
     h += `<p class="gcd">${giftCountdown()}</p><button class="gbig" data-g="wrap">${icon('gift', 20)}Wrap a gift for someone</button>`;
     h += `<div class="glbl">For you (${mine.length})</div>` + (mine.length ? mine.map(e => giftRowHTML(e, 'From ' + esc(giftName(e.row.from_user)))).join('') : '<p class="gdim">Nothing yet. Gifts for you will show up here.</p>');
     h += `<div class="glbl">From you (${sent.length})</div>` + (sent.length ? sent.map(e => giftRowHTML(e, 'To ' + esc(giftName(e.row.to_user)))).join('') : '<p class="gdim">You haven\'t wrapped anything yet.</p>');
-    h += `<p class="gdim">${gifts.size} gift${gifts.size === 1 ? '' : 's'} under the tree. Crouch (${isTouch ? 'crouch button' : (crouchMode === 'hold' ? 'hold C' : 'press C')}) by the tree to see who they're for and give them a shake.</p><button class="gbtn ghost" data-g="stock">${icon('mail', 18)}Open the stockings</button>`;
+    h += `<p class="gdim">${gifts.size} gift${gifts.size === 1 ? '' : 's'} under the tree. Crouch (${isTouch ? 'crouch button' : (crouchMode === 'hold' ? 'hold C' : 'press C')}) by the tree to see who they're for and give them a shake.</p><div class="gacts"><button class="gbtn ghost" data-g="wishes">${icon('list', 18)}Wish lists</button><button class="gbtn ghost" data-g="stock">${icon('mail', 18)}Stockings</button><button class="gbtn ghost" data-g="cal">${icon('cal', 18)}Calendar</button></div>`;
   } else if (giftView.tab === 'card') h += giftCardHTML(gifts.get(giftView.id));
   else if (giftView.tab === 'stock') h += stockHTML();
   else if (giftView.tab === 'note') h += noteFormHTML();
   else if (giftView.tab === 'mynotes') h += myNotesHTML();
+  else if (giftView.tab === 'wishes') h += wishesHTML();
+  else if (giftView.tab === 'cal') h += calHTML();
   else h += wrapFormHTML();
   el.innerHTML = h;
   if (giftView.tab === 'wrap') drawWrapPreview();
@@ -2652,6 +2731,7 @@ function wrapFormHTML() {
   return `<div class="gform">
     <label class="glbl" for="gTo">Who is it for?</label>
     <select id="gTo"><option value="">Pick someone…</option>${others.map(p => `<option value="${esc(p.id)}"${f.to === p.id ? ' selected' : ''}>${esc(p.name)}</option>`).join('')}</select>
+    ${f.to && (wishes.get(f.to) || []).length ? `<div class="gwish"><div class="glbl">${icon('list', 16)}Their wish list</div><ul>${wishes.get(f.to).map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>` : ''}
     <div class="glbl">What kind of gift?</div>
     <div class="row"><button class="ch" data-w="type" data-v="digital" aria-pressed="${f.type === 'digital'}">Something inside</button><button class="ch" data-w="type" data-v="real" aria-pressed="${f.type === 'real'}">A real-life gift</button></div>
     ${f.type === 'real' ? `<p class="gdim">For something you shipped or gave in person. They'll get your note on gift night.</p><div class="row">${Object.entries(GIFT_STATUS).map(([k, v]) => `<button class="ch" data-w="status" data-v="${k}" aria-pressed="${f.status === k}">${v}</button>`).join('')}</div>` : ''}
@@ -2682,6 +2762,8 @@ async function giftAction(b) {
   const g = b.dataset.g, id = b.dataset.id;
   if (g === 'close') return closeGifts();
   if (await stockAction(b)) return;
+  if (await wishAction(b)) return;
+  if (await calAction(b)) return;
   if (g === 'back') { wrapForm = null; giftView = { tab: 'list' }; return renderGifts(); }
   if (g === 'wrap') { wrapForm = { to: '', type: 'digital', status: 'on_the_way', message: '', link: '', code: '', hint: '', wrap: { shape: Math.random() * 3 | 0, paper: Math.random() * 6 | 0, pattern: Math.random() * 4 | 0, ribbon: Math.random() * 5 | 0 } }; giftView = { tab: 'wrap' }; return renderGifts(); }
   if (g === 'card') { giftView = { tab: 'card', id }; renderGifts(); return loadCardContents(id); }
@@ -2718,7 +2800,7 @@ async function openGift(id) {
 $('gifts').addEventListener('click', e => { const b = e.target.closest('[data-g]'); if (b) { if (b.tagName === 'A') return; giftAction(b); return; }
   const st = e.target.closest('[data-st]'); if (st && giftView && giftView.tab === 'note') { giftView.draft = ($('nBody') || {}).value || ''; giftView.sticker = giftView.sticker === st.dataset.st ? null : st.dataset.st; renderGifts(); return; }
   const w = e.target.closest('[data-w]'); if (w && wrapForm) { readWrapInputs(); const k = w.dataset.w, v = w.dataset.v; if (k === 'type' || k === 'status') wrapForm[k] = v; else wrapForm.wrap[k] = +v; renderGifts(); } });
-$('gifts').addEventListener('change', e => { if (e.target.id === 'gTo' && wrapForm) wrapForm.to = e.target.value; });
+$('gifts').addEventListener('change', e => { if (e.target.id === 'gTo' && wrapForm) { readWrapInputs(); wrapForm.to = e.target.value; renderGifts(); } });
 $('gifts').addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeGifts(); });
 $('giftBtn').addEventListener('click', () => giftsOpen ? closeGifts() : openGifts());
 setInterval(() => { if (giftsOpen && giftView && giftView.tab === 'list') { const c = document.querySelector('#gifts .gcd'); if (c) c.textContent = giftCountdown(); } }, 30000);
@@ -2839,6 +2921,164 @@ async function stockAction(b) {
   return false;
 }
 function openStockings() { openGifts({ tab: 'stock' }); loadGiftProfiles().then(() => { buildStockings(); renderGifts(); }); }
+
+/* ---------- Wish lists: anyone can read everyone's list; you write your own (up to 8 lines) ---------- */
+const wishes = new Map(); // profile id -> [text]
+let wishState = 'idle'; // idle | ok | missing (the owner hasn't run wishlists.sql yet)
+const WISH_MAX = 8, WISH_LEN = 80;
+async function loadWishes() {
+  if (!sb || !myId) { // preview: a few made-up lists
+    if (!wishes.size) { wishes.set('friend-1', ['Fuzzy socks', 'A new Switch game', 'Hot sauce sampler']); wishes.set('friend-2', ['Anything Studio Ghibli', 'Coffee beans']); }
+    wishState = 'ok'; refreshGiftUI(); return;
+  }
+  const { data, error } = await sb.from('wish_lists').select('owner, items').eq('room', ROOM).eq('season', SEASON);
+  if (error) { if (wishState !== 'ok') wishState = 'missing'; console.warn('wish lists', error.message); refreshGiftUI(); return; }
+  wishes.clear(); for (const r of data) if (Array.isArray(r.items) && r.items.length) wishes.set(r.owner, r.items.map(x => String(x).slice(0, WISH_LEN)).slice(0, WISH_MAX));
+  wishState = 'ok'; refreshGiftUI();
+}
+function wishesHTML() {
+  const me = myGiftId();
+  if (wishState === 'missing') return '<p class="gdim">Wish lists need a one-time setup by the room owner (run <b>supabase/wishlists.sql</b> in Supabase).</p><button class="gbtn ghost" data-g="back">Back to gifts</button>';
+  if (!giftView.draftW) giftView.draftW = (wishes.get(me) || []).slice();
+  const d = giftView.draftW, rows = Math.min(WISH_MAX, Math.max(3, d.length + 1));
+  let h = `<p class="gdim">Not sure what to get someone? Check their list. Write yours so people know what you'd like.</p><div class="glbl">Your wish list <span>up to ${WISH_MAX} things</span></div><div class="gform">`;
+  for (let i = 0; i < rows; i++) h += `<input class="wIn" data-i="${i}" maxlength="${WISH_LEN}" placeholder="${['Something cozy…', 'A game, a book, a snack…', 'Anything else…'][i] || 'One more…'}" value="${esc(d[i] || '')}">`;
+  h += `</div><button class="gbig" data-g="wsave">${icon('list', 20)}Save my list</button>`;
+  const people = (giftProfiles || []).filter(p => p.id !== me && (wishes.get(p.id) || []).length).sort((a, b) => a.name.localeCompare(b.name));
+  h += `<div class="glbl">Everyone's lists</div>`;
+  h += people.length ? people.map(p => `<div class="gwish"><div class="gwh"><span class="gav">${esc(p.name.slice(0, 1).toUpperCase())}</span><b>${esc(p.name)}</b><button class="lnk2" data-g="wfor" data-id="${esc(p.id)}">Wrap a gift</button></div><ul>${wishes.get(p.id).map(w => `<li>${esc(w)}</li>`).join('')}</ul></div>`).join('')
+    : '<p class="gdim">Nobody has written a list yet.</p>';
+  return h + '<button class="gbtn ghost" data-g="back">Back to gifts</button>';
+}
+function readWishInputs() { if (!giftView.draftW) return; document.querySelectorAll('#gifts .wIn').forEach(el => { giftView.draftW[+el.dataset.i] = el.value; }); }
+async function wishAction(b) {
+  const g = b.dataset.g;
+  if (g === 'wishes') { giftView = { tab: 'wishes' }; renderGifts(); loadWishes(); return true; }
+  if (g === 'wfor') { await giftAction({ dataset: { g: 'wrap' } }); if (wrapForm) { wrapForm.to = b.dataset.id; renderGifts(); } return true; }
+  if (g === 'wsave') {
+    readWishInputs(); const items = giftView.draftW.map(x => String(x || '').trim().slice(0, WISH_LEN)).filter(Boolean).slice(0, WISH_MAX);
+    b.disabled = true;
+    if (sb && myId) {
+      const q = items.length ? sb.from('wish_lists').upsert({ owner: myId, room: ROOM, season: SEASON, items, updated_at: new Date().toISOString() })
+        : sb.from('wish_lists').delete().eq('owner', myId).eq('room', ROOM).eq('season', SEASON);
+      const { error } = await q; if (error) { console.warn(error); toast("Couldn't save your list. Try again."); b.disabled = false; return true; }
+    }
+    if (items.length) wishes.set(myGiftId(), items); else wishes.delete(myGiftId());
+    giftView.draftW = items.slice(); sfx('pop'); toast(items.length ? 'Wish list saved' : 'Wish list cleared'); renderGifts(); return true;
+  }
+  return false;
+}
+$('gifts').addEventListener('input', e => { if (e.target.classList.contains('wIn') && giftView && giftView.draftW) { giftView.draftW[+e.target.dataset.i] = e.target.value; const rows = document.querySelectorAll('#gifts .wIn'); if (+e.target.dataset.i === rows.length - 1 && e.target.value && rows.length < WISH_MAX) { const pos = e.target.selectionStart; renderGifts(); const el = document.querySelector(`#gifts .wIn[data-i="${e.target.dataset.i}"]`); if (el) { el.focus(); el.setSelectionRange(pos, pos); } } } });
+
+/* ---------- Daily calendar: one little door a day, Dec 1-23. Some unlock hats, the rest hold a joke or a fun fact ---------- */
+const CAL_DAYS = {
+  1: 'What do you call a snowman with a six-pack? An abdominal snowman.',
+  2: 'Tinsel was first made from thin strips of real silver, in Germany in the early 1600s.',
+  3: { hat: 5 },
+  4: 'Why was the snowman looking through the carrots? He was picking his nose.',
+  5: 'Candy canes were plain white for a long time. The red stripes only showed up around 1900.',
+  6: 'What do elves learn in school? The elf-abet.',
+  7: { hat: 6 },
+  8: 'Some of the first fake Christmas trees were made in Germany from goose feathers dyed green.',
+  9: 'Why did the Christmas tree go to the barber? It needed a trim.',
+  10: 'Reindeer are the only deer where the females grow antlers too.',
+  11: { hat: 7 },
+  12: 'What do you get if you cross a snowman with a vampire? Frostbite.',
+  13: "Why is everyone so cold in December? Because it's Decem-brrr.",
+  14: 'The first electric Christmas tree lights were hung in 1882 by Edward Johnson, a partner of Thomas Edison.',
+  15: { hat: 8 },
+  16: "What's every elf's favorite kind of music? Wrap.",
+  17: 'Eggnog grew out of posset, a warm milk drink from medieval Britain.',
+  18: 'How do sheep say Merry Christmas? Fleece Navidad.',
+  19: { hat: 9 },
+  20: 'A Christmas tree takes about 7 to 10 years to grow to the size you buy it.',
+  21: 'What did the gingerbread man put on his bed? A cookie sheet.',
+  22: 'What do snowmen eat for breakfast? Frosted Flakes.',
+  23: { hat: 10 },
+};
+const CAL_KEY = 'ctr-cal-' + SEASON;
+let calOpened = new Set(); try { calOpened = new Set(JSON.parse(localStorage.getItem(CAL_KEY) || '[]')); } catch (e) {}
+let hatsOwned = new Set(); try { hatsOwned = new Set(JSON.parse(localStorage.getItem('ctr-hats') || '[]')); } catch (e) {}
+const hatUnlocked = i => i < 5 || hatsOwned.has(i) || myLook.hat === i;
+const hatDay = i => +Object.keys(CAL_DAYS).find(d => CAL_DAYS[d].hat === i);
+const calReady = d => Date.now() >= new Date(SEASON, 11, d).getTime(); // midnight your time on Dec d
+const calToday = () => { let n = 0; for (let d = 1; d <= 23; d++) if (calReady(d)) n = d; return n; };
+const calWaiting = () => { let n = 0; for (let d = 1; d <= 23; d++) if (calReady(d) && !calOpened.has(d)) n++; return n; };
+function calHTML() {
+  const v = giftView, today = calToday();
+  let h = '';
+  if (v.day) {
+    const r = CAL_DAYS[v.day];
+    h += `<div class="calRev"><div class="calD">December ${v.day}</div>`;
+    if (r.hat) h += `<div class="calHat">${icon('crown', 30)}</div><p>You unlocked the <b>${esc(OPT.hat[r.hat])}</b>!</p>${myLook.hat === r.hat ? '<p class="gdim">You\'re wearing it.</p>' : `<button class="gbig" data-g="wear" data-v="${r.hat}">Wear it</button>`}`;
+    else h += `<p class="calTxt">${esc(r)}</p>`;
+    h += '</div>';
+  } else h += `<p class="gdim">${today ? (calWaiting() ? `Open today's door${calWaiting() > 1 ? ' (and any you missed)' : ''}. Some doors hold a new hat.` : 'All caught up. A new door opens tomorrow.') : 'The first door opens December 1.'}</p>`;
+  h += '<div class="calGrid">';
+  for (let d = 1; d <= 24; d++) {
+    if (d === 24) { h += `<div class="calC gn">${icon('gift', 18)}<small>Gift night</small></div>`; continue; }
+    const ready = calReady(d), open = calOpened.has(d), hat = CAL_DAYS[d].hat;
+    const cls = open ? 'open' : ready ? 'ready' : 'locked';
+    h += `<button class="calC ${cls}${v.day === d ? ' cur' : ''}${d === today ? ' today' : ''}" data-g="calday" data-v="${d}"${ready ? '' : ' disabled'} aria-label="December ${d}">${open ? icon(hat ? 'crown' : 'star', 16) : ready ? '' : icon('lock', 14)}<b>${d}</b></button>`;
+  }
+  h += '</div><p class="gdim">Hats you unlock show up in Change look.</p><button class="gbtn ghost" data-g="back">Back to gifts</button>';
+  return h;
+}
+async function calAction(b) {
+  const g = b.dataset.g;
+  if (g === 'cal') { giftView = { tab: 'cal' }; renderGifts(); return true; }
+  if (g === 'calday') {
+    const d = +b.dataset.v; if (!calReady(d) || !CAL_DAYS[d]) return true;
+    const fresh = !calOpened.has(d);
+    if (fresh) {
+      calOpened.add(d); try { localStorage.setItem(CAL_KEY, JSON.stringify([...calOpened])); } catch (e) {}
+      const r = CAL_DAYS[d]; if (r.hat) { hatsOwned.add(r.hat); try { localStorage.setItem('ctr-hats', JSON.stringify([...hatsOwned])); } catch (e) {} renderMakerOpts(); }
+      sfx(r.hat ? 'bells' : 'pop'); drawCalBoard();
+    }
+    giftView = { tab: 'cal', day: d }; renderGifts(); return true;
+  }
+  if (g === 'wear') {
+    myLook.hat = +b.dataset.v; myLook = cleanLook(myLook); rebuildPlayer(); retrack();
+    if (sb && myId) sb.from('profiles').upsert({ id: myId, name: myName, character: myLook, updated_at: new Date().toISOString() }).then(({ error }) => { if (error) console.warn(error); });
+    toast('Looking good'); renderGifts(); return true;
+  }
+  return false;
+}
+// the board on the front wall, next to the light switch
+const CAL_POS = new T.Vector3(1.5, 2.35, RZ - 0.56);
+const calC = document.createElement('canvas'); calC.width = 640; calC.height = 520;
+const calTex = new T.CanvasTexture(calC); calTex.encoding = T.sRGBEncoding; calTex.anisotropy = 8;
+let calDrawnFor = '';
+function drawCalBoard() {
+  const g = calC.getContext('2d'), W = 640, H = 520, today = calToday();
+  calDrawnFor = today + ':' + [...calOpened].join(',');
+  g.fillStyle = '#5a3420'; g.fillRect(0, 0, W, H);
+  rr(g, 18, 18, W - 36, H - 36, 18); g.fillStyle = '#2a4a33'; g.fill();
+  g.fillStyle = '#f6ecd6'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '600 46px Fredoka, sans-serif'; g.fillText('December', W / 2, 66);
+  const cw = 88, chh = 84, gx = (W - cw * 6 - 12 * 5) / 2, gy = 112;
+  for (let d = 1; d <= 24; d++) {
+    const c = (d - 1) % 6, r = (d - 1) / 6 | 0, x = gx + c * (cw + 12), y = gy + r * (chh + 12);
+    const open = calOpened.has(d), ready = d < 24 && calReady(d);
+    rr(g, x, y, cw, chh, 10);
+    if (d === 24) { g.fillStyle = '#b8862b'; g.fill(); g.fillStyle = '#fff4d6'; g.font = '600 20px Fredoka, sans-serif'; g.fillText('Gift', x + cw / 2, y + chh / 2 - 12); g.fillText('night', x + cw / 2, y + chh / 2 + 12); continue; }
+    if (open) { g.fillStyle = '#1b120b'; g.fill(); g.fillStyle = '#f2c14e'; const mx = x + cw / 2, my = y + chh / 2; g.beginPath();
+      if (CAL_DAYS[d].hat) { g.moveTo(mx - 22, my + 14); g.lineTo(mx - 24, my - 12); g.lineTo(mx - 11, my); g.lineTo(mx, my - 18); g.lineTo(mx + 11, my); g.lineTo(mx + 24, my - 12); g.lineTo(mx + 22, my + 14); }
+      else for (let i = 0; i < 10; i++) { const rad = i % 2 ? 8 : 19, a = i / 10 * Math.PI * 2 - Math.PI / 2; g.lineTo(mx + Math.cos(a) * rad, my + Math.sin(a) * rad); }
+      g.closePath(); g.fill(); continue; }
+    g.fillStyle = ['#c8323c', '#f6ecd6', '#3a7a52'][d % 3]; g.fill();
+    if (ready && d === today) { g.lineWidth = 6; g.strokeStyle = '#ffd27a'; g.stroke(); }
+    g.fillStyle = d % 3 === 1 ? '#3b2417' : '#fff8ec'; g.globalAlpha = ready ? 1 : 0.55; g.font = '600 38px Fredoka, sans-serif'; g.fillText(String(d), x + cw / 2, y + chh / 2 + 2); g.globalAlpha = 1;
+  }
+  calTex.needsUpdate = true;
+}
+{
+  const grp = new T.Group(); grp.position.copy(CAL_POS); grp.rotation.y = Math.PI; scene.add(grp);
+  const back = new T.Mesh(new T.BoxGeometry(2.7, 2.2, 0.08), frameMat); back.position.z = -0.04; back.castShadow = true; grp.add(back);
+  const face = new T.Mesh(new T.PlaneGeometry(2.56, 2.08), new T.MeshStandardMaterial({ map: calTex, emissive: 0xffffff, emissiveMap: calTex, emissiveIntensity: 0.3, roughness: 0.85 })); face.position.z = 0.005; grp.add(face);
+  const lamp = new T.PointLight(0xffc98a, 0.35, 4, 2); lamp.position.set(0, 1.5, 0.6); grp.add(lamp);
+  drawCalBoard(); setInterval(() => { if (calDrawnFor.split(':')[0] !== String(calToday())) drawCalBoard(); }, 60000);
+}
+spots.push({ id: 'cal', test: p => p.z > RZ - 3 && Math.abs(p.x - CAL_POS.x) < 1.5, label: 'Calendar', pc: () => 'Press E to open the calendar' + (calWaiting() ? ' · a door is waiting!' : ''), act: () => openGifts({ tab: 'cal' }) });
 
 /* ---------- Gift night: when the countdown hits zero, everyone in the room gets the moment together ---------- */
 let nightWas = null, celebrateUntil = 0, nightCheckAt = 0, snowfall = null;
@@ -3287,7 +3527,7 @@ function step() {
   if (P.ground && mvMag > 0.05) P.walk += dt * 10 * run * mvMag; else P.walk *= 0.85;
   if (Math.abs(P.pos.x - lastSent.x) + Math.abs(P.pos.z - lastSent.z) + Math.abs(P.pos.y - lastSent.y) > 0.05 || Math.abs(P.face - lastSent.f) > 0.05) { netDirty = true; lastSent = { x: P.pos.x, y: P.pos.y, z: P.pos.z, f: P.face }; }
   player.position.copy(P.pos); player.rotation.y = P.face;
-  animateChar(player.userData, { move: P.move, run: !!(keys.shift || joy.run || pad.run) && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated, crouch: P.crouch }, dt, t);
+  animateChar(player.userData, { move: P.move, run: !!(keys.shift || joy.run || pad.run) && P.move > 0.05, air: !P.ground, emote: P.emote, et: P.et, stumble: P.stumble, wobble: P.wobble, floorSit: !P.seated || P.seated.floor, crouch: P.crouch }, dt, t);
   player.userData.tag.visible = !making; if (photo.on) photoNames();
   if (entered) sendState(now);
   // footsteps
@@ -3385,7 +3625,12 @@ function step() {
 
 /* ---------- character maker ---------- */
 const chips = (k, arr, lbl) => `<div class="grp"><div class="lbl">${lbl}</div><div class="row">${arr.map((n, i) => `<button class="ch" data-k="${k}" data-v="${i}">${n}</button>`).join('')}</div></div>`;
-$('makerOpts').innerHTML = `<div class="grp"><div class="lbl">Character</div><div class="row">${SKIN_LETTERS.split('').map((l, i) => `<button class="sk" data-k="skin" data-v="${i}" aria-label="Character ${i + 1}"><img src="assets/characters/previews/character-${l}.png" alt=""></button>`).join('')}</div></div>` + chips('hat', OPT.hat, 'Hat');
+function renderMakerOpts() {
+  const hats = `<div class="grp"><div class="lbl">Hat</div><div class="row">${OPT.hat.map((n, i) => hatUnlocked(i) ? `<button class="ch" data-k="hat" data-v="${i}">${n}</button>` : `<button class="ch lockd" disabled title="Open December ${hatDay(i)} on the calendar">${icon('lock', 14)} Day ${hatDay(i)}</button>`).join('')}</div></div>`;
+  $('makerOpts').innerHTML = `<div class="grp"><div class="lbl">Character</div><div class="row">${SKIN_LETTERS.split('').map((l, i) => `<button class="sk" data-k="skin" data-v="${i}" aria-label="Character ${i + 1}"><img src="assets/characters/previews/character-${l}.png" alt=""></button>`).join('')}</div></div>` + hats;
+  if (typeof syncMaker === 'function') syncMaker();
+}
+renderMakerOpts();
 function syncMaker() {
   for (const b of $('makerOpts').querySelectorAll('button[data-k]')) b.setAttribute('aria-pressed', String(myLook[b.dataset.k] === +b.dataset.v));
 }
@@ -3486,6 +3731,7 @@ function enterRoom() {
   joinRoom(); updateWho();
   if (!decoLoaded) { decoLoaded = true; tallyTopper(); loadDecorations(); loadGifts(); }
   loadSfx().then(startAmbience);
+  if (!makerFromGame && calWaiting() && calToday()) setTimeout(() => toast("Today's calendar door is ready: it's on the wall by the light switch", 4200), 5000);
   canvas.focus();
 }
 
