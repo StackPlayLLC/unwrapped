@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 6</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 7</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1025,7 +1025,7 @@ function hangSpot(p, half, depth, wide, saved, taken) {
     const out = Math.max(0, surfR(ang, bot, a.y - L, (wide + 0.04) / rA) + depth * 0.7 - rA);
     if (out > 0.1) continue; // never float out on a long slanted thread
     const cx = a.x * (rA + out) / rA, cz = a.z * (rA + out) / rA;
-    if (taken && taken.some(c => Math.hypot(c.x - cx, c.z - cz, c.y - (a.y - L - half)) < 0.5)) continue; // too close to another ornament
+    if (taken && taken.some(c => Math.hypot(c.x - cx, c.z - cz, c.y - (a.y - L - half)) < 0.62)) continue; // too close to another ornament (they'd touch)
     if (cand[i][0] === -1 || out < 0.02) return { a, L, ai, out };
     if (!best || out < best.out) best = { a, L, ai, out };
   }
