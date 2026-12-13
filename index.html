@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: new tree 6</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -2046,6 +2046,7 @@ const SEASON = treeSeason().season;
 const ornGroup = new T.Group(); tree.add(ornGroup);
 const threadMat = new T.MeshStandardMaterial({ color: 0xf2d27a, metalness: 0.6, roughness: 0.35, emissive: 0x3a2a08 });
 const threadGeo = new T.CylinderGeometry(0.012, 0.012, 1, 5); threadGeo.translate(0, -0.5, 0);
+const reservedSpots = []; // spots handed out while several ornaments are still loading at once
 function takenAnchors() { const s = []; for (const o of ornGroup.children) if (o.userData.center) s.push(o.userData.center); return s; }
 function swayOrnaments() { for (const o of ornGroup.children) if (o.userData.sway != null) { const ph = o.userData.sway; o.rotation.x = 0.04 * Math.sin(t * 1.3 + ph); o.rotation.z = 0.03 * Math.sin(t * 0.9 + ph * 1.7); } }
 
@@ -2075,7 +2076,7 @@ let envTex = null; const envMats = new Set();
 function envize(m) { envMats.add(m); if (envTex) { m.envMap = envTex; m.needsUpdate = true; } return m; }
 const matCache = {};
 const ornMat = (c, metal = 0.35, ds = false) => matCache[c + ':' + metal + ds] || (matCache[c + ':' + metal + ds] = envize(std({ color: c, metalness: metal, roughness: 0.3, side: ds ? T.DoubleSide : T.FrontSide })));
-const goldMat = envize(std({ color: 0xd9b24a, metalness: 0.9, roughness: 0.22, envMapIntensity: 1.4 }));
+const goldMat = envize(std({ color: 0xd9b24a, metalness: 0.9, roughness: 0.25, envMapIntensity: 0.9 }));
 // finishes for baubles, bells and stars
 const FINISHES = ['Shiny', 'Matte', 'Glitter', 'Frosted'];
 let glitterTex = null;
@@ -2092,9 +2093,9 @@ function finishMat(c, f, ds = false) {
   const side = ds ? T.DoubleSide : T.FrontSide, col = new T.Color(c);
   let m;
   if (f === 1) m = std({ color: col, metalness: 0, roughness: 0.82, envMapIntensity: 0.25, side });
-  else if (f === 2) m = std({ color: col, metalness: 0.75, roughness: 0.36, normalMap: glitterNormal(), normalScale: new T.Vector2(1.3, 1.3), envMapIntensity: 1.9, side });
+  else if (f === 2) m = std({ color: col, metalness: 0.75, roughness: 0.36, normalMap: glitterNormal(), normalScale: new T.Vector2(1.3, 1.3), envMapIntensity: 1.1, side });
   else if (f === 3) m = std({ color: col.clone().lerp(new T.Color(0xffffff), 0.38), metalness: 0.05, roughness: 0.55, envMapIntensity: 0.6, emissive: col.clone().multiplyScalar(0.05), side });
-  else m = std({ color: col, metalness: 0.55, roughness: 0.12, envMapIntensity: 1.7, side });
+  else m = std({ color: col, metalness: 0.55, roughness: 0.14, envMapIntensity: 1.0, side });
   return (matCache[key] = envize(m));
 }
 let caneTexs = {};
@@ -2105,7 +2106,7 @@ function caneMat(green) {
   for (let y = 0; y < 64; y++) for (let x = 0; x < 512; x++) { const t = ((x / 512) * 11 + y / 64) % 1, on = t < 0.34, k = (y * 512 + x) * 4, col = on ? stripe : [250, 246, 240]; im.data[k] = col[0]; im.data[k + 1] = col[1]; im.data[k + 2] = col[2]; im.data[k + 3] = 255; }
   g.putImageData(im, 0, 0);
   const tx = new T.CanvasTexture(c); tx.encoding = T.sRGBEncoding; tx.anisotropy = 4;
-  return (matCache[key] = envize(std({ map: tx, roughness: 0.2, metalness: 0, envMapIntensity: 1.3 })));
+  return (matCache[key] = envize(std({ map: tx, roughness: 0.22, metalness: 0, envMapIntensity: 0.8 })));
 }
 function captureEnv() {
   try {
@@ -2113,9 +2114,7 @@ function captureEnv() {
     const cc = new T.CubeCamera(0.3, 60, rt); cc.position.set(TREE.x, 4.5, TREE.z); scene.add(cc);
     const hide = [tree, ornGroup, player, ...[...remotes.values()].map(r => r.g)].filter(o => o && o.visible);
     hide.forEach(o => { o.visible = false; });
-    const tm = renderer.toneMapping; renderer.toneMapping = T.NoToneMapping;
-    cc.update(renderer, scene);
-    renderer.toneMapping = tm; hide.forEach(o => { o.visible = true; }); scene.remove(cc);
+    cc.update(renderer, scene); // tone mapping stays on so bulbs and the topper don't reflect as blinding white hide.forEach(o => { o.visible = true; }); scene.remove(cc);
     const pm = new T.PMREMGenerator(renderer), next = pm.fromCubemap(rt.texture).texture; pm.dispose(); rt.dispose();
     const old = envTex; envTex = next;
     for (const m of envMats) { m.envMap = envTex; m.needsUpdate = true; }
@@ -2234,7 +2233,7 @@ async function makeOrn(kind, d) {
   }
   else if (kind === 'star') o.add(new T.Mesh(ornGeo.star, finishMat(c, f)));
   else if (kind === 'cane') { const m = new T.Mesh(ornGeo.cane, caneMat(v === 1)); m.scale.setScalar(1.15); o.add(m); }
-  else if (kind === 'flake') { const w = await modelOrn(HM('snowflake-' + 'abc'[v % 3]), 0.6); w.traverse(m => { if (m.isMesh) { m.material = matCache.flake || (matCache.flake = envize(std({ color: 0xe8f4ff, metalness: 0.35, roughness: 0.18, envMapIntensity: 1.6, emissive: 0x0d1a26 }))); } }); o.add(w); }
+  else if (kind === 'flake') { const w = await modelOrn(HM('snowflake-' + 'abc'[v % 3]), 0.6); w.traverse(m => { if (m.isMesh) { m.material = matCache.flake || (matCache.flake = envize(std({ color: 0xe8f4ff, metalness: 0.35, roughness: 0.2, envMapIntensity: 0.9, emissive: 0x0d1a26 }))); } }); o.add(w); }
   else if (kind === 'ginger') o.add(await modelOrn(HM(v ? 'gingerbread-woman' : 'gingerbread-man'), 0.65));
   else if (kind === 'quote') o.add(quoteTag(String(d.text || '').slice(0, 60)));
   else if (kind === 'photo') o.add(photoFrame(d, c));
@@ -2243,13 +2242,14 @@ async function makeOrn(kind, d) {
   const at = new T.Vector3(p[0] || 0, p[1] || 0, p[2] || 0);
   const box = new T.Box3().setFromObject(o), half = Math.max(0.1, (box.max.y - box.min.y) / 2);
   const depth = Math.max(Math.abs(box.min.z), Math.abs(box.max.z)) + 0.03, wide = Math.max(Math.abs(box.min.x), Math.abs(box.max.x));
-  const spot = hangSpot(at, half, depth, wide, Number.isInteger(d.a) && d.tv === TREE_V ? d.a : null);
+  const keep = Number.isInteger(d.a) && d.tv === TREE_V;
+  const spot = hangSpot(at, half, depth, wide, keep ? d.a : null, keep ? null : takenAnchors().concat(reservedSpots));
   if (spot) {
     // hang it: the group sits on the branch, the ornament dangles below on a thin thread
     const body = new T.Group(); while (o.children.length) body.add(o.children[0]);
     body.position.set(0, -spot.L - box.max.y, spot.out); o.add(body);
     const th = new T.Mesh(threadGeo, threadMat); th.scale.y = Math.hypot(spot.L, spot.out) + 0.04; th.position.y = 0.02; th.rotation.x = -Math.atan2(spot.out, spot.L); o.add(th);
-    o.position.copy(spot.a); o.userData.sway = Math.random() * 6.28; o.userData.anchor = spot.ai; { const k = 1 + spot.out / Math.hypot(spot.a.x, spot.a.z); o.userData.center = new T.Vector3(spot.a.x * k, spot.a.y - spot.L - half, spot.a.z * k); }
+    o.position.copy(spot.a); o.userData.sway = Math.random() * 6.28; o.userData.anchor = spot.ai; { const k = 1 + spot.out / Math.hypot(spot.a.x, spot.a.z); o.userData.center = new T.Vector3(spot.a.x * k, spot.a.y - spot.L - half, spot.a.z * k); if (!keep) reservedSpots.push(o.userData.center); }
   } else {
     o.position.copy(at);
     const l = Math.hypot(at.x, at.z) || 1, need = surfR(Math.atan2(at.z, at.x), at.y - half, at.y + half, 0.1) + depth;
