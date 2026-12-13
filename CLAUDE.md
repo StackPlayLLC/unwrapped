@@ -46,6 +46,7 @@ The owner is not a programmer. Explain things in plain words, keep replies short
 ## Players
 - Emotes 1-9 (line icons, no emoji anywhere — the owner dislikes emoji). Hug holds open arms until moving; another player presses E (spot `hug`) to step in front and both play `hugging` (3.4 s). F pushes, works while walking. Hold C to crouch (phones: crouch button toggles): kneel when still, hunched sneak when moving, 45% speed.
 - Snowballs: 9 / Snowball emote toggles `snowOn` (crosshair `#xhair`, phone `#throwBtn`); click throws toward `aimPoint()` (center-screen raycast) with an arc solved for gravity 14. Hits knock the target back (they apply it to themselves) and `splat()`.
+- Head look while seated: `myHead()` turns the head toward the camera's direction relative to the body (yaw ±1.15, pitch ±0.45), smoothed in `animateChar` (`s.head`), and sent in `st` as `h: [yaw, pitch]` so others see it.
 - View: V or the ? panel switches third/first person (`viewFirst`, saved); in first person the player model hides and faces the camera.
 - Decorate mode has Hide menu / H for just looking (`deco.look`); clicks don't hang anything then.
 - Phones: floating joystick (touch anywhere lower-left), dead zone, push to edge to run; the red action button only shows when there's something to interact with.
