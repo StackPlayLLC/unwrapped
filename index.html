@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 9</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 10</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1540,13 +1540,14 @@ function spawnBall(from, ox, oy, oz, dx, dy, dz) {
 /* ---------- input ---------- */
 const keys = {};
 let yaw = 0, pitch = 0.16, dist = 7.5, camDist = 7.5;
-const FP_SEAT_YAW = 1.2, FP_SEAT_DOWN = 0.75; // first person while sitting: look about to your shoulder, not into your lap
+const FP_SEAT_YAW = 1.5, FP_SEAT_DOWN = 0.75; // first person while sitting: look about to your shoulder, not into your lap
 // sitting in first person: you can only look about as far as turning your head would let you
 function clampSeatLook() {
   if (!viewFirst || !P.seated) return;
   let rel = Math.atan2(Math.sin(yaw + Math.PI - P.face), Math.cos(yaw + Math.PI - P.face));
   if (Math.abs(rel) > FP_SEAT_YAW) { rel = Math.sign(rel) * FP_SEAT_YAW; yaw = P.face - Math.PI + rel; }
-  pitch = Math.max(-0.9, Math.min(FP_SEAT_DOWN, pitch));
+  // the further you turn, the less you can look down (so you never look into your own shoulder)
+  pitch = Math.max(-0.9, Math.min(FP_SEAT_DOWN - 0.45 * Math.max(0, (Math.abs(rel) - 1.0) / 0.5), pitch));
 }
 const FP_EYE = 0.4; // how far forward of the neck your eyes are in first person (past the chest, so looking down shows your body)
 let viewFirst = false; try { viewFirst = localStorage.getItem('ctr-view') === 'first'; } catch (e) {}
