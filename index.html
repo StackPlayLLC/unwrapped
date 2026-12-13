@@ -167,7 +167,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: calm moves 2</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: calm moves 3</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1363,7 +1363,8 @@ function animateChar(u, s, dt, t) {
   let clip = moving ? 'walk' : 'idle'; // running uses the walk, just faster (the stock sprint flails)
   if (s.emote && EMO_CLIP[s.emote] && (!moving || s.emote === 'snowball')) clip = EMO_CLIP[s.emote];
   setAction(u, clip);
-  if (u.actions.walk) u.actions.walk.timeScale = (0.5 + Math.min(1, s.move) * 0.9) * (s.run ? 1.45 : 1);
+  // match the steps to how fast you actually move: one walk cycle covers about 3.7 units, walking is 5.5/s, running 8.8/s
+  if (u.actions.walk) u.actions.walk.timeScale = Math.max(0.45, Math.min(1, s.move)) * (s.run ? 1.6 : 1) * (s.crouch ? 0.6 : 1);
   if (u.actions.idle) u.actions.idle.timeScale = 0.5;
   u.mixer.update(dt);
   if (!u.base) { u.base = {}; for (const k of PARTS) u.base[k] = { p: new T.Vector3(), q: new T.Quaternion() }; }
