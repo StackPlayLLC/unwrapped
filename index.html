@@ -167,7 +167,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 2</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 3</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1219,7 +1219,11 @@ function skinBlinkTexture(i) {
   }
   return blinkTex[i];
 }
-async function loadCharacters() { const g = await loadGLB('assets/characters/character.glb'); charProto = g.scene; charClips = g.animations; }
+async function loadCharacters() {
+  const g = await loadGLB('assets/characters/character.glb'); charProto = g.scene; charClips = g.animations;
+  // the stock idle swings the head side to side and the arms a lot; keep only a gentle sway (the head is free for looking around)
+  const idle = charClips.find(c => c.name === 'idle'); if (idle) idle.tracks = idle.tracks.filter(t => !/^head\./.test(t.name));
+}
 // Hats are built for the blocky 0.8-unit square head; y = 0 is the top of the head
 function addHat(h, hat) {
   const own = (geo, m) => { const x = new T.Mesh(geo, m); x.userData.own = true; x.castShadow = true; h.add(x); return x; };
@@ -1340,10 +1344,11 @@ EMO.push = { id: 'push', name: 'Push', icon: '', dur: 0.55 };
 EMO.hugging = { id: 'hugging', name: 'Hugging', icon: '', dur: 3.4 };
 const EMO_CLIP = { sit: 'sit', hoho: 'emote-yes', snowball: 'attack-melee-right' };
 
+const IDLE_WEIGHT = 0.35; // idle plays at about a third of its strength, half speed (see animateChar)
 function setAction(u, name) {
   if (u.cur === name || !u.actions[name]) return;
   const next = u.actions[name], prev = u.actions[u.cur];
-  next.reset(); next.enabled = true; next.setEffectiveWeight(1); next.fadeIn(0.18).play();
+  next.reset(); next.enabled = true; next.setEffectiveWeight(name === 'idle' ? IDLE_WEIGHT : 1); next.fadeIn(0.18).play();
   if (prev) prev.fadeOut(0.18);
   u.cur = name;
 }
@@ -1357,6 +1362,7 @@ function animateChar(u, s, dt, t) {
   if (s.emote && EMO_CLIP[s.emote] && (!moving || s.emote === 'snowball')) clip = EMO_CLIP[s.emote];
   setAction(u, clip);
   if (u.actions.walk) u.actions.walk.timeScale = 0.5 + Math.min(1, s.move) * 0.9;
+  if (u.actions.idle) u.actions.idle.timeScale = 0.5;
   u.mixer.update(dt);
   if (!u.base) { u.base = {}; for (const k of PARTS) u.base[k] = { p: new T.Vector3(), q: new T.Quaternion() }; }
   for (const k of PARTS) { u.base[k].p.copy(u[k].position); u.base[k].q.copy(u[k].quaternion); }
