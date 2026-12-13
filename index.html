@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 3</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 4</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -997,7 +997,7 @@ place(HM('nutcracker'), 3.7, 0, -RZ + 1.0, 0, 2.2, { solid: 'nutcracker' });
 // The tree
 const tree = new T.Group(); tree.position.set(0, 0, -1); scene.add(tree);
 const treeTop = 10.4;
-const TREE_V = 2; // bump when the tree's shape (and so its list of hanging spots) changes; older saved spots are re-picked from the click point
+const TREE_V = 3; // bump when the tree's shape (and so its list of hanging spots) changes; older saved spots are re-picked from the click point
 function coneRadiusAt(y) { return y < 0.8 ? 0.45 : Math.max(0, 2.35 * (1 - (y - 0.8) / 9.6)); }
 // the tree's outline every 0.2 units of height; filled in by buildTree() below so it always matches the model
 const TREE_PROF = [];
