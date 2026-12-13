@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: new tree 5</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: new tree 6</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1115,6 +1115,7 @@ function buildTree() {
   const foliage = new T.Mesh(g, std({ vertexColors: true, flatShading: true, roughness: 1, side: T.DoubleSide, shadowSide: T.BackSide }));
   const trunk = new T.Mesh(new T.CylinderGeometry(0.2, 0.3, 3.2, 7), std({ color: 0x4a2f1c, roughness: 1, flatShading: true })); trunk.position.y = 1.6;
   const w = new T.Group(); w.add(trunk, foliage); shade(w, true);
+  foliage.receiveShadow = false; // the tree still casts shadows on the floor, but doesn't take them: on its many flat facets they only showed up as speckles and stripes
   // measure the outline: sample every triangle and keep the widest point in each 0.2-high slice
   const rows = Math.ceil(treeTop / 0.2) + 1; for (let k = 0; k < rows; k++) TREE_PROF[k] = k * 0.2 < 3.2 ? 0.3 : 0;
   const a = new T.Vector3(), b = new T.Vector3(), c = new T.Vector3(), p = new T.Vector3(), S = 8;
