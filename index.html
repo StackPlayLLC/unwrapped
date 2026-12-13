@@ -167,7 +167,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 1</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: head look 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1413,12 +1413,16 @@ function animateChar(u, s, dt, t) {
 /* ---------- player ---------- */
 let myLook = Object.assign({}, DEFAULT_LOOK), myName = 'You', myId = null;
 let player = null;
-// where your head points while sitting: the camera's direction, relative to the way your body faces
+// your head points where you look (the camera's direction, relative to your body). Standing still, once you look
+// past about 50 degrees the body turns to keep up, like Minecraft. Sitting, the body stays put and the head stops at the shoulder.
 const _hd = new T.Vector3(); let headSent = [0, 0];
+const HEAD_TURN = 0.87;
 function myHead() {
-  if (!P.seated || P.emote !== 'sit') return null;
+  const sitting = P.seated && P.emote === 'sit', standing = !P.seated && !P.emote && P.move < 0.05 && P.ground && !viewFirst && !deco.on && !photo.on;
+  if (!sitting && !standing) return null;
   camera.getWorldDirection(_hd);
   let a = Math.atan2(_hd.x, _hd.z) - P.face; a = Math.atan2(Math.sin(a), Math.cos(a));
+  if (standing && Math.abs(a) > HEAD_TURN) { const ex = a - Math.sign(a) * HEAD_TURN; P.face += ex; a -= ex; netDirty = true; }
   const h = [Math.max(-1.15, Math.min(1.15, a)), Math.max(-0.45, Math.min(0.45, -Math.asin(Math.max(-1, Math.min(1, _hd.y))) - (viewFirst ? 0 : 0.12)))];
   if (Math.abs(h[0] - headSent[0]) > 0.06 || Math.abs(h[1] - headSent[1]) > 0.06) netDirty = true;
   return h;
@@ -3561,7 +3565,7 @@ function step() {
     if (r.move > 0.05 && !r.air) r.walk += dt * 10 * r.move; else r.walk *= 0.85;
     if (r.emote && EMO[r.emote].dur > 0 && t - r.et > EMO[r.emote].dur) r.emote = null;
     r.g.position.copy(r.cur); r.g.rotation.y = r.face;
-    animateChar(r.g.userData, { move: r.move > 0.15 ? r.move : 0, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0, floorSit: r.cur.y < 0.15, crouch: r.crouch, head: r.emote === 'sit' ? r.head : null }, dt, t);
+    animateChar(r.g.userData, { move: r.move > 0.15 ? r.move : 0, run: spd > 7, air: r.air, emote: r.emote, et: r.et, stumble: 0, wobble: 0, floorSit: r.cur.y < 0.15, crouch: r.crouch, head: r.head }, dt, t);
     if (r.move > 0.15 && !r.air) { r.stepT = (r.stepT || 0) - dt; if (r.stepT <= 0) { const [v, pan] = spatial(r.cur, 14); stepSound(0.012 * v, pan, spd > 7); r.stepT = spd > 7 ? 0.28 : 0.4; } } else r.stepT = 0.06;
     if (r.bubble && now > r.bubble.until) { disposeSprite(r.bubble.s); r.bubble = null; }
     if (!presentIds.has(r.id) && now - (r.last || 0) > 12000) { dropRemote(r.id); updateWho(); }
