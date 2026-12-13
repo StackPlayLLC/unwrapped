@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 15</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: tree shape 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1060,11 +1060,12 @@ function buildTree() {
   };
   const lerp3 = (a, b, t) => [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t];
   // one crumpled branch clump: from near the trunk out to a drooping tip, with two jagged cross-sections
-  const clump = (ang, rootR, rootY, len, tipY, width, snow) => {
+  // upK lifts the very end so the branch droops and then curls up at the tip (like a classic Christmas tree shelf)
+  const clump = (ang, rootR, rootY, len, tipY, width, snow, upK = 0) => {
     const c = Math.cos(ang), s = Math.sin(ang), root = [c * rootR, rootY, s * rootR], tip = [c * (rootR + len), tipY, s * (rootR + len)];
     const axis = new V(...tip).sub(new V(...root)).normalize(), side = new V(-s, 0, c), up = new V().crossVectors(side, axis).normalize();
     if (up.y < 0) up.negate();
-    const rings = [[0.32, 1, 0.12], [0.72, 0.8, 0.07]].map(([f, wk, arch]) => {
+    const rings = [[0.32, 1, 0.12], [0.72, 0.85, upK ? -0.03 : 0.07]].map(([f, wk, arch]) => {
       const m = lerp3(root, tip, f); m[1] += arch * len;
       const n = 6, pts = [];
       for (let k = 0; k < n; k++) {
@@ -1075,6 +1076,7 @@ function buildTree() {
       return pts;
     });
     const [r1, r2] = rings, n = r1.length;
+    if (upK) { tip[1] += upK * len; tip[0] *= 1.03; tip[2] *= 1.03; }
     for (let k = 0; k < n; k++) {
       const j = (k + 1) % n;
       face(root, r1[k], r1[j], 0.15);
@@ -1088,7 +1090,7 @@ function buildTree() {
   const TIERS = 9;
   for (let i = 0; i < TIERS; i++) {
     const yBot = 1.75 + i * 0.88, h = 1.95 - i * 0.0425, yTop = yBot + h; // the top tier's tip lands on treeTop (10.4)
-    const R = 2.3 - i * 0.219, droop = 0.25 + R * 0.2, N = 6 + Math.round(R * 3), off = rnd() * Math.PI;
+    const R = 2.3 - i * 0.219, droop = 0.15 + R * 0.14, N = 6 + Math.round(R * 3), off = rnd() * Math.PI;
     const tierT0 = pos.length / 9, mains = [];
     // a dark core cone so you never see through the gaps between clumps
     { const cr = R * 0.5, seg = 10, apex = [0, yTop, 0];
@@ -1098,7 +1100,7 @@ function buildTree() {
     for (let k = 0; k < N; k++) {
       const a = off + k / N * Math.PI * 2 + (rnd() - 0.5) * 0.25, len = R * (0.85 + rnd() * 0.35);
       const t0 = pos.length / 9;
-      const b = clump(a, 0.12, yBot + h * (0.36 + rnd() * 0.08), len, yBot - droop * (0.5 + rnd() * 0.6), R * 0.42 + 0.12, rnd() < 0.3);
+      const b = clump(a, 0.12, yBot + h * (0.3 + rnd() * 0.06), len, yBot - droop * (0.5 + rnd() * 0.4), R * 0.36 + 0.1, rnd() < 0.3, 0.26);
       // ornaments only ever hang from the very end of a branch; pointing anywhere on this branch picks its end
       for (let q = t0; q < pos.length / 9; q++) TRI_TIP[q] = TREE_ANCHORS.length;
       mains.push([a, TREE_ANCHORS.length]);
@@ -1107,7 +1109,7 @@ function buildTree() {
     // smaller clumps tucked in between, a little higher, to fill out the shape
     for (let k = 0; k < N; k++) {
       const a = off + (k + 0.5) / N * Math.PI * 2 + (rnd() - 0.5) * 0.25, len = R * (0.6 + rnd() * 0.12);
-      clump(a, 0.1, yBot + h * (0.55 + rnd() * 0.08), len, yBot + h * 0.15 - droop * 0.3, R * 0.36 + 0.1, rnd() < 0.25); // (tucked in, so no hanging spots here)
+      clump(a, 0.1, yBot + h * (0.5 + rnd() * 0.08), len, yBot + h * 0.12 - droop * 0.3, R * 0.3 + 0.08, rnd() < 0.25, 0.16); // (tucked in, so no hanging spots here)
     }
     // pointing at the core or a tucked-in clump picks the main branch at that angle in this layer
     for (let q = tierT0; q < pos.length / 9; q++) {
