@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 13</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: ornaments 14</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -2645,6 +2645,19 @@ $('decoOpts').addEventListener('click', e => {
 $('decoDone').onclick = () => exitDecorate();
 
 const ray = new T.Raycaster(), ndc = new T.Vector2(); ray.params.Line = { threshold: 0.03 };
+// the free branch end closest to the cursor on screen, on the side of the tree facing you
+const _tw = new T.Vector3(), _tn = new T.Vector3();
+function screenTip(cx, cy) {
+  const r = canvas.getBoundingClientRect(), taken = takenAnchors(), lim = r.height * 0.09; let best = -1, bd = lim;
+  TREE_ANCHORS.forEach((a, ai) => {
+    if (taken.some(c => Math.hypot(c.x - a.x, c.z - a.z, c.y - (a.y - 0.4)) < 0.5)) return;
+    tree.localToWorld(_tw.copy(a)); _tn.set(a.x, 0, a.z).normalize().transformDirection(tree.matrixWorld);
+    if (_tn.dot(_tn.clone().copy(camera.position).sub(_tw)) <= 0) return; // on the far side of the tree
+    _tw.project(camera); const sx = r.left + (_tw.x + 1) / 2 * r.width, sy = r.top + (1 - _tw.y) / 2 * r.height + r.height * 0.03; // aim just below the tip, where the ornament hangs
+    const dd = Math.hypot(sx - cx, sy - cy); if (dd < bd) { bd = dd; best = ai; }
+  });
+  return best;
+}
 function aim(cx, cy) { const r = canvas.getBoundingClientRect(); ndc.set((cx - r.left) / r.width * 2 - 1, -(cy - r.top) / r.height * 2 + 1); ray.setFromCamera(ndc, camera); }
 function treeHit(cx, cy) {
   if (!treeModel) return null; aim(cx, cy);
@@ -2675,6 +2688,7 @@ function decoClick(cx, cy) {
   const it = DECO_BY[deco.item];
   if (!it) { const id = ornHit(cx, cy); if (id != null) showOrnInfo(id); return; }
   const p = treeHit(cx, cy); if (!p) return;
+  { const st = screenTip(cx, cy); if (st >= 0) p.tip = st; }
   if (it.path) { deco.path.push(p); updatePathPreview(); if (deco.path.length >= 40) finishPath(); else renderDecoUI(); sfx('pop'); return; }
   if (it.photo && !deco.photo) { toast('Choose a photo first'); return; }
   if (it.text && !deco.text.trim()) { toast('Type your quote first'); const q = $('quoteIn'); if (q) q.focus(); return; }
@@ -3531,6 +3545,7 @@ function decoHover(cx, cy) {
   const it = DECO_BY[deco.item];
   if (!it || deco.removing) { ghost.visible = false; return; }
   const p = treeHit(cx, cy);
+  if (p) { const st = screenTip(cx, cy); if (st >= 0) p.tip = st; }
   ghost.visible = !!p && !it.path; ghostThread.visible = false;
   if (p && !it.path) { const sp = hangSpot(p, 0.22, 0.22, 0.2, null, takenAnchors(), true); ghost.material.color.setHex(sp ? 0xf2c14e : 0xd8434b);
     if (sp) { const k = 1 + sp.out / Math.hypot(sp.a.x, sp.a.z); ghost.position.set(sp.a.x * k, sp.a.y - sp.L - 0.2, sp.a.z * k); ghostThread.position.copy(sp.a); ghostThread.scale.y = sp.L; ghostThread.visible = true; } else ghost.position.copy(p); }
