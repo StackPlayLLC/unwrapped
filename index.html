@@ -167,7 +167,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: first person 1</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: first person 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1537,6 +1537,7 @@ function spawnBall(from, ox, oy, oz, dx, dy, dz) {
 /* ---------- input ---------- */
 const keys = {};
 let yaw = 0, pitch = 0.16, dist = 7.5, camDist = 7.5;
+const FP_EYE = 0.4; // how far forward of the neck your eyes are in first person (past the chest, so looking down shows your body)
 let viewFirst = false; try { viewFirst = localStorage.getItem('ctr-view') === 'first'; } catch (e) {}
 function setView(first) { viewFirst = !!first; try { localStorage.setItem('ctr-view', viewFirst ? 'first' : 'third'); } catch (e) {} pitch = Math.max(-0.4, Math.min(1.25, pitch)); for (const b of document.querySelectorAll('#viewSet [data-vm]')) b.setAttribute('aria-pressed', (b.dataset.vm === 'first') === viewFirst); }
 let entered = false, making = false, jumpQueued = false, crouchToggle = false;
@@ -3632,7 +3633,7 @@ function step() {
     // eyes sit in your (hidden) head, so crouching, sitting and kneeling all move the view with your body; you see your own chest, arms and legs
     player.visible = true; const pu = player.userData; pu.head.visible = false; if (pu.tag) pu.tag.visible = false;
     player.updateMatrixWorld(true); pu.head.getWorldPosition(camera.position);
-    camera.position.y += 0.4; camera.position.x += Math.sin(P.face) * 0.12; camera.position.z += Math.cos(P.face) * 0.12;
+    camera.position.y += 0.36; camera.position.x += Math.sin(P.face) * FP_EYE; camera.position.z += Math.cos(P.face) * FP_EYE;
     camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z));
     probe.copy(camera.position).sub(want); camera.lookAt(probe);
     camDist = 0;
