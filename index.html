@@ -61,6 +61,7 @@ body.photo .chip:not(#photoBar),body.photo #touch,body.photo #emotes,body.photo 
 #spotlight.show{opacity:1;transform:translate(-50%,0)}#spotlight b{color:var(--gold)}
 #updBar{left:50%;transform:translateX(-50%);top:12px;z-index:40;padding:8px 16px;border:1.5px solid var(--gold);color:var(--gold);font-weight:600;font-size:14px;border-radius:14px}
 #blink{position:fixed;inset:0;pointer-events:none;z-index:29}#blink i,#blink b{position:absolute;left:-5%;right:-5%;height:0;background:#000;transition:height .13s ease-in}#blink i{top:0;border-radius:0 0 50% 50%/0 0 30px 30px}#blink b{bottom:0;border-radius:50% 50% 0 0/30px 30px 0 0}#blink.shut i,#blink.shut b{height:52%}#blink.open i,#blink.open b{transition:height .18s ease-out}
+#fpFade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:29;transition:opacity .2s ease-out}#fpFade.on{opacity:1;transition:opacity .09s ease-in}
 #flash{position:fixed;inset:0;background:#fff;opacity:0;pointer-events:none;z-index:30}#flash.go{animation:flash .45s ease-out}@keyframes flash{0%{opacity:.85}100%{opacity:0}}
 #giftBtn{top:12px;right:64px;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;color:var(--gold)}
 #gifts{right:12px;top:64px;bottom:12px;width:min(400px,calc(100vw - 24px));padding:14px 16px;overflow:auto;z-index:14;border-radius:18px;-webkit-user-select:text;user-select:text}
@@ -155,7 +156,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
 <button id="giftBtn" class="chip" aria-label="Gifts" hidden></button>
 <button id="photoBtn" class="chip" aria-label="Photo mode" hidden></button>
 <div id="photoBar" class="chip" hidden><span>Pose, then take the shot</span><div><button class="pb" data-ph="names">Names: on</button><button class="pb gold" data-ph="snap">Take photo</button><button class="pb" data-ph="exit">Done</button></div></div>
-<div id="flash" aria-hidden="true"></div><div id="blink" aria-hidden="true"><i></i><b></b></div>
+<div id="flash" aria-hidden="true"></div><div id="blink" aria-hidden="true"><i></i><b></b></div><div id="fpFade" aria-hidden="true"></div>
 <button id="updBar" class="chip" hidden>A new version is ready · tap to refresh</button>
 <div id="spotlight" class="chip" role="status" aria-live="polite"></div>
 <div id="gifts" class="chip" hidden role="dialog" aria-label="Gifts"></div>
@@ -168,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: first person 3</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: first person 4</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1550,8 +1551,18 @@ $('crouchSet').addEventListener('click', e => { const b = e.target.closest('[dat
 $('viewSet').addEventListener('click', e => { const b = e.target.closest('[data-vm]'); if (b) blinkView(b.dataset.vm === 'first'); });
 // switching views is a quick blink: eyelids close, the camera swaps while it's dark, eyelids open
 let blinking = false;
+// going into first person: the camera swoops toward your head, the screen fades to black just before it would
+// reach the head, and fades back in through your eyes
+let zoomIn = null;
+function zoomIntoHead(msg) {
+  blinking = true; zoomIn = { t0: performance.now(), from: camDist };
+  setTimeout(() => $('fpFade').classList.add('on'), 190);
+  setTimeout(() => { zoomIn = null; setView(true); if (msg) toast(msg); $('fpFade').classList.remove('on'); setTimeout(() => { blinking = false; }, 200); }, 290);
+}
 function blinkView(first, msg) {
-  if (blinking || !!first === viewFirst) return; blinking = true;
+  if (blinking || !!first === viewFirst) return;
+  if (first && !making && !deco.on) return zoomIntoHead(msg);
+  blinking = true;
   const el = $('blink'); el.classList.remove('open'); el.classList.add('shut');
   setTimeout(() => { setView(first); if (msg) toast(msg); el.classList.add('open'); el.classList.remove('shut'); setTimeout(() => { el.classList.remove('open'); blinking = false; }, 200); }, 170);
 }
@@ -3652,9 +3663,10 @@ function step() {
     let allowed = dist;
     for (let s = 0.4; s <= dist; s += 0.15) { probe.copy(want).multiplyScalar(s).add(tgt); if (camBlocked(probe)) { allowed = Math.max(0.6, s - 0.25); break; } }
     camDist = allowed < camDist ? allowed : camDist + (allowed - camDist) * Math.min(1, dt * 4);
+    if (zoomIn) { const k = Math.min(1, (performance.now() - zoomIn.t0) / 290), e = k * k * (3 - 2 * k); camDist = Math.min(camDist, zoomIn.from + (1.2 - zoomIn.from) * e); }
     camera.position.copy(want).multiplyScalar(camDist).add(tgt);
     probe.set(tgt.x, tgt.y + 0.7, tgt.z); camera.lookAt(probe);
-    player.visible = camDist > 1.1;
+    player.visible = camDist > 1.1 || !!zoomIn;
   }
   // ---- scene life
   // stronger flicker that follows the flames in the video
