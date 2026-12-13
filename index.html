@@ -154,7 +154,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: graphics 2</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: undo 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -567,6 +567,7 @@ const ICON_PATHS = {
   note: 'M9 18V5l10-2v12|c6.5,18,2.5|c16.5,15,2.5',
   gift: 'M4 10h16v10H4z|M3 7h18v3H3z|M12 7v13|M12 7c-1.5-3.5-6-4.5-6-1.8C6 7 9.5 7 12 7c2.5 0 6 0 6-1.8 0-2.7-4.5-1.7-6 1.8',
   close: 'M6 6l12 12|M18 6L6 18',
+  undo: 'M9 14L4 9l5-5|M4 9h10a6 6 0 0 1 0 12h-3',
   camera: 'M3 8h4l2-3h6l2 3h4v11H3z|c12,13,3.5',
   photo: 'M4 6h16v13H4z|M4 15l4.5-4.5 4 4 2.5-2.5 5 5|c15.5,9.5,1.5',
   mail: 'M3 6h18v12H3z|M3 7l9 6 9-6',
@@ -2012,10 +2013,10 @@ async function makeOrn(kind, d) {
 function disposeOrn(obj) { obj.traverse(m => { if (m.isSprite && m.userData.fx) { m.material.dispose(); return; } if (m.userData.ownMat) { m.material.dispose(); m.geometry.dispose(); return; } if (m.userData.own || m.userData.ownGeo) { m.geometry.dispose(); if (m.userData.own) { if (m.material.map) m.material.map.dispose(); m.material.dispose(); } } }); obj.parent && obj.parent.remove(obj); }
 function addOrnRow(row) {
   if (ornaments.has(row.id)) return;
-  ornaments.set(row.id, { row, obj: null });
+  const ent = { row, obj: null }; ornaments.set(row.id, ent);
   makeOrn(row.kind, row.data || {}).then(obj => {
-    const e = ornaments.get(row.id); if (!e) return;
-    obj.userData.ornId = row.id; e.obj = obj; ornGroup.add(obj);
+    if (ornaments.get(row.id) !== ent) { disposeOrn(obj); return; } // removed (or re-added) while it was loading
+    obj.userData.ornId = row.id; ent.obj = obj; ornGroup.add(obj);
     if (row.kind === 'lights') updateTreeGlow();
   }).catch(err => console.warn(err));
 }
@@ -2173,8 +2174,16 @@ async function deleteOrn(id) {
   const mine = e.row.owner === myId || e.row.owner === 'me';
   if (!mine && !isAdmin) { toast('You can only remove your own decorations'); return; }
   removeOrnRow(id); sfx('pop');
-  if (sb && myId && !String(id).startsWith('local')) { const { error } = await sb.from('ornaments').delete().eq('id', id); if (error) { toast("Couldn't remove it"); addOrnRow(e.row); return; }
-    if (e.row.kind === 'photo' && e.row.data && typeof e.row.data.path === 'string') sb.storage.from('ornament-photos').remove([e.row.data.path]).catch(() => {}); }
+  if (sb && myId && !String(id).startsWith('local')) { const { error } = await sb.from('ornaments').delete().eq('id', id); if (error) { toast("Couldn't remove it"); addOrnRow(e.row); return; } }
+  // photo files are kept, so an undone photo ornament still has its picture
+  pushTrash(e.row); renderDecoUI();
+}
+function getTrash() { try { const t = JSON.parse(localStorage.getItem('ctr-trash') || '[]'); return Array.isArray(t) ? t.filter(r => r && +r.season === SEASON) : []; } catch (er) { return []; } }
+function pushTrash(row) { const t = getTrash(); t.push({ kind: row.kind, data: row.data || {}, season: SEASON, at: Date.now() }); try { localStorage.setItem('ctr-trash', JSON.stringify(t.slice(-60))); } catch (er) {} }
+async function undoRemove() {
+  const t = getTrash(), last = t.pop(); if (!last) { toast('Nothing to undo'); return; }
+  try { localStorage.setItem('ctr-trash', JSON.stringify(t)); } catch (er) {}
+  await saveOrn(last.kind, last.data); sfx('pop'); toast(t.length ? `Put it back · ${t.length} more to undo` : 'Put it back'); renderDecoUI();
 }
 
 /* topper: the most-voted choice wins, a star until anyone votes */
@@ -2327,7 +2336,7 @@ $('votes').addEventListener('click', e => { const b = e.target.closest('button[d
 /* decorate UI */
 function renderDecoUI() {
   $('decoItems').innerHTML = DECO_ITEMS.map(d => `<button data-i="${d.id}" aria-pressed="${deco.item === d.id && !deco.removing}"><span>${icon(d.icon, 22)}</span>${d.name}</button>`).join('') +
-    `<button data-i="remove" aria-pressed="${deco.removing}"><span>${icon('remove', 22)}</span>Remove</button><button data-i="vote" aria-pressed="${!$('votes').hidden}"><span>${icon('crown', 22)}</span>Topper vote</button>`;
+    `<button data-i="remove" aria-pressed="${deco.removing}"><span>${icon('remove', 22)}</span>Remove</button><button data-i="vote" aria-pressed="${!$('votes').hidden}"><span>${icon('crown', 22)}</span>Topper vote</button>` + (getTrash().length ? `<button data-i="undo"><span>${icon('undo', 22)}</span>Undo (${getTrash().length})</button>` : '');
   const it = DECO_BY[deco.item]; let o = '';
   if (deco.removing) o = '<span class="dim">Click one of your decorations to take it down.</span>';
   else if (!it) o = '<span class="dim">Pick something to hang. Click any decoration to see who hung it.</span>';
@@ -2351,6 +2360,7 @@ $('decoShowDone').onclick = () => exitDecorate();
 $('decoItems').addEventListener('click', e => {
   const b = e.target.closest('button[data-i]'); if (!b) return; const id = b.dataset.i;
   if (id === 'vote') { $('votes').hidden = !$('votes').hidden; tallyTopper(); }
+  else if (id === 'undo') { undoRemove(); return; }
   else if (id === 'remove') { deco.removing = !deco.removing; deco.item = null; deco.path = []; updatePathPreview(); }
   else { deco.removing = false; deco.item = deco.item === id ? null : id; deco.path = []; updatePathPreview(); if (DECO_BY[id] && DECO_BY[id].lights && deco.color >= LIGHT_SETS.length) deco.color = 0; deco.variant = 0; }
   renderDecoUI(); canvas.focus();
@@ -3069,10 +3079,12 @@ function exitDecorate() {
   if (isTouch) $('touch').hidden = false; else $('emotes').hidden = !emotesShown;
   near = null; canvas.focus();
 }
+function decoUndoKey(k, e) { if (k === 'z' && (e.ctrlKey || e.metaKey)) { e.preventDefault(); undoRemove(); return true; } return false; }
 function setDecoMenu(show) {
   deco.look = !show; $('deco').hidden = !show; $('decoShow').hidden = show; if (!show) { $('votes').hidden = true; ghost.visible = false; ghostThread.visible = false; deco.path = []; updatePathPreview(); }
 }
 function decoKey(k, e) {
+  if (decoUndoKey(k, e)) return;
   if (k === 'h') { setDecoMenu(!!deco.look); return; }
   if (k === 'escape' || k === 'e') { exitDecorate(); return; }
   if (k === 'enter') { e.preventDefault(); finishPath(); return; }
