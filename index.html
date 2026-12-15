@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: tree shape 1</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: phone layout 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -238,17 +238,19 @@ body.touch #emotes button span{font-size:22px;width:auto}
 #actBtn[disabled]{opacity:0;transform:scale(.6);pointer-events:none}
 #joy{transition:opacity .15s}#joy.float{transition:none}
 .sb{width:52px;height:52px;font-size:20px}
-#pushBtn{right:max(108px,calc(env(safe-area-inset-right) + 88px));bottom:max(116px,calc(env(safe-area-inset-bottom) + 92px))}
+#pushBtn{right:max(33px,calc(env(safe-area-inset-right) + 13px));bottom:max(180px,calc(env(safe-area-inset-bottom) + 156px))}
 #xhair{position:fixed;left:50%;top:50%;width:26px;height:26px;margin:-13px 0 0 -13px;pointer-events:none;z-index:5;opacity:.7}
 #xhair::before,#xhair::after{content:'';position:absolute;background:#fff;box-shadow:0 0 0 1px rgba(0,0,0,.35);border-radius:2px}
 #xhair::before{left:12px;top:2px;width:2px;height:22px}#xhair::after{top:12px;left:2px;height:2px;width:22px}
-#throwBtn{right:max(60px,calc(env(safe-area-inset-right) + 40px));bottom:max(200px,calc(env(safe-area-inset-bottom) + 176px));width:72px;height:72px;background:rgba(220,235,255,.35)}
-#crouchBtn{right:max(32px,env(safe-area-inset-right));bottom:max(134px,calc(env(safe-area-inset-bottom) + 110px))}
+#throwBtn{right:max(104px,calc(env(safe-area-inset-right) + 84px));bottom:max(112px,calc(env(safe-area-inset-bottom) + 88px));width:72px;height:72px;background:rgba(220,235,255,.35)}
+#crouchBtn{right:max(33px,calc(env(safe-area-inset-right) + 13px));bottom:max(116px,calc(env(safe-area-inset-bottom) + 92px))}
 #crouchBtn[aria-pressed=true]{background:rgba(242,193,78,.55)}
 #emoBtn{left:max(12px,env(safe-area-inset-left));top:60px;width:46px;height:46px}
 #chatBtn{left:max(66px,calc(env(safe-area-inset-left) + 54px));top:60px;width:46px;height:46px}
-body.touch #music{top:60px;bottom:auto;left:auto;right:12px;width:min(300px,calc(100vw - 144px));padding:6px 10px;gap:8px}
-body.touch #music .art{width:32px;height:32px}body.touch #music .a{display:none}body.touch #music .row{margin-top:2px}
+body.touch #music{top:12px;bottom:auto;left:auto;right:168px;width:min(300px,calc(100vw - 196px));padding:6px 10px;gap:8px}
+body.touch #music:not(.open){width:44px;height:44px;padding:5px;border-radius:14px}body.touch #music:not(.open) .meta{display:none}
+body.touch #music .art{cursor:pointer}
+body.touch #music .art{width:32px;height:32px;flex:none}body.touch #music .a{display:none}body.touch #music .row{margin-top:2px}
 body.touch #brand{display:none}
 body.touch #who{top:12px}
 body.touch #whoList{top:54px}
@@ -607,6 +609,10 @@ const helpRows = isTouch
 const KEYS = /^(WASD|Space|E|F|G|H|M|T|C|V|P|9|Enter|Esc|Shift)$/;
 for (const [id, n] of [['pushBtn', 'push'], ['crouchBtn', 'crouch'], ['emoBtn', 'emote'], ['chatBtn', 'chat'], ['throwBtn', 'snowball']]) $(id).innerHTML = icon(n, 26);
 document.querySelector('#music .art').innerHTML = icon('note', 20);
+// phones: the music player folds into one button; tap the note to open it, it folds again after a few seconds
+{ const m = $('music'); let ft = 0; const fold = () => { clearTimeout(ft); ft = setTimeout(() => m.classList.remove('open'), 5000); };
+  m.querySelector('.art').addEventListener('click', () => { if (!document.body.classList.contains('touch')) return; m.classList.toggle('open'); if (m.classList.contains('open')) fold(); });
+  m.addEventListener('pointerdown', () => { if (m.classList.contains('open')) fold(); }); }
 $('giftBtn').innerHTML = icon('gift', 22);
 (function watchForUpdates() {
   const mine = ($('ver').textContent || '').trim();
@@ -1592,7 +1598,7 @@ function clampSeatLook() {
   // the further you turn, the less you can look down (so you never look into your own shoulder)
   pitch = Math.max(-0.9, Math.min(FP_SEAT_DOWN - 0.45 * Math.max(0, (Math.abs(rel) - 1.0) / 0.5), pitch));
 }
-const FP_EYE = 0.4; // how far forward of the neck your eyes are in first person (past the chest, so looking down shows your body)
+const FP_EYE = 0.4; let fpEyeY = null; const _eye = new T.Vector3(); // how far forward of the neck your eyes are in first person (past the chest, so looking down shows your body)
 let viewFirst = false; try { viewFirst = localStorage.getItem('ctr-view') === 'first'; } catch (e) {}
 function setView(first) { viewFirst = !!first; if (!viewFirst) camDist = dist; try { localStorage.setItem('ctr-view', viewFirst ? 'first' : 'third'); } catch (e) {} pitch = Math.max(-0.4, Math.min(1.25, pitch)); for (const b of document.querySelectorAll('#viewSet [data-vm]')) b.setAttribute('aria-pressed', (b.dataset.vm === 'first') === viewFirst); }
 let entered = false, making = false, jumpQueued = false, crouchToggle = false;
@@ -3818,8 +3824,12 @@ function step() {
     want.set(Math.sin(yaw) * Math.cos(pitch), Math.sin(pitch), Math.cos(yaw) * Math.cos(pitch));
     // eyes sit in your (hidden) head, so crouching, sitting and kneeling all move the view with your body; you see your own chest, arms and legs
     player.visible = true; const pu = player.userData; pu.head.visible = false; if (pu.tag) pu.tag.visible = false;
-    player.updateMatrixWorld(true); pu.head.getWorldPosition(camera.position);
-    camera.position.y += 0.36; camera.position.x += Math.sin(P.face) * FP_EYE; camera.position.z += Math.cos(P.face) * FP_EYE;
+    // height comes from the head (so crouch/sit/kneel move the view) but smoothed, so the walk's bounce doesn't shake the camera;
+    // side to side it follows your actual position, not the swaying head
+    player.updateMatrixWorld(true); pu.head.getWorldPosition(_eye);
+    const eyeY = _eye.y + 0.36; fpEyeY = fpEyeY == null || Math.abs(eyeY - fpEyeY) > 1.5 ? eyeY : fpEyeY + (eyeY - fpEyeY) * Math.min(1, dt * 6);
+    if (P.seated) camera.position.set(_eye.x + Math.sin(P.face) * FP_EYE, fpEyeY, _eye.z + Math.cos(P.face) * FP_EYE);
+    else camera.position.set(P.pos.x + Math.sin(P.face) * FP_EYE, fpEyeY, P.pos.z + Math.cos(P.face) * FP_EYE);
     camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z));
     probe.copy(camera.position).sub(want); camera.lookAt(probe);
     camDist = 0;
