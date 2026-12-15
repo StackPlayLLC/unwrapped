@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: phone layout 2</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: phone layout 3</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -3697,7 +3697,7 @@ function pollPad(dt) {
 }
 addEventListener('touchstart', () => { if (pad.active) { pad.active = false; document.body.classList.remove('pad'); } }, { passive: true });
 function step() {
-  const dt = Math.min(clock.getDelta(), 0.05); t = clock.elapsedTime;
+  const dt = Math.min(clock.getDelta(), 0.1); t = clock.elapsedTime; // up to 0.1 s, so a slow phone still moves at full speed
   const now = performance.now();
   pollPad(dt);
   // ---- my movement
