@@ -106,6 +106,11 @@ Fire 0.003 + 0.007·closeness, footsteps 0.015 (others 0.012·v), train whistle 
 ## Daily calendar (built)
 - `CAL_DAYS` 1–23: hats on days 3, 7, 11, 15, 19, 23 (Earmuffs, Pom beanie, Top hat, Holly wreath, Star headband, Gold crown = hat indexes 5–10), jokes/facts on the rest. A door opens at local midnight on Dec N; past doors stay openable. Opened doors in `ctr-cal-<season>`, owned hats in `ctr-hats` (per device). Locked hats show as "Day N" in the maker (`renderMakerOpts`). Board on the front wall at `CAL_POS` (canvas `drawCalBoard`), E opens Gifts tab `cal`; "Wear it" saves the look to profiles. Toast on entering when a door is waiting.
 
+## Buddy character (in progress)
+- Skin index 18 (`BUDDY`) is Buddy: `assets/characters/buddy.glb`, a Meshy model (tail removed in Blender) rigged with AccuRIG (CC bone names), head/ear weights fixed so the whole hood follows `CC_Base_Head`. Source files are on the owner's PC in `Music\Unwrapped\Models\Character` (`Buddy_AccuRIG.blend`).
+- The hidden Kenney body still runs all clips and hand-made poses; `syncBuddy()` copies each part's turn (root, torso, head, arms, legs) onto the matching CC bone each frame (`BUDDY_MAP`), with arms tucked 25 degrees because Buddy's rest arms are angled out. Hats move onto the Buddy head bone; first person folds the head bone to scale 0.001.
+- Owner dislikes hand-built Blender models ("comes off so Claude"); use AI-generated models (Gemini image -> Meshy) and only clean up and rig them.
+
 ## Next up
 1. Owner to test with friends; owner to run `supabase/photos.sql` if not done.
 2. Owner to run `supabase/wishlists.sql`.
