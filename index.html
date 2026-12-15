@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: phone layout 3</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: buddy 1</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -377,6 +377,7 @@ body.touch #chatBox{bottom:auto;top:12px}
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/loaders/GLTFLoader.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/utils/SkeletonUtils.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/CopyShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/shaders/LuminosityHighPassShader.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/postprocessing/EffectComposer.js"></script>
@@ -635,7 +636,7 @@ function toast(msg, ms = 2600) {
 
 /* ---------- character options ---------- */
 const OPT = {
-  skin: Array.from({ length: 18 }, (_, i) => i),
+  skin: Array.from({ length: 19 }, (_, i) => i), // 0-17 Kenney blocky, 18 Buddy
   hat: ['Santa', 'Beanie', 'Antlers', 'Elf', 'None', 'Earmuffs', 'Pom beanie', 'Top hat', 'Holly wreath', 'Star headband', 'Gold crown']
 };
 const DEFAULT_LOOK = { skin: 0, hat: 0 };
@@ -1247,11 +1248,13 @@ function disposeSprite(s) { if (!s) return; s.parent && s.parent.remove(s); s.ma
 
 /* ---------- characters (Kenney Blocky Characters, CC0) ---------- */
 const SKIN_LETTERS = 'abcdefghijklmnopqr';
+const BUDDY = 18; // skin index of the Buddy onesie character (assets/characters/buddy.glb, rigged with AccuRIG)
 const CHAR_SCALE = 2.5 / 2.7;
 let charProto = null, charClips = [];
 const texLoader = new T.TextureLoader();
 const skinTex = {};
 function skinTexture(i) {
+  if (i >= SKIN_LETTERS.length) i = 0;
   if (!skinTex[i]) {
     const tx = texLoader.load(`assets/characters/Textures/texture-${SKIN_LETTERS[i]}.png`);
     tx.encoding = T.sRGBEncoding; tx.flipY = false; tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.magFilter = T.NearestFilter; tx.anisotropy = 4;
@@ -1262,7 +1265,7 @@ function skinTexture(i) {
 const NO_BLINK = 'ip'; // glasses and eye patch faces
 const blinkTex = {};
 function skinBlinkTexture(i) {
-  if (NO_BLINK.includes(SKIN_LETTERS[i])) return null;
+  if (i >= SKIN_LETTERS.length || NO_BLINK.includes(SKIN_LETTERS[i])) return null;
   if (!blinkTex[i]) {
     const tx = texLoader.load(`assets/characters/Textures/texture-${SKIN_LETTERS[i]}-blink.png`);
     tx.encoding = T.sRGBEncoding; tx.flipY = false; tx.wrapS = tx.wrapT = T.RepeatWrapping; tx.magFilter = T.NearestFilter; tx.anisotropy = 4;
@@ -1270,8 +1273,27 @@ function skinBlinkTexture(i) {
   }
   return blinkTex[i];
 }
+let buddyProto = null;
+// Buddy: a soft one-piece character with a real skeleton. The Kenney body still runs every animation and hand-made pose
+// (hidden), and syncBuddy() copies each part's turn onto the matching Buddy bone, so all emotes, sitting, head look etc. work unchanged.
+const BUDDY_S = 2.45, BUDDY_EYE = 0.02; // height in the room; first-person eye offset from the (hidden) Kenney head
+const BUDDY_MAP = [['torso', 'CC_Base_Spine01'], ['head', 'CC_Base_Head'], ['armR', 'CC_Base_L_Upperarm'], ['armL', 'CC_Base_R_Upperarm'], ['legR', 'CC_Base_L_Thigh'], ['legL', 'CC_Base_R_Thigh']];
+function loadBuddy() { return buddyProto ? Promise.resolve(buddyProto) : loadGLB('assets/characters/buddy.glb').then(g => (buddyProto = g.scene)); }
+const _bq = new T.Quaternion();
+function syncBuddy(u) {
+  const B = u.buddy;
+  _bq.copy(u.rest.root.q).invert(); B.obj.quaternion.copy(u.root.quaternion).multiply(_bq);
+  B.obj.position.copy(u.root.position).sub(u.rest.root.p).multiplyScalar(CHAR_SCALE);
+  for (const m of B.map) {
+    _bq.copy(u.rest[m.k].q).invert(); _bq.premultiply(u[m.k].quaternion); // this frame's turn, in the parent's (body) axes
+    m.bone.quaternion.copy(m.wpi).multiply(_bq).multiply(m.wp).multiply(m.rl);
+  }
+  B.head.scale.setScalar(u.head.visible ? 1 : 0.001); // first person: fold the hood away so it doesn't fill the view
+}
 async function loadCharacters() {
+  const bp = loadBuddy().catch(e => console.warn('buddy', e));
   const g = await loadGLB('assets/characters/character.glb'); charProto = g.scene; charClips = g.animations;
+  await bp;
   // the stock idle swings the head side to side and the arms a lot; keep only a gentle sway (the head is free for looking around)
   // the walk also shakes the head left and right; drop that too so the head stays steady
   for (const c of charClips) if (c.name === 'idle' || c.name === 'walk') c.tracks = c.tracks.filter(t => !/^head\./.test(t.name));
@@ -1363,6 +1385,21 @@ function makeCharacter(lookIn, name) {
   addHat(holder, look.hat);
   const tag = labelSprite(name || 'Elf', { size: 30, scale: 0.0052, bg: 'rgba(13,34,25,.4)', fg: 'rgba(246,241,231,.8)' }); tag.material.opacity = 0.85; tag.position.y = 3.2; g.add(tag);
   u.tag = tag; u.mat = mat; u.openTex = mat.map; u.blinkTex = skinBlinkTexture(look.skin); u.blinkAt = 1 + Math.random() * 3;
+  if (look.skin === BUDDY && buddyProto) {
+    const bo = new T.Group(), bm = THREE.SkeletonUtils.clone(buddyProto); bm.scale.setScalar(BUDDY_S); bo.add(bm); g.add(bo);
+    const bmat = new T.MeshStandardMaterial({ color: new T.Color(0xb9bec6).convertSRGBToLinear(), emissive: new T.Color(0xb9bec6).convertSRGBToLinear(), emissiveIntensity: 0.22, roughness: 0.85, metalness: 0, skinning: true });
+    bm.traverse(o => { if (o.isMesh) { o.material = bmat; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
+    g.updateMatrixWorld(true);
+    const map = BUDDY_MAP.map(([k, n]) => { const bone = bm.getObjectByName(n), wp = new T.Quaternion(); bone.parent.getWorldQuaternion(wp); return { k, bone, wp, wpi: wp.clone().invert(), rl: bone.quaternion.clone() }; });
+    const head = bm.getObjectByName('CC_Base_Head');
+    u.buddy = { obj: bo, map, head }; u.mat = bmat; u.blinkTex = null;
+    // hats: move onto the Buddy head, up on the hood between the ears and a bit bigger
+    const hw = new T.Matrix4().compose(new T.Vector3(0, 0.93 * BUDDY_S, -0.02), new T.Quaternion(), new T.Vector3(1.45, 1.45, 1.45));
+    head.updateMatrixWorld(true); holder.matrix.copy(head.matrixWorld).invert().multiply(hw); holder.matrix.decompose(holder.position, holder.quaternion, holder.scale);
+    head.add(holder);
+    body.traverse(o => { if (o.isMesh) o.visible = false; }); // the blocky body keeps animating, unseen
+    tag.position.y = 2.95;
+  }
   { const sh = blob(1.3, 1.0, 0.5); sh.position.y = 0.02; g.add(sh); u.blob = sh; }
   g.userData = u;
   return g;
@@ -1476,6 +1513,7 @@ function animateChar(u, s, dt, t) {
     const want = shut ? u.blinkTex : u.openTex;
     if (u.mat.map !== want) { u.mat.map = want; u.mat.emissiveMap = want; }
   }
+  if (u.buddy) syncBuddy(u);
 }
 
 /* ---------- player ---------- */
@@ -3827,7 +3865,7 @@ function step() {
     // height comes from the head (so crouch/sit/kneel move the view) but smoothed, so the walk's bounce doesn't shake the camera;
     // side to side it follows your actual position, not the swaying head
     player.updateMatrixWorld(true); pu.head.getWorldPosition(_eye);
-    const eyeY = _eye.y + 0.36; fpEyeY = fpEyeY == null || Math.abs(eyeY - fpEyeY) > 1.5 ? eyeY : fpEyeY + (eyeY - fpEyeY) * Math.min(1, dt * 6);
+    const eyeY = _eye.y + (pu.buddy ? BUDDY_EYE : 0.36); fpEyeY = fpEyeY == null || Math.abs(eyeY - fpEyeY) > 1.5 ? eyeY : fpEyeY + (eyeY - fpEyeY) * Math.min(1, dt * 6);
     if (P.seated) camera.position.set(_eye.x + Math.sin(P.face) * FP_EYE, fpEyeY, _eye.z + Math.cos(P.face) * FP_EYE);
     else camera.position.set(P.pos.x + Math.sin(P.face) * FP_EYE, fpEyeY, P.pos.z + Math.cos(P.face) * FP_EYE);
     camera.position.x = Math.max(-RX + 0.6, Math.min(RX - 0.6, camera.position.x)); camera.position.z = Math.max(-RZ + 0.6, Math.min(RZ - 0.6, camera.position.z));
@@ -3872,7 +3910,7 @@ function step() {
 const chips = (k, arr, lbl) => `<div class="grp"><div class="lbl">${lbl}</div><div class="row">${arr.map((n, i) => `<button class="ch" data-k="${k}" data-v="${i}">${n}</button>`).join('')}</div></div>`;
 function renderMakerOpts() {
   const hats = `<div class="grp"><div class="lbl">Hat</div><div class="row">${OPT.hat.map((n, i) => hatUnlocked(i) ? `<button class="ch" data-k="hat" data-v="${i}">${n}</button>` : `<button class="ch lockd" disabled title="Open December ${hatDay(i)} on the calendar">${icon('lock', 14)} Day ${hatDay(i)}</button>`).join('')}</div></div>`;
-  $('makerOpts').innerHTML = `<div class="grp"><div class="lbl">Character</div><div class="row">${SKIN_LETTERS.split('').map((l, i) => `<button class="sk" data-k="skin" data-v="${i}" aria-label="Character ${i + 1}"><img src="assets/characters/previews/character-${l}.png" alt=""></button>`).join('')}</div></div>` + hats;
+  $('makerOpts').innerHTML = `<div class="grp"><div class="lbl">Character</div><div class="row">${SKIN_LETTERS.split('').map((l, i) => `<button class="sk" data-k="skin" data-v="${i}" aria-label="Character ${i + 1}"><img src="assets/characters/previews/character-${l}.png" alt=""></button>`).join('')}<button class="sk" data-k="skin" data-v="${BUDDY}" aria-label="Buddy"><img src="assets/characters/previews/character-buddy.png" alt="" style="image-rendering:auto"></button></div></div>` + hats;
   if (typeof syncMaker === 'function') syncMaker();
 }
 renderMakerOpts();
