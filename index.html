@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: buddy 1</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: buddy 2</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1286,6 +1286,7 @@ function syncBuddy(u) {
   B.obj.position.copy(u.root.position).sub(u.rest.root.p).multiplyScalar(CHAR_SCALE);
   for (const m of B.map) {
     _bq.copy(u.rest[m.k].q).invert(); _bq.premultiply(u[m.k].quaternion); // this frame's turn, in the parent's (body) axes
+    if (m.c) _bq.multiply(m.c);
     m.bone.quaternion.copy(m.wpi).multiply(_bq).multiply(m.wp).multiply(m.rl);
   }
   B.head.scale.setScalar(u.head.visible ? 1 : 0.001); // first person: fold the hood away so it doesn't fill the view
@@ -1390,11 +1391,13 @@ function makeCharacter(lookIn, name) {
     const bmat = new T.MeshStandardMaterial({ color: new T.Color(0xb9bec6).convertSRGBToLinear(), emissive: new T.Color(0xb9bec6).convertSRGBToLinear(), emissiveIntensity: 0.22, roughness: 0.85, metalness: 0, skinning: true });
     bm.traverse(o => { if (o.isMesh) { o.material = bmat; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
     g.updateMatrixWorld(true);
-    const map = BUDDY_MAP.map(([k, n]) => { const bone = bm.getObjectByName(n), wp = new T.Quaternion(); bone.parent.getWorldQuaternion(wp); return { k, bone, wp, wpi: wp.clone().invert(), rl: bone.quaternion.clone() }; });
+    const map = BUDDY_MAP.map(([k, n]) => { const bone = bm.getObjectByName(n), wp = new T.Quaternion(); bone.parent.getWorldQuaternion(wp); // Buddy's arms rest about 50 degrees out from his sides (the blocky arms hang straight down), so tuck them in 25 degrees first, or a wave ends up behind his head
+      const c = k === 'armR' ? new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -0.44) : k === 'armL' ? new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), 0.44) : null;
+      return { k, bone, wp, wpi: wp.clone().invert(), rl: bone.quaternion.clone(), c }; });
     const head = bm.getObjectByName('CC_Base_Head');
     u.buddy = { obj: bo, map, head }; u.mat = bmat; u.blinkTex = null;
     // hats: move onto the Buddy head, up on the hood between the ears and a bit bigger
-    const hw = new T.Matrix4().compose(new T.Vector3(0, 0.93 * BUDDY_S, -0.02), new T.Quaternion(), new T.Vector3(1.45, 1.45, 1.45));
+    const hw = new T.Matrix4().compose(new T.Vector3(0, 0.885 * BUDDY_S, -0.03), new T.Quaternion(), new T.Vector3(1.2, 1.2, 1.2));
     head.updateMatrixWorld(true); holder.matrix.copy(head.matrixWorld).invert().multiply(hw); holder.matrix.decompose(holder.position, holder.quaternion, holder.scale);
     head.add(holder);
     body.traverse(o => { if (o.isMesh) o.visible = false; }); // the blocky body keeps animating, unseen
