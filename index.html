@@ -169,7 +169,7 @@ kbd{font:600 12px Fredoka,sans-serif;background:rgba(246,241,231,.14);border-rad
   <div id="viewSet" class="set"><span>View</span><button class="ch" data-vm="third">3rd person</button><button class="ch" data-vm="first">1st person</button></div>
   <div id="crouchSet" class="set"><span>Crouch</span><button class="ch" data-cm="toggle">Toggle</button><button class="ch" data-cm="hold">Hold</button></div>
   <div id="whoami" style="font-size:13px;margin-top:10px;opacity:.85"></div>
-  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: buddy 3</div>
+  <div id="ver" style="font-size:12px;opacity:.55;margin-top:4px">Version: buddy 4</div>
   <div class="acts"><button class="btn2" id="editLook">Edit my look</button><button class="btn2" id="signOut">Sign out</button></div>
 </div>
 <div id="xhair" hidden aria-hidden="true"></div>
@@ -1279,15 +1279,22 @@ let buddyProto = null;
 const BUDDY_S = 2.45, BUDDY_EYE = 0.02; // height in the room; first-person eye offset from the (hidden) Kenney head
 const BUDDY_MAP = [['torso', 'CC_Base_Spine01'], ['head', 'CC_Base_Head'], ['armR', 'CC_Base_L_Upperarm'], ['armL', 'CC_Base_R_Upperarm'], ['legR', 'CC_Base_L_Thigh'], ['legL', 'CC_Base_R_Thigh']];
 function loadBuddy() { return buddyProto ? Promise.resolve(buddyProto) : loadGLB('assets/characters/buddy.glb').then(g => (buddyProto = g.scene)); }
-const _bq = new T.Quaternion();
+const _bq = new T.Quaternion(), _bq2 = new T.Quaternion(), _bq3 = new T.Quaternion();
+const BUDDY_CLAV = 0.35, BUDDY_TUCK = 0.2, BUDDY_SIT = 0.5, BUDDY_FLOOR_SIT = 0.3;
 function syncBuddy(u) {
   const B = u.buddy;
   _bq.copy(u.rest.root.q).invert(); B.obj.quaternion.copy(u.root.quaternion).multiply(_bq);
   B.obj.position.copy(u.root.position).sub(u.rest.root.p).multiplyScalar(CHAR_SCALE);
+  B.obj.position.y += u.bLift || 0; // his legs are much shorter than the blocky legs the sit poses were made for
   for (const m of B.map) {
     _bq.copy(u.rest[m.k].q).invert(); _bq.premultiply(u[m.k].quaternion); // this frame's turn, in the parent's (body) axes
     if (m.c) _bq.multiply(m.c);
-    m.bone.quaternion.copy(m.wpi).multiply(_bq).multiply(m.wp).multiply(m.rl);
+    if (m.clav) { // arms: the collarbone takes part of the lift, like a real shoulder, so the top of the arm doesn't fold into a shelf
+      _bq2.identity().slerp(_bq, BUDDY_CLAV);
+      m.clav.quaternion.copy(m.cpi).multiply(_bq2).multiply(m.cp).multiply(m.crl);
+      _bq3.copy(_bq2).multiply(m.cw).invert(); // undo the collarbone's new turn for its child
+      m.bone.quaternion.copy(_bq3).multiply(_bq).multiply(m.uw);
+    } else m.bone.quaternion.copy(m.wpi).multiply(_bq).multiply(m.wp).multiply(m.rl);
   }
   B.head.scale.setScalar(u.head.visible ? 1 : 0.001); // first person: fold the hood away so it doesn't fill the view
 }
@@ -1392,8 +1399,12 @@ function makeCharacter(lookIn, name) {
     bm.traverse(o => { if (o.isMesh) { o.material = bmat; o.castShadow = true; o.receiveShadow = true; o.frustumCulled = false; } });
     g.updateMatrixWorld(true);
     const map = BUDDY_MAP.map(([k, n]) => { const bone = bm.getObjectByName(n), wp = new T.Quaternion(); bone.parent.getWorldQuaternion(wp); // Buddy's arms rest about 50 degrees out from his sides (the blocky arms hang straight down), so tuck them in 25 degrees first, or a wave ends up behind his head
-      const c = k === 'armR' ? new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), -0.44) : k === 'armL' ? new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), 0.44) : null;
-      return { k, bone, wp, wpi: wp.clone().invert(), rl: bone.quaternion.clone(), c }; });
+      const arm = k === 'armR' || k === 'armL';
+      const c = arm ? new T.Quaternion().setFromAxisAngle(new T.Vector3(0, 0, 1), k === 'armR' ? -BUDDY_TUCK : BUDDY_TUCK) : null;
+      const m = { k, bone, wp, wpi: wp.clone().invert(), rl: bone.quaternion.clone(), c };
+      if (arm) { const clav = bone.parent, cp = new T.Quaternion(), cw = new T.Quaternion(), uw = new T.Quaternion(); clav.parent.getWorldQuaternion(cp); clav.getWorldQuaternion(cw); bone.getWorldQuaternion(uw);
+        Object.assign(m, { clav, cp, cpi: cp.clone().invert(), crl: clav.quaternion.clone(), cw, uw }); }
+      return m; });
     const head = bm.getObjectByName('CC_Base_Head');
     u.buddy = { obj: bo, map, head }; u.mat = bmat; u.blinkTex = null;
     // hats: move onto the Buddy head, up on the hood between the ears and a bit bigger
@@ -1467,6 +1478,7 @@ function animateChar(u, s, dt, t) {
     u.torso.rotation.x = 0.18 * ease; u.root.position.z += 0.15 * ease;
   }
   if (e === 'sit' && s.floorSit) u.root.position.y -= 0.58; // all the way down when not on furniture
+  u.bLift = e === 'sit' ? (s.floorSit ? BUDDY_FLOOR_SIT : BUDDY_SIT) : 0;
   if (e === 'wave') { u.armR.rotation.set(0, 0, 2.25 + Math.sin(et * 12) * 0.28); }
   else if (e === 'cheer') { u.armL.rotation.set(0, 0, -2.35); u.armR.rotation.set(0, 0, 2.35); u.root.position.y += Math.abs(Math.sin(et * 7)) * 0.3; }
   else if (e === 'dance') {
